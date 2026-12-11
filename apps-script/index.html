@@ -62,12 +62,12 @@ function askWho() {
   $('#who').classList.remove('hide'); $('#units').innerHTML = ''; $('#meBox').classList.add('hide'); $('#msg').textContent = '';
   $('#step1').classList.remove('hide'); $('#step2').classList.add('hide'); $('#wmsg').textContent = '';
 }
-function fail(e) { $('#wmsg').textContent = String((e && e.message) || e); ['#next', '#go'].forEach((b) => $(b).disabled = false); }
+function fail(e) { hideLoad(); $('#wmsg').textContent = String((e && e.message) || e); ['#next', '#go'].forEach((b) => $(b).disabled = false); }
 $('#next').onclick = () => {
   const sid = $('#sid').value.trim(); if (!/^\d{5}$/.test(sid)) { $('#wmsg').textContent = 'ใส่รหัสนักเรียนให้ครบ 5 หลัก'; return; }
-  $('#next').disabled = true; $('#wmsg').textContent = '';
+  $('#next').disabled = true; $('#wmsg').textContent = ''; showLoad('กำลังตรวจสอบรหัส…');
   run().withSuccessHandler((r) => {
-    $('#next').disabled = false; idInfo = r;
+    hideLoad(); $('#next').disabled = false; idInfo = r;
     $('#hello').textContent = `${r.name} · ${r.cls} เลขที่ ${r.no}`;
     $('#setBox').classList.toggle('hide', r.hasPw); $('#pwBox').classList.toggle('hide', !r.hasPw);
     $('#step1').classList.add('hide'); $('#step2').classList.remove('hide');
@@ -81,12 +81,12 @@ $('#go').onclick = () => {
   if (!idInfo.hasPw) {
     if ($('#pw1').value.length < 4) { $('#wmsg').textContent = 'รหัสผ่านต้องยาวอย่างน้อย 4 ตัว'; return; }
     if ($('#pw1').value !== $('#pw2').value) { $('#wmsg').textContent = 'รหัสผ่านสองช่องไม่ตรงกัน'; return; }
-    $('#go').disabled = true; run().withSuccessHandler(done).withFailureHandler(fail).setPassword(sid, $('#pw1').value);
-  } else { $('#go').disabled = true; run().withSuccessHandler(done).withFailureHandler(fail).login(sid, $('#pw').value); }
+    $('#go').disabled = true; showLoad('กำลังตั้งรหัสผ่าน…'); run().withSuccessHandler(done).withFailureHandler(fail).setPassword(sid, $('#pw1').value);
+  } else { $('#go').disabled = true; showLoad('กำลังเข้าสู่ระบบ…'); run().withSuccessHandler(done).withFailureHandler(fail).login(sid, $('#pw').value); }
 };
 $('#pw').onkeydown = $('#pw2').onkeydown = (e) => { if (e.key === 'Enter') $('#go').click(); };
 $('#switch').onclick = () => { try { localStorage.removeItem('esci_sess'); } catch (e) {} me = sess = null; askWho(); };
-function render(prog) {
+function render(prog) { hideLoad();
   $('#meBox').classList.remove('hide'); $('#meName').textContent = `${me.name} · ${me.cls} เลขที่ ${me.no}`; $('#msg').textContent = '';
   const units = [...new Set(CTX.course.map((c) => c.unit))]; let openNext = true, html = '';
   for (const u of units) {
@@ -108,10 +108,27 @@ function render(prog) {
 }
 function load() {
   if (!me || !sess) return askWho();
-  $('#msg').textContent = 'กำลังโหลดความคืบหน้า...';
-  if (run()) run().withSuccessHandler(render).withFailureHandler((e) => { if (String(e && e.message).includes('SESSION')) { try { localStorage.removeItem('esci_sess'); } catch (x) {} me = sess = null; askWho(); $('#wmsg').textContent = 'กรุณาเข้าสู่ระบบอีกครั้ง'; } else $('#msg').textContent = 'โหลดไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'; }).myProgress(me.sid, sess.token);
+  $('#msg').textContent = 'กำลังโหลดความคืบหน้า...'; showLoad('กำลังโหลดความคืบหน้า…');
+  if (run()) run().withSuccessHandler(render).withFailureHandler((e) => { hideLoad(); if (String(e && e.message).includes('SESSION')) { try { localStorage.removeItem('esci_sess'); } catch (x) {} me = sess = null; askWho(); $('#wmsg').textContent = 'กรุณาเข้าสู่ระบบอีกครั้ง'; } else $('#msg').textContent = 'โหลดไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'; }).myProgress(me.sid, sess.token);
   else render({});
 }
 load();
+</script>
+<!-- loading overlay: shown while a button waits for the server or a link opens another page -->
+<style>
+#ldr{position:fixed;inset:0;background:rgba(43,36,32,.55);display:none;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:14px;color:#fff;font-size:20px;font-weight:600}
+#ldr.on{display:flex}#ldr i{width:54px;height:54px;border:6px solid rgba(255,255,255,.3);border-top-color:#ffd27a;border-radius:50%;animation:ldrspin .8s linear infinite}
+@keyframes ldrspin{to{transform:rotate(360deg)}}
+</style>
+<div id="ldr"><i></i><span id="ldrMsg">กำลังโหลด…</span></div>
+<script>
+function showLoad(msg) { document.getElementById('ldrMsg').textContent = msg || 'กำลังโหลด…'; document.getElementById('ldr').classList.add('on'); }
+function hideLoad() { document.getElementById('ldr').classList.remove('on'); }
+document.addEventListener('click', (e) => {   // any link that opens another page of the course
+  const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented) return;
+  const h = a.getAttribute('href') || ''; if (!/^https?:/.test(h) || a.classList.contains('lock') || a.classList.contains('soon')) return;
+  showLoad(/[?&]l=\d/.test(h) ? 'กำลังเปิดด่าน…' : 'กำลังกลับหน้าหลัก…');
+});
+window.addEventListener('pageshow', hideLoad);
 </script>
 </body></html>

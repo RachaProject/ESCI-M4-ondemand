@@ -65,9 +65,9 @@ try { KEY = localStorage.getItem('esci_tkey') || ''; } catch (e) {}
 const run = () => (window.google && google.script && google.script.run) || null;
 function load() {
   if (!run()) { $('#msg').textContent = 'เปิดหน้านี้จากลิงก์ Web app ?page=teacher'; return; }
-  $('#upd').textContent = 'กำลังโหลด…';
+  $('#upd').textContent = 'กำลังโหลด…'; showLoad('กำลังโหลดข้อมูลนักเรียน…');
   run().withSuccessHandler((d) => {
-    D = d; try { localStorage.setItem('esci_tkey', KEY); } catch (e) {}
+    hideLoad(); D = d; try { localStorage.setItem('esci_tkey', KEY); } catch (e) {}
     $('#login').classList.add('hide'); $('#app').classList.remove('hide');
     const cs = [...new Set(d.people.map((p) => p.cls))];
     const cur = $('#cls').value;
@@ -76,7 +76,7 @@ function load() {
     $('#upd').textContent = 'อัปเดต ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
     draw();
   }).withFailureHandler((e) => {
-    $('#app').classList.add('hide'); $('#login').classList.remove('hide');
+    hideLoad(); $('#app').classList.add('hide'); $('#login').classList.remove('hide');
     $('#msg').textContent = String(e.message || e);
   }).getDashboard(KEY);
 }
@@ -122,6 +122,23 @@ $('#refresh').onclick = load; $('#csv').onclick = csv;
 $('#cls').onchange = draw; $('#show').onchange = draw; $('#q').oninput = draw;
 $('#reset').onclick = () => { $('#reset').disabled = true; run().withSuccessHandler(() => { $('#reset').disabled = false; load(); }).withFailureHandler((e) => { $('#reset').disabled = false; $('#upd').textContent = String(e.message || e); }).resetTestUsers(KEY); };
 if (KEY) load();
+</script>
+<!-- loading overlay: shown while a button waits for the server or a link opens another page -->
+<style>
+#ldr{position:fixed;inset:0;background:rgba(43,36,32,.55);display:none;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:14px;color:#fff;font-size:20px;font-weight:600}
+#ldr.on{display:flex}#ldr i{width:54px;height:54px;border:6px solid rgba(255,255,255,.3);border-top-color:#ffd27a;border-radius:50%;animation:ldrspin .8s linear infinite}
+@keyframes ldrspin{to{transform:rotate(360deg)}}
+</style>
+<div id="ldr"><i></i><span id="ldrMsg">กำลังโหลด…</span></div>
+<script>
+function showLoad(msg) { document.getElementById('ldrMsg').textContent = msg || 'กำลังโหลด…'; document.getElementById('ldr').classList.add('on'); }
+function hideLoad() { document.getElementById('ldr').classList.remove('on'); }
+document.addEventListener('click', (e) => {   // any link that opens another page of the course
+  const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented) return;
+  const h = a.getAttribute('href') || ''; if (!/^https?:/.test(h) || a.classList.contains('lock') || a.classList.contains('soon')) return;
+  showLoad(/[?&]l=\d/.test(h) ? 'กำลังเปิดด่าน…' : 'กำลังกลับหน้าหลัก…');
+});
+window.addEventListener('pageshow', hideLoad);
 </script>
 </body>
 </html>
