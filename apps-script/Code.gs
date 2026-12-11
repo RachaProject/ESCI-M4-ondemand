@@ -27,12 +27,16 @@ const COURSE = [
 function page_(html, title) {
   return HtmlService.createHtmlOutput(html).setTitle(title).addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
-function hasFile_(name) { try { HtmlService.createHtmlOutputFromFile(name); return true; } catch (e) { return false; } }
+function file_(name) {   // HTML file by name; also accepts a capitalised name (Index, Teacher, Lesson1)
+  for (const n of [name, name.charAt(0).toUpperCase() + name.slice(1)]) { try { return HtmlService.createHtmlOutputFromFile(n).getContent(); } catch (e) {} }
+  return null;
+}
+function hasFile_(name) { return file_(name) !== null; }
 function driveId_(v) { const m = String(v || '').match(/[-\w]{25,}/); return m ? m[0] : ''; }
 function doGet(e) {
   const p = (e && e.parameter) || {}, home = ScriptApp.getService().getUrl();
   if (p.page === 'teacher' && hasFile_('teacher')) {
-    const html = HtmlService.createHtmlOutputFromFile('teacher').getContent().replace('<head>', '<head><script>window.__CTX = ' + JSON.stringify({ home: home }) + ';</script>');
+    const html = file_('teacher').replace('<head>', '<head><script>window.__CTX = ' + JSON.stringify({ home: home }) + ';</script>');
     return page_(html, 'ครู · ติดตามความคืบหน้า');
   }
   const n = Number(p.l || 0), L = COURSE.find((c) => c.n === n);
@@ -42,13 +46,13 @@ function doGet(e) {
     if (!prev || (prog[prev.id] && prog[prev.id].pass)) {            // locked until the previous lesson is passed
       {
         const ctx = { me: { name: me.name, cls: me.cls, no: String(me.no) }, sid: me.sid, token: p.t, home: home, lesson: L, video: driveId_(L.video), passed: !!(prog[L.id] && prog[L.id].pass), fails: prog[L.id] ? prog[L.id].fails : 0 };
-        const html = HtmlService.createHtmlOutputFromFile('lesson' + n).getContent().replace('<head>', '<head><script>window.__CTX = ' + JSON.stringify(ctx) + ';</script>');
+        const html = file_('lesson' + n).replace('<head>', '<head><script>window.__CTX = ' + JSON.stringify(ctx) + ';</script>');
         return page_(html, 'ด่าน ' + n + ' · ' + L.title);
       }
     }
   }
   const ctx = { home: home, course: COURSE.map((c) => ({ n: c.n, unit: c.unit, id: c.id, title: c.title, ready: hasFile_('lesson' + c.n) })) };
-  const html = HtmlService.createHtmlOutputFromFile('index').getContent().replace('<head>', '<head><script>window.__CTX = ' + JSON.stringify(ctx) + ';</script>');
+  const html = file_('index').replace('<head>', '<head><script>window.__CTX = ' + JSON.stringify(ctx) + ';</script>');
   return page_(html, 'วิทยาศาสตร์โลก ม.4');
 }
 function getProgress_(cls, no) {
