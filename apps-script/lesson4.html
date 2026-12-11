@@ -44,6 +44,24 @@ input,select{font-family:inherit;font-size:22px;padding:10px 14px;border-radius:
 .slot{cursor:pointer}
 </style></head>
 <body>
+<!-- loading overlay: shown while a button waits for the server or a link opens another page -->
+<style>
+#ldr{position:fixed;inset:0;background:rgba(43,36,32,.55);display:none;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:14px;color:#fff;font-size:20px;font-weight:600}
+#ldr.on{display:flex}#ldr i{width:54px;height:54px;border:6px solid rgba(255,255,255,.3);border-top-color:#ffd27a;border-radius:50%;animation:ldrspin .8s linear infinite}
+@keyframes ldrspin{to{transform:rotate(360deg)}}
+</style>
+<div id="ldr"><i></i><span id="ldrMsg">กำลังโหลด…</span></div>
+<script>
+function showLoad(msg) { document.getElementById('ldrMsg').textContent = msg || 'กำลังโหลด…'; document.getElementById('ldr').classList.add('on'); }
+function hideLoad() { document.getElementById('ldr').classList.remove('on'); }
+document.addEventListener('click', (e) => {   // any link that opens another page of the course
+  const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented) return;
+  const h = a.getAttribute('href') || ''; if (!/^https?:/.test(h) || a.classList.contains('lock') || a.classList.contains('soon')) return;
+  showLoad(/[?&]l=\d/.test(h) ? 'กำลังเปิดด่าน…' : 'กำลังกลับหน้าหลัก…');
+});
+window.addEventListener('pageshow', hideLoad);
+</script>
+
 <header><span style="font-size:30px">🪨</span><div>ด่าน 4 · <b>วัฏจักรหิน</b><div class="note" style="color:#cfc9d8">ดูคลิป → เล่นเกม → ด่านเช็กความเข้าใจ</div></div><a id="homeLink" class="hide" target="_top" style="margin-left:auto;color:#8fc6ff;font-size:20px;text-decoration:none">← หน้าหลัก</a></header>
 <main>
 <section id="vid" class="card hide"><h2>ดูคลิปก่อน แล้วค่อยเล่นเกม</h2><div id="vbox"></div><div style="margin-top:14px"><button id="toGame">ดูจบแล้ว ไปเล่นเกม →</button></div></section>
@@ -258,29 +276,20 @@ $('#send').onclick = grade;
 $('#again').onclick = () => { showQuiz(); scrollTo(0, 0); };
 
 /* Opened from the course page (window.__CTX from the teacher's Apps Script): the name is known, show the video, then the game. */
-if (window.__CTX) {
+function initCourse() {
   const X = window.__CTX; me = X.me;
   $('#who').classList.add('hide'); $('#homeLink').href = X.home; $('#homeLink').classList.remove('hide');
   const toGame = () => { $('#vbox').innerHTML = ''; $('#vid').classList.add('hide'); $('#game').classList.remove('hide'); startGame(); scrollTo(0, 0); };
-  if (X.video) { $('#vbox').innerHTML = `<div style="position:relative;padding-top:56.25%"><iframe src="https://drive.google.com/file/d/${X.video}/preview" allow="autoplay; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px"></iframe></div>`; $('#vid').classList.remove('hide'); $('#toGame').onclick = toGame; }
+  if (X.video) { $('#vbox').innerHTML = /\.mp4$/.test(X.video) ? `<video src="${X.video}" controls playsinline preload="metadata" style="width:100%;border-radius:14px;background:#000"></video>` : `<div style="position:relative;padding-top:56.25%"><iframe src="https://drive.google.com/file/d/${X.video}/preview" allow="autoplay; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px"></iframe></div>`; $('#vid').classList.remove('hide'); $('#toGame').onclick = toGame; }
   else toGame();
 }
-</script>
-<!-- loading overlay: shown while a button waits for the server or a link opens another page -->
-<style>
-#ldr{position:fixed;inset:0;background:rgba(43,36,32,.55);display:none;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:14px;color:#fff;font-size:20px;font-weight:600}
-#ldr.on{display:flex}#ldr i{width:54px;height:54px;border:6px solid rgba(255,255,255,.3);border-top-color:#ffd27a;border-radius:50%;animation:ldrspin .8s linear infinite}
-@keyframes ldrspin{to{transform:rotate(360deg)}}
-</style>
-<div id="ldr"><i></i><span id="ldrMsg">กำลังโหลด…</span></div>
-<script>
-function showLoad(msg) { document.getElementById('ldrMsg').textContent = msg || 'กำลังโหลด…'; document.getElementById('ldr').classList.add('on'); }
-function hideLoad() { document.getElementById('ldr').classList.remove('on'); }
-document.addEventListener('click', (e) => {   // any link that opens another page of the course
-  const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented) return;
-  const h = a.getAttribute('href') || ''; if (!/^https?:/.test(h) || a.classList.contains('lock') || a.classList.contains('soon')) return;
-  showLoad(/[?&]l=\d/.test(h) ? 'กำลังเปิดด่าน…' : 'กำลังกลับหน้าหลัก…');
+if (window.__CTX) initCourse();
+else if (window.SITE && /[?&]sid=/.test(location.search)) addEventListener('DOMContentLoaded', () => {   // GitHub site: the server says who this is and whether the lesson is open
+  const q = new URLSearchParams(location.search), n = +LESSON.match(/^L(\d)/)[1];
+  $('#who').classList.add('hide'); showLoad('กำลังเปิดด่าน…');
+  google.script.run.withSuccessHandler((c) => { hideLoad(); c.home = window.SITE.home; c.video = window.SITE.videos[n - 1]; window.__CTX = c; initCourse(); })
+    .withFailureHandler((e) => { hideLoad(); document.querySelector('main, body').innerHTML = `<p style="padding:30px;font-size:20px">${String(e.message).includes('LOCKED') ? '🔒 ด่านนี้ยังล็อกอยู่ ผ่านด่านก่อนหน้าก่อน' : 'กรุณาเข้าสู่ระบบใหม่'} · <a href="${window.SITE.home}">กลับหน้าหลัก</a></p>`; })
+    .lessonCtx(n, q.get('sid'), q.get('t'));
 });
-window.addEventListener('pageshow', hideLoad);
 </script>
 </body></html>

@@ -26,9 +26,29 @@ button{font-family:inherit;font-size:22px;border:0;border-radius:16px;padding:14
 .note{font-size:18px;color:#6a6878}
 .hide{display:none}
 .tot{font-size:18px;margin:6px 0 10px}.tot b{font-size:30px;color:#c96a3a}.scs{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.sc{background:#f3eee6;border-radius:10px;padding:6px;text-align:center;line-height:1.2}.sc b{display:block;font-size:20px}.sc.p{background:#e6f4e8}.sc.w{background:#fdf0dc}@media(max-width:600px){.scs{grid-template-columns:repeat(4,1fr)}}
+.tbtn{margin-left:auto;color:#ffd27a;border:1px solid #ffd27a;border-radius:10px;padding:4px 10px;text-decoration:none;font-size:15px;white-space:nowrap}
 </style></head>
 <body>
+<!-- loading overlay: shown while a button waits for the server or a link opens another page -->
+<style>
+#ldr{position:fixed;inset:0;background:rgba(43,36,32,.55);display:none;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:14px;color:#fff;font-size:20px;font-weight:600}
+#ldr.on{display:flex}#ldr i{width:54px;height:54px;border:6px solid rgba(255,255,255,.3);border-top-color:#ffd27a;border-radius:50%;animation:ldrspin .8s linear infinite}
+@keyframes ldrspin{to{transform:rotate(360deg)}}
+</style>
+<div id="ldr"><i></i><span id="ldrMsg">กำลังโหลด…</span></div>
+<script>
+function showLoad(msg) { document.getElementById('ldrMsg').textContent = msg || 'กำลังโหลด…'; document.getElementById('ldr').classList.add('on'); }
+function hideLoad() { document.getElementById('ldr').classList.remove('on'); }
+document.addEventListener('click', (e) => {   // any link that opens another page of the course
+  const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented) return;
+  const h = a.getAttribute('href') || ''; if (!/^https?:/.test(h) || a.classList.contains('lock') || a.classList.contains('soon')) return;
+  showLoad(/[?&]l=\d/.test(h) ? 'กำลังเปิดด่าน…' : 'กำลังกลับหน้าหลัก…');
+});
+window.addEventListener('pageshow', hideLoad);
+</script>
+
 <header><span style="font-size:32px">🪨</span><div><b>วิทยาศาสตร์โลก ม.4</b><div class="note" style="color:#cfc9d8">ดูคลิป → เล่นเกม → ด่านเช็กความเข้าใจ · ผ่านแล้วปลดล็อกด่านถัดไป</div></div>
+  <a id="tlink" class="tbtn" href="#">👩‍🏫 ครู</a>
   <div class="me hide" id="meBox"><span id="meName"></span><a id="switch">ออกจากระบบ</a></div></header>
 <main>
 <section id="who" class="card hide">
@@ -54,7 +74,7 @@ button{font-family:inherit;font-size:22px;border:0;border-radius:16px;padding:14
 <p class="note" id="msg">กำลังโหลด...</p>
 </main>
 <script>
-const CTX = window.__CTX || { home: '#', course: [] };
+const CTX = window.__CTX || window.SITE || { home: '#', course: [] };
 const $ = (q) => document.querySelector(q);
 const run = () => (typeof google !== 'undefined' && google.script && google.script.run) ? google.script.run : null;
 let me = null, sess = null, idInfo = null;
@@ -100,7 +120,7 @@ function render(prog) { hideLoad();
       else if (openNext) { cls = 'now'; st = r ? `▶️ ทำต่อ · ล่าสุด ${r.best}/${r.max}` : '▶️ เริ่มเรียนได้เลย'; openNext = false; }
       else { cls = 'lock'; st = '🔒 ผ่านด่านก่อนหน้าก่อน'; }
       if (pass) openNext = true;
-      const href = `${CTX.home}?l=${c.n}&sid=${encodeURIComponent(me.sid)}&t=${encodeURIComponent(sess.token)}`;
+      const q = `sid=${encodeURIComponent(me.sid)}&t=${encodeURIComponent(sess.token)}`, href = window.__CTX ? `${CTX.home}?l=${c.n}&${q}` : `lesson${c.n}.html?${q}`;
       html += `<a class="ls ${cls}" href="${href}" target="_top"><div class="no">ด่าน ${c.n}</div><div class="t">${c.title}</div><div class="st">${st}</div></a>`;
     }
     html += `</div></section>`;
@@ -117,23 +137,7 @@ function load() {
   if (run()) run().withSuccessHandler(render).withFailureHandler((e) => { hideLoad(); if (String(e && e.message).includes('SESSION')) { try { localStorage.removeItem('esci_sess'); } catch (x) {} me = sess = null; askWho(); $('#wmsg').textContent = 'กรุณาเข้าสู่ระบบอีกครั้ง'; } else $('#msg').textContent = 'โหลดไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'; }).myProgress(me.sid, sess.token);
   else render({});
 }
+$('#tlink').href = window.__CTX ? `${CTX.home}?page=teacher` : 'teacher.html';
 load();
-</script>
-<!-- loading overlay: shown while a button waits for the server or a link opens another page -->
-<style>
-#ldr{position:fixed;inset:0;background:rgba(43,36,32,.55);display:none;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:14px;color:#fff;font-size:20px;font-weight:600}
-#ldr.on{display:flex}#ldr i{width:54px;height:54px;border:6px solid rgba(255,255,255,.3);border-top-color:#ffd27a;border-radius:50%;animation:ldrspin .8s linear infinite}
-@keyframes ldrspin{to{transform:rotate(360deg)}}
-</style>
-<div id="ldr"><i></i><span id="ldrMsg">กำลังโหลด…</span></div>
-<script>
-function showLoad(msg) { document.getElementById('ldrMsg').textContent = msg || 'กำลังโหลด…'; document.getElementById('ldr').classList.add('on'); }
-function hideLoad() { document.getElementById('ldr').classList.remove('on'); }
-document.addEventListener('click', (e) => {   // any link that opens another page of the course
-  const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented) return;
-  const h = a.getAttribute('href') || ''; if (!/^https?:/.test(h) || a.classList.contains('lock') || a.classList.contains('soon')) return;
-  showLoad(/[?&]l=\d/.test(h) ? 'กำลังเปิดด่าน…' : 'กำลังกลับหน้าหลัก…');
-});
-window.addEventListener('pageshow', hideLoad);
 </script>
 </body></html>

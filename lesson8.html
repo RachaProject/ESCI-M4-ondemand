@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="th"><head><script src="config.js"></script><script src="api.js"></script><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ด่าน 8 · การนำไปใช้และผลกระทบ</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&display=swap');
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Kanit,'Noto Sans Thai',sans-serif;background:#eef3ef;color:#2b2a35;user-select:none;-webkit-user-select:none}
+header{background:#2b2a35;color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px}
+header b{color:#ffd27a;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:18px}
+.card{background:#fffdf6;border:3px solid #c9d4cc;border-radius:22px;padding:22px;margin-bottom:18px}
+h2{margin:0 0 10px;font-weight:600}
+button{font-family:inherit;font-size:22px;border:0;border-radius:16px;padding:14px 26px;background:#c96a3a;color:#fff;font-weight:600}
+button:disabled{opacity:.4}
+input,select{font-family:inherit;font-size:22px;padding:10px 14px;border-radius:12px;border:2px solid #c9d4cc;margin:6px 8px 6px 0}
+.rocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:14px 0}
+.rock{background:#fff;border:3px solid #d9e0da;border-radius:18px;padding:10px;text-align:center;font-size:20px}
+.rock.sel{border-color:#c96a3a;box-shadow:0 0 0 4px #f3c9b0}
+.rock.done{opacity:.35}
+.rock svg{width:110px;height:110px}
+.bins{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+@media(max-width:760px){.bins{grid-template-columns:1fr}}
+.bin{border:4px dashed;border-radius:20px;min-height:170px;padding:12px;font-size:21px}
+.bin.ign{border-color:#c0602a;background:#fff3ea}.bin.sed{border-color:#b8923a;background:#fff9e8}.bin.met{border-color:#5a7a4a;background:#eef6ea}
+.bin h3{margin:0 0 8px;font-weight:600}
+.chip{display:inline-block;padding:6px 14px;border-radius:12px;margin:4px;background:#fff;border:2px solid #ccc;font-size:19px}
+.chip.ok{border-color:#3a9a4a}.chip.no{border-color:#c0392b;text-decoration:line-through}
+.q{margin:14px 0 22px}.q p{font-size:23px;margin:0 0 10px}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:#2b2a35;border:3px solid #d9e0da;margin:8px 0;font-weight:500}
+.opt.pick{border-color:#c96a3a;background:#fff3ea}
+.opt.right{border-color:#3a9a4a;background:#eaf7ec}.opt.wrong{border-color:#c0392b;background:#fdecea}
+.hide{display:none}
+.pairs{display:grid;grid-template-columns:1fr 90px 1fr;gap:10px;margin:14px 0;align-items:center}
+.pairs .arrowcol{text-align:center;font-size:20px;color:#c96a3a;font-weight:600}
+.pc{display:flex;align-items:center;gap:12px;background:#fff;border:3px solid #d9e0da;border-radius:18px;padding:8px 14px;margin:8px 0;font-size:22px;font-weight:500}
+.pc svg{width:84px;height:84px;flex:none}
+.pc.sel{border-color:#c96a3a;box-shadow:0 0 0 4px #f3c9b0}.pc.done{border-color:#3a9a4a;background:#eaf7ec}
+.pc.shake{animation:sh .35s;border-color:#c0392b}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.big{font-size:30px;font-weight:600}
+.note{font-size:19px;color:#6a6878}
+.ordbox{background:#fff;border:3px solid #d9e0da;border-radius:18px;padding:14px;margin:12px 0}
+.ordbox h3{margin:0 0 8px;font-weight:600}
+.slots{counter-reset:s;margin:8px 0;padding:0;list-style:none}
+.slots li{counter-increment:s;background:#eaf7ec;border:3px solid #3a9a4a;border-radius:14px;padding:8px 14px;margin:6px 0;font-size:20px;font-weight:500}
+.slots li:before{content:counter(s) ". ";font-weight:600;color:#3a9a4a}
+.slots li.empty{background:#f4f4f4;border:3px dashed #c9d4cc;color:#aaa}
+.pool{display:flex;flex-wrap:wrap;gap:10px}
+.pitem{background:#fff;border:3px solid #c96a3a;color:#2b2a35;border-radius:14px;padding:10px 16px;font-size:20px;font-weight:500;text-align:left}
+.pitem.shake{animation:sh .35s;border-color:#c0392b}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pitem.sel{background:#c96a3a;color:#fff;box-shadow:0 0 0 4px #f3c9b0}
+.chipb{background:#fff;border:3px solid #c96a3a;color:#2b2a35;border-radius:14px;padding:10px 16px;font-size:20px;font-weight:600}.chipb.sel{background:#c96a3a;color:#fff}
+.mcol{display:grid;grid-template-columns:1fr 60px 1fr;gap:8px;align-items:start}.pc.txt{font-size:19px;min-height:60px}.opt2{display:block;width:100%;text-align:left;background:#fff;color:#2b2a35;border:3px solid #d9e0da;margin:8px 0;font-weight:500}
+</style></head>
+<body>
+<!-- loading overlay: shown while a button waits for the server or a link opens another page -->
+<style>
+#ldr{position:fixed;inset:0;background:rgba(43,36,32,.55);display:none;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:14px;color:#fff;font-size:20px;font-weight:600}
+#ldr.on{display:flex}#ldr i{width:54px;height:54px;border:6px solid rgba(255,255,255,.3);border-top-color:#ffd27a;border-radius:50%;animation:ldrspin .8s linear infinite}
+@keyframes ldrspin{to{transform:rotate(360deg)}}
+</style>
+<div id="ldr"><i></i><span id="ldrMsg">กำลังโหลด…</span></div>
+<script>
+function showLoad(msg) { document.getElementById('ldrMsg').textContent = msg || 'กำลังโหลด…'; document.getElementById('ldr').classList.add('on'); }
+function hideLoad() { document.getElementById('ldr').classList.remove('on'); }
+document.addEventListener('click', (e) => {   // any link that opens another page of the course
+  const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented) return;
+  const h = a.getAttribute('href') || ''; if (!/^https?:/.test(h) || a.classList.contains('lock') || a.classList.contains('soon')) return;
+  showLoad(/[?&]l=\d/.test(h) ? 'กำลังเปิดด่าน…' : 'กำลังกลับหน้าหลัก…');
+});
+window.addEventListener('pageshow', hideLoad);
+</script>
+
+<header><span style="font-size:30px">🪨</span><div>ด่าน 8 · <b>การนำไปใช้และผลกระทบ</b><div class="note" style="color:#cfc9d8">ดูคลิป → เล่นเกม → ด่านเช็กความเข้าใจ</div></div><a id="homeLink" class="hide" target="_top" style="margin-left:auto;color:#8fc6ff;font-size:20px;text-decoration:none">← หน้าหลัก</a></header>
+<main>
+<section id="vid" class="card hide"><h2>ดูคลิปก่อน แล้วค่อยเล่นเกม</h2><div id="vbox"></div><div style="margin-top:14px"><button id="toGame">ดูจบแล้ว ไปเล่นเกม →</button></div></section>
+<section id="who" class="card">
+  <h2>ก่อนเริ่ม กรอกข้อมูลของตัวเอง</h2>
+  <select id="cls"><option value="">ห้อง</option><option>ม.4/1</option><option>ม.4/5</option><option>ม.4/6</option><option>ม.4/7</option></select>
+  <select id="who1" class="hide"><option value="">เลือกชื่อของตัวเอง</option></select>
+  <span id="manual"><input id="nm" placeholder="ชื่อ-นามสกุล" size="22"> <input id="no" placeholder="เลขที่" size="5" inputmode="numeric"></span>
+  <div style="margin-top:12px"><button id="go">เริ่มเกม</button></div>
+</section>
+
+<section id="game" class="card hide">
+  <h2>เกม: จับคู่ผลิตภัณฑ์กับการใช้ แล้วเลือกวิธีลดผลกระทบ</h2>
+  <div class="note">ตอนที่ 1: แตะผลิตภัณฑ์ทางซ้าย 1 ใบ แล้วแตะการใช้งานทางขวา</div>
+  <div class="mcol"><div id="colA"></div><div class="arrowcol" style="text-align:center;font-size:30px;color:#c96a3a">→</div><div id="colB"></div></div>
+  <div class="ordbox hide" id="b2"><h3>ตอนที่ 2: ปัญหา → วิธีลดผลกระทบ (เลือกวิธีที่ตรงปัญหาที่สุด)</h3><div id="rq"></div></div>
+  <p id="gmsg" class="big"></p>
+  <button id="toQuiz" class="hide">ไปด่านเช็กความเข้าใจ →</button>
+</section>
+
+<section id="quiz" class="card hide">
+  <h2>ด่านเช็กความเข้าใจ 10 ข้อ (ผ่านเมื่อได้อย่างน้อยครึ่งหนึ่ง) · คะแนนครั้งแรกใช้เป็นคะแนนเก็บ</h2>
+  <div id="qs"></div>
+  <button id="send">ส่งคำตอบ</button>
+  <p id="qmsg" class="big"></p>
+  <button id="again" class="hide">ทำใหม่อีกครั้ง</button>
+</section>
+</main>
+<script>
+/* Where results go: the teacher's Google Apps Script web app URL (see sheets_script.gs). Empty = results are only shown on screen. */
+const SHEET_URL = '';
+const LESSON = 'L8 การนำไปใช้';
+const $ = (q) => document.querySelector(q);
+let rs = 1; const rnd = (s) => { rs = s; return () => (rs = (rs * 16807) % 2147483647) / 2147483647; };
+
+const PAIRS = [
+  ['เบนซินและดีเซล', 'เชื้อเพลิงรถยนต์ รถกระบะ รถบรรทุก'],
+  ['น้ำมันเครื่องบิน', 'เชื้อเพลิงเครื่องบิน'],
+  ['LPG (บิวเทน/โพรเพน)', 'ส่วนใหญ่ใช้หุงต้มในครัวเรือน'],
+  ['แอสฟัลต์ (ยางมะตอย)', 'ผิวถนน'],
+  ['ถ่านหิน (ส่วนใหญ่)', 'ผลิตไฟฟ้า'],
+  ['โค้กจากถ่านหิน', 'ถลุงแร่เหล็ก'],
+  ['เม็ดพลาสติกจากปิโตรเลียม', 'วัตถุดิบของอุตสาหกรรมปิโตรเคมี ผลิตสินค้าหลากหลาย'],
+];
+const RQ = [
+  { q: 'โรงไฟฟ้าถ่านหินปล่อยซัลเฟอร์ไดออกไซด์ที่ทำให้เกิดฝนกรด ควรลดอย่างไร', o: ['ติดตั้งเครื่องกำจัดซัลเฟอร์', 'เปลี่ยนไปใช้เครื่องดักฝุ่นเท่านั้น', 'ใช้ตัวเรือสองชั้น', 'ปิดไฟเมื่อไม่ใช้เท่านั้น'] },
+  { q: 'เรือบรรทุกน้ำมันเสี่ยงทำน้ำมันรั่วลงทะเล ควรลดอย่างไร', o: ['ใช้เรือที่มีตัวเรือสองชั้น', 'ติดเครื่องดักฝุ่นบนเรือ', 'วิจัยดักเก็บคาร์บอนใต้ดิน', 'เปลี่ยนไปใช้ถ่านหิน'] },
+  { q: 'ต้องการลดการใช้เชื้อเพลิงฟอสซิลที่เป็นแหล่งปล่อยคาร์บอนไดออกไซด์ใหญ่ที่สุด ควรทำอย่างไร', o: ['ใช้พลังงานหมุนเวียน เช่น แสงอาทิตย์ ลม น้ำ และประหยัดพลังงาน', 'ปล่อยให้เปิดไฟทิ้งไว้เพื่อความปลอดภัย', 'เผาถ่านหินให้มากขึ้นแต่ใช้ปล่องที่สูงขึ้น', 'ใช้รถที่กินน้ำมันมากขึ้น'] },
+];
+const GMAX = PAIRS.length + RQ.length; let me = {}, quizTries = 0, right = 0, sel = null, matched = 0, firstTry = 0, mistaken = {}, rqPicked = 0, rqRight = 0;
+const QS = [
+{
+"q": "สหรัฐฯ ปี ค.ศ. 2022 ใช้ปิโตรเลียมในภาคขนส่ง 66.6 เปอร์เซ็นต์ ข้อสรุปใดสอดคล้องกับข้อมูลนี้มากที่สุด",
+"o": [
+"การลดปริมาณน้ำมันที่ใช้ในการขนส่ง จะลดการใช้ปิโตรเลียมได้มาก",
+"ปิโตรเลียมส่วนใหญ่ถูกใช้ผลิตไฟฟ้า",
+"ปิโตรเลียมแทบไม่ได้ใช้เป็นเชื้อเพลิง",
+"การขนส่งไม่เกี่ยวกับการใช้ปิโตรเลียม"
+],
+"a": 0
+},
+{
+"q": "LPG ในไทยปี พ.ศ. 2554 ใช้ในครัวเรือน 42 เปอร์เซ็นต์ และปิโตรเคมี 33 เปอร์เซ็นต์ ข้อใดสรุปได้ถูกต้อง",
+"o": [
+"ใช้ในครัวเรือนมากที่สุด และปิโตรเคมีมากเป็นอันดับสอง ทั้งสองรวมกันมากกว่าครึ่ง",
+"ใช้ในปิโตรเคมีมากที่สุด",
+"ใช้ในขนส่งมากกว่าครัวเรือน",
+"ใช้ในอุตสาหกรรมมากกว่าปิโตรเคมี"
+],
+"a": 0
+},
+{
+"q": "ปิโตรเคมีแตกต่างจากการใช้น้ำมันเป็นเชื้อเพลิงอย่างไร",
+"o": [
+"ปิโตรเคมีใช้ผลิตภัณฑ์จากปิโตรเลียมเป็นวัตถุดิบทำเม็ดพลาสติกและสารเคมี ไม่ได้เผาเพื่อเอาพลังงาน",
+"ปิโตรเคมีคือการเผาน้ำมันเพื่อผลิตไฟฟ้า",
+"ปิโตรเคมีคือการกลั่นน้ำมันดิบให้เป็นเบนซิน",
+"ปิโตรเคมีคือการเจาะสำรวจน้ำมัน"
+],
+"a": 0
+},
+{
+"q": "ถ่านหินในสหรัฐฯ ปี ค.ศ. 2022 ถูกใช้ผลิตไฟฟ้า 91.7 เปอร์เซ็นต์ ถ้าต้องการลดการใช้ถ่านหินอย่างมาก ภาคใดได้รับผลโดยตรงมากที่สุด",
+"o": [
+"การผลิตไฟฟ้า",
+"การทำถนนด้วยแอสฟัลต์",
+"การผลิตน้ำมันเครื่องบิน",
+"การผลิตก๊าซหุงต้ม"
+],
+"a": 0
+},
+{
+"q": "แหล่งบงกชผลิตก๊าซป้อนโรงไฟฟ้า 800 เมกะวัตต์ได้ 6 โรง ข้อมูลนี้แสดงว่าอะไร",
+"o": [
+"ก๊าซธรรมชาติจากแหล่งปิโตรเลียมใช้ผลิตไฟฟ้าได้ ไม่ได้ใช้เฉพาะถ่านหิน",
+"ถ่านหินเป็นเชื้อเพลิงชนิดเดียวที่ผลิตไฟฟ้าได้",
+"ก๊าซไม่เกี่ยวกับการผลิตไฟฟ้า",
+"แหล่งบงกชผลิตถ่านหิน"
+],
+"a": 0
+},
+{
+"q": "เหตุใดการเผาเชื้อเพลิงฟอสซิลจึงเกี่ยวข้องกับภาวะโลกร้อน",
+"o": [
+"ปล่อยคาร์บอนไดออกไซด์ซึ่งเป็นก๊าซเรือนกระจก และเป็นแหล่งหลักของ CO2 จากมนุษย์",
+"ปล่อยฝนกรดซึ่งทำให้โลกร้อนโดยตรงเท่านั้น",
+"ทำให้ชั้นหินแปรสภาพเร็วขึ้น",
+"ทำให้แพลงก์ตอนเพิ่มขึ้น"
+],
+"a": 0
+},
+{
+"q": "ฝนกรดจากโรงไฟฟ้าถ่านหินเกิดจากสารใดเป็นหลัก และควรแก้ที่ต้นทางอย่างไร",
+"o": [
+"ซัลเฟอร์ไดออกไซด์ แก้ด้วยเครื่องกำจัดซัลเฟอร์ที่โรงไฟฟ้า",
+"คาร์บอนไดออกไซด์ แก้ด้วยการปิดไฟ",
+"ปรอท แก้ด้วยเรือสองชั้น",
+"ฝุ่นละออง แก้ด้วยการเจาะโค้งเอียง"
+],
+"a": 0
+},
+{
+"q": "ข้อใดเปรียบเทียบผลกระทบของเหมืองถ่านหินผิวดินและเหมืองใต้ดินได้ถูกต้อง",
+"o": [
+"เหมืองผิวดินเปลี่ยนสภาพผืนดินเป็นวงกว้าง ส่วนเหมืองใต้ดินอาจทำให้ดินทรุด",
+"เหมืองใต้ดินทำให้ฝนกรดเท่านั้น",
+"เหมืองผิวดินไม่กระทบผืนดินเลย",
+"เหมืองทั้งสองแบบทำให้น้ำมันรั่ว"
+],
+"a": 0
+},
+{
+"q": "หลังเหตุการณ์น้ำมันรั่วครั้งใหญ่ มาตรการใดทำให้น้ำมันรั่วจากเรือบรรทุกน้ำมันลดลงมากในทศวรรษ 1990",
+"o": [
+"ใช้เรือที่มีตัวเรือสองชั้น",
+"ติดเครื่องดักฝุ่นบนเรือ",
+"เปลี่ยนเรือไปใช้ถ่านหิน",
+"ลดการสำรวจคลื่นไหวสะเทือน"
+],
+"a": 0
+},
+{
+"q": "ข้อใดเป็นข้อสรุปที่สมดุลที่สุดเกี่ยวกับน้ำมันและถ่านหิน",
+"o": [
+"มีทั้งประโยชน์และผลกระทบ จึงควรใช้ให้รู้ค่า ลดผลเสีย ประหยัดพลังงาน และใช้พลังงานหมุนเวียนช่วย",
+"มีแต่ประโยชน์ ไม่ควรกังวลผลกระทบ",
+"มีแต่โทษ ต้องเลิกใช้ทันทีโดยไม่กระทบชีวิต",
+"ผลกระทบเกิดเฉพาะจากน้ำมัน ไม่เกิดจากถ่านหิน"
+],
+"a": 0
+}
+];
+
+function startGame() {
+  sel = null; matched = 0; firstTry = 0; mistaken = {}; rqPicked = 0; rqRight = 0; $('#b2').classList.add('hide'); $('#toQuiz').classList.add('hide'); $('#gmsg').textContent = '';
+  $('#colA').innerHTML = shuf(PAIRS.map((p, i) => i)).map((i) => `<div class="pc txt" data-k="${i}" data-side="A">${PAIRS[i][0]}</div>`).join('');
+  $('#colB').innerHTML = shuf(PAIRS.map((p, i) => i)).map((i) => `<div class="pc txt" data-k="${i}" data-side="B">${PAIRS[i][1]}</div>`).join('');
+  document.querySelectorAll('.pc').forEach((el) => el.onclick = () => {
+    if (el.classList.contains('done')) return;
+    if (el.dataset.side === 'A') { document.querySelectorAll('.pc[data-side="A"]').forEach((x) => x.classList.remove('sel')); el.classList.add('sel'); sel = el.dataset.k; return; }
+    if (sel == null) { $('#gmsg').textContent = 'แตะผลิตภัณฑ์ทางซ้ายก่อน'; return; }
+    $('#gmsg').textContent = '';
+    if (sel === el.dataset.k) { document.querySelectorAll(`.pc[data-k="${sel}"]`).forEach((x) => { x.classList.remove('sel'); x.classList.add('done'); }); matched++; if (!mistaken[sel]) firstTry++; sel = null; if (matched === PAIRS.length) showRq(); }
+    else { mistaken[sel] = 1; el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 400); }
+  });
+}
+let RQC = [];
+function showRq() {
+  $('#gmsg').textContent = `จับคู่ครบ ถูกตั้งแต่ครั้งแรก ${firstTry}/${PAIRS.length} · ต่อไปเลือกวิธีลดผลกระทบ`;
+  RQC = RQ.map((r) => { const ord = shuf(r.o.map((_, j) => j)); return { q: r.q, o: ord.map((j) => r.o[j]), a: ord.indexOf(0), done: false }; });
+  $('#rq').innerHTML = RQC.map((q, i) => `<div class="q"><p>${i + 1}. ${q.q}</p>` + q.o.map((o, j) => `<button class="opt opt2" data-r="${i}" data-o="${j}">${'กขคง'[j]}. ${o}</button>`).join('') + `</div>`).join('');
+  document.querySelectorAll('.opt2').forEach((b) => b.onclick = () => {
+    const i = +b.dataset.r, j = +b.dataset.o, q = RQC[i]; if (q.done) return; q.done = true; rqPicked++;
+    const ok = j === q.a; rqRight += ok; b.classList.add(ok ? 'right' : 'wrong');
+    if (rqPicked === RQC.length) { right = firstTry + rqRight; $('#gmsg').textContent = `คะแนนเกม ${right} จาก ${GMAX} (จับคู่ ${firstTry}/${PAIRS.length} · วิธีลดผลกระทบ ${rqRight}/${RQ.length})`; $('#toQuiz').classList.remove('hide'); }
+  });
+  $('#b2').classList.remove('hide');
+}
+
+function shuf(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+let CUR = [];   // this attempt's questions: order and choices shuffled every time
+function showQuiz() {
+  CUR = shuf(QS).map((q) => { const ord = shuf(q.o.map((_, j) => j)); return { q: q.q, o: ord.map((j) => q.o[j]), a: ord.indexOf(q.a) }; });
+  $('#qs').innerHTML = CUR.map((q, i) => `<div class="q"><p>${i + 1}. ${q.q}</p>` + q.o.map((o, j) => `<button class="opt" data-q="${i}" data-o="${j}">${'กขคง'[j]}. ${o}</button>`).join('') + `</div>`).join('');
+  document.querySelectorAll('.opt').forEach((b) => b.onclick = () => { if ($('#send').disabled) return; document.querySelectorAll(`.opt[data-q="${b.dataset.q}"]`).forEach((x) => x.classList.remove('pick')); b.classList.add('pick'); });
+  $('#send').disabled = false; $('#qmsg').textContent = ''; $('#again').classList.add('hide');
+}
+function failNote(sc) {   // penalty rule: from the 3rd failed attempt on, 1 coursework point is taken off for each failed attempt
+  const f = ((window.__CTX && window.__CTX.fails) || 0) + (++window.__fails || (window.__fails = 1));
+  if (f >= 3) return ` · ⚠️ ไม่ผ่านครั้งที่ ${f} ถูกหักคะแนนเก็บ ${f - 2} คะแนน`;
+  if (f === 2) return ' · ⚠️ ระวัง! ถ้าครั้งต่อไปยังไม่ผ่าน จะถูกหักคะแนนเก็บ 1 คะแนน';
+  return '';
+}
+function grade() {
+  const picks = CUR.map((q, i) => { const p = document.querySelector(`.opt.pick[data-q="${i}"]`); return p ? +p.dataset.o : -1; });
+  if (picks.includes(-1)) { $('#qmsg').textContent = 'ยังตอบไม่ครบทุกข้อ'; return; }
+  let sc = 0; CUR.forEach((q, i) => { const ok = picks[i] === q.a; sc += ok; document.querySelector(`.opt[data-q="${i}"][data-o="${picks[i]}"]`).classList.add(ok ? 'right' : 'wrong'); });   // the right answer is not revealed
+  quizTries++; $('#send').disabled = true;
+  const max = CUR.length, pass = sc >= Math.ceil(max / 2);
+  $('#qmsg').textContent = pass ? `ผ่านด่าน! ได้ ${sc}/${max} 🎉` : `ได้ ${sc}/${max} ยังไม่ผ่าน (ต้องได้อย่างน้อย ${Math.ceil(max / 2)}) ทบทวนคลิปแล้วลองใหม่ ข้อและตัวเลือกจะสลับใหม่` + failNote(sc);
+  if (!pass) $('#again').classList.remove('hide');
+  report({ game: right, gameMax: GMAX, quiz: sc, quizMax: max, tries: quizTries, pass });
+}
+function report(r) {
+  const row = Object.assign({ lesson: LESSON, name: me.name, cls: me.cls, no: me.no, time: new Date().toISOString() }, r, window.__CTX ? { sid: window.__CTX.sid, token: window.__CTX.token } : {});
+  try { localStorage.setItem('l8_result', JSON.stringify(row)); } catch (e) {}
+  if (typeof google !== 'undefined' && google.script && google.script.run) { if (window.showLoad) showLoad('กำลังบันทึกคะแนน…'); google.script.run.withFailureHandler((e) => { if (window.hideLoad) hideLoad(); $('#qmsg').insertAdjacentHTML('afterend', `<p style="color:#b33a2a">บันทึกคะแนนไม่สำเร็จ (${String((e && e.message) || e)}) กลับหน้าหลักแล้วเข้าสู่ระบบใหม่</p>`); }).withSuccessHandler(() => { if (window.hideLoad) hideLoad(); if (row.pass && window.__CTX) { $('#qmsg').insertAdjacentHTML('afterend', `<a href="${window.__CTX.home}" target="_top"><button>กลับหน้าหลัก · ด่านถัดไปปลดล็อกแล้ว →</button></a>`); } }).saveResult(row); return; }   // served by the teacher's Apps Script web app
+  if (!SHEET_URL) return;
+  fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(row) }).catch(() => {});
+}
+let ROSTER = null;   // served by Apps Script: names come from the teacher's "รายชื่อ" tab, students pick instead of typing
+if (!window.__CTX && typeof google !== 'undefined' && google.script && google.script.run && google.script.run.getRoster) google.script.run.withSuccessHandler((r) => { if (r && r.length) { ROSTER = r; $('#manual').classList.add('hide'); $('#who1').classList.remove('hide'); fillNames(); } }).getRoster();
+function fillNames() { if (!ROSTER) return; const c = $('#cls').value; $('#who1').innerHTML = '<option value="">เลือกชื่อของตัวเอง</option>' + ROSTER.filter((p) => p.cls === c).map((p, i) => `<option value="${p.no}">${p.no}. ${p.name}</option>`).join(''); }
+$('#cls').onchange = fillNames;
+$('#go').onclick = () => {
+  if (ROSTER) { const p = ROSTER.find((x) => x.cls === $('#cls').value && String(x.no) === $('#who1').value); me = p ? { name: p.name, cls: p.cls, no: String(p.no) } : {}; }
+  else me = { name: $('#nm').value.trim(), cls: $('#cls').value, no: $('#no').value.trim() };
+  if (!me.name || !me.cls || !me.no) { alert(ROSTER ? 'เลือกห้องและชื่อของตัวเองก่อน' : 'กรอกชื่อ ห้อง และเลขที่ให้ครบก่อน'); return; }
+  $('#who').classList.add('hide'); $('#game').classList.remove('hide'); startGame();
+};
+$('#toQuiz').onclick = () => { $('#game').classList.add('hide'); $('#quiz').classList.remove('hide'); showQuiz(); scrollTo(0, 0); };
+$('#send').onclick = grade;
+$('#again').onclick = () => { showQuiz(); scrollTo(0, 0); };
+
+/* Opened from the course page (window.__CTX from the teacher's Apps Script): the name is known, show the video, then the game. */
+function initCourse() {
+  const X = window.__CTX; me = X.me;
+  $('#who').classList.add('hide'); $('#homeLink').href = X.home; $('#homeLink').classList.remove('hide');
+  const toGame = () => { $('#vbox').innerHTML = ''; $('#vid').classList.add('hide'); $('#game').classList.remove('hide'); startGame(); scrollTo(0, 0); };
+  if (X.video) { $('#vbox').innerHTML = /\.mp4$/.test(X.video) ? `<video src="${X.video}" controls playsinline preload="metadata" style="width:100%;border-radius:14px;background:#000"></video>` : `<div style="position:relative;padding-top:56.25%"><iframe src="https://drive.google.com/file/d/${X.video}/preview" allow="autoplay; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px"></iframe></div>`; $('#vid').classList.remove('hide'); $('#toGame').onclick = toGame; }
+  else toGame();
+}
+if (window.__CTX) initCourse();
+else if (window.SITE && /[?&]sid=/.test(location.search)) addEventListener('DOMContentLoaded', () => {   // GitHub site: the server says who this is and whether the lesson is open
+  const q = new URLSearchParams(location.search), n = +LESSON.match(/^L(\d)/)[1];
+  $('#who').classList.add('hide'); showLoad('กำลังเปิดด่าน…');
+  google.script.run.withSuccessHandler((c) => { hideLoad(); c.home = window.SITE.home; c.video = window.SITE.videos[n - 1]; window.__CTX = c; initCourse(); })
+    .withFailureHandler((e) => { hideLoad(); document.querySelector('main, body').innerHTML = `<p style="padding:30px;font-size:20px">${String(e.message).includes('LOCKED') ? '🔒 ด่านนี้ยังล็อกอยู่ ผ่านด่านก่อนหน้าก่อน' : 'กรุณาเข้าสู่ระบบใหม่'} · <a href="${window.SITE.home}">กลับหน้าหลัก</a></p>`; })
+    .lessonCtx(n, q.get('sid'), q.get('t'));
+});
+</script>
+</body></html>

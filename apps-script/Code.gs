@@ -110,6 +110,21 @@ function login(sid, pw) {
   if (!r || hex_(r.salt + String(pw || '')) !== r.hash) throw new Error('รหัสนักเรียนหรือรหัสผ่านไม่ถูกต้อง');
   return session_(st, r);
 }
+function lessonCtx(n, sid, token) {   // for the GitHub site: who is this and is lesson n open for them
+  const me = who_(sid, token); if (!me) throw new Error('SESSION');
+  const L = COURSE.find((c) => c.n === Number(n)); if (!L) throw new Error('ไม่พบด่านนี้');
+  const prog = getProgress_(me.cls, me.no), prev = COURSE.find((c) => c.n === L.n - 1);
+  if (prev && !(prog[prev.id] && prog[prev.id].pass)) throw new Error('LOCKED');
+  return { me: { name: me.name, cls: me.cls, no: String(me.no) }, sid: me.sid, token: String(token), lesson: L, passed: !!(prog[L.id] && prog[L.id].pass), fails: prog[L.id] ? prog[L.id].fails : 0 };
+}
+/* API for the web pages hosted on GitHub Pages: POST {fn, args} -> {ok, data | error} */
+function doPost(e) {
+  const F = { checkId, setPassword, login, myProgress, saveResult, lessonCtx, getDashboard, resetPassword, resetTestUsers };
+  let out;
+  try { const q = JSON.parse(e.postData.contents); if (!F[q.fn]) throw new Error('unknown'); out = { ok: true, data: F[q.fn].apply(null, q.args || []) }; }
+  catch (err) { out = { ok: false, error: String((err && err.message) || err) }; }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
 function myProgress(sid, token) { const me = who_(sid, token); if (!me) throw new Error('SESSION'); return getProgress_(me.cls, me.no); }
 /* รายชื่อนักเรียน: แท็บ "รายชื่อ" (ห้อง, เลขที่, ชื่อ-นามสกุล, รหัสนักเรียน) ครูวาง/แก้ในแท็บนั้นเอง ไม่ต้องใส่ในโค้ด */
 const ROSTER = /*ROSTER*/[];

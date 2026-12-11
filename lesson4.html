@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="th"><head><script src="config.js"></script><script src="api.js"></script><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ด่าน 4 · วัฏจักรหิน</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&display=swap');
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Kanit,'Noto Sans Thai',sans-serif;background:#eef3ef;color:#2b2a35;user-select:none;-webkit-user-select:none}
+header{background:#2b2a35;color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px}
+header b{color:#ffd27a;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:18px}
+.card{background:#fffdf6;border:3px solid #c9d4cc;border-radius:22px;padding:22px;margin-bottom:18px}
+h2{margin:0 0 10px;font-weight:600}
+button{font-family:inherit;font-size:22px;border:0;border-radius:16px;padding:14px 26px;background:#c96a3a;color:#fff;font-weight:600}
+button:disabled{opacity:.4}
+input,select{font-family:inherit;font-size:22px;padding:10px 14px;border-radius:12px;border:2px solid #c9d4cc;margin:6px 8px 6px 0}
+.rocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:14px 0}
+.rock{background:#fff;border:3px solid #d9e0da;border-radius:18px;padding:10px;text-align:center;font-size:20px}
+.rock.sel{border-color:#c96a3a;box-shadow:0 0 0 4px #f3c9b0}
+.rock.done{opacity:.35}
+.rock svg{width:110px;height:110px}
+.bins{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+@media(max-width:760px){.bins{grid-template-columns:1fr}}
+.bin{border:4px dashed;border-radius:20px;min-height:170px;padding:12px;font-size:21px}
+.bin.ign{border-color:#c0602a;background:#fff3ea}.bin.sed{border-color:#b8923a;background:#fff9e8}.bin.met{border-color:#5a7a4a;background:#eef6ea}
+.bin h3{margin:0 0 8px;font-weight:600}
+.chip{display:inline-block;padding:6px 14px;border-radius:12px;margin:4px;background:#fff;border:2px solid #ccc;font-size:19px}
+.chip.ok{border-color:#3a9a4a}.chip.no{border-color:#c0392b;text-decoration:line-through}
+.q{margin:14px 0 22px}.q p{font-size:23px;margin:0 0 10px}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:#2b2a35;border:3px solid #d9e0da;margin:8px 0;font-weight:500}
+.opt.pick{border-color:#c96a3a;background:#fff3ea}
+.opt.right{border-color:#3a9a4a;background:#eaf7ec}.opt.wrong{border-color:#c0392b;background:#fdecea}
+.hide{display:none}
+.pairs{display:grid;grid-template-columns:1fr 90px 1fr;gap:10px;margin:14px 0;align-items:center}
+.pairs .arrowcol{text-align:center;font-size:20px;color:#c96a3a;font-weight:600}
+.pc{display:flex;align-items:center;gap:12px;background:#fff;border:3px solid #d9e0da;border-radius:18px;padding:8px 14px;margin:8px 0;font-size:22px;font-weight:500}
+.pc svg{width:84px;height:84px;flex:none}
+.pc.sel{border-color:#c96a3a;box-shadow:0 0 0 4px #f3c9b0}.pc.done{border-color:#3a9a4a;background:#eaf7ec}
+.pc.shake{animation:sh .35s;border-color:#c0392b}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.big{font-size:30px;font-weight:600}
+.note{font-size:19px;color:#6a6878}
+.cyc{width:100%;max-width:1060px;display:block;margin:10px auto;background:#fff;border:3px solid #d9e0da;border-radius:18px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.chipb{background:#fff;border:3px solid #c96a3a;color:#2b2a35;border-radius:14px;padding:10px 16px;font-size:20px;font-weight:600}.chipb.sel{background:#c96a3a;color:#fff;box-shadow:0 0 0 4px #f3c9b0}
+.slot{cursor:pointer}
+</style></head>
+<body>
+<!-- loading overlay: shown while a button waits for the server or a link opens another page -->
+<style>
+#ldr{position:fixed;inset:0;background:rgba(43,36,32,.55);display:none;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:14px;color:#fff;font-size:20px;font-weight:600}
+#ldr.on{display:flex}#ldr i{width:54px;height:54px;border:6px solid rgba(255,255,255,.3);border-top-color:#ffd27a;border-radius:50%;animation:ldrspin .8s linear infinite}
+@keyframes ldrspin{to{transform:rotate(360deg)}}
+</style>
+<div id="ldr"><i></i><span id="ldrMsg">กำลังโหลด…</span></div>
+<script>
+function showLoad(msg) { document.getElementById('ldrMsg').textContent = msg || 'กำลังโหลด…'; document.getElementById('ldr').classList.add('on'); }
+function hideLoad() { document.getElementById('ldr').classList.remove('on'); }
+document.addEventListener('click', (e) => {   // any link that opens another page of the course
+  const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented) return;
+  const h = a.getAttribute('href') || ''; if (!/^https?:/.test(h) || a.classList.contains('lock') || a.classList.contains('soon')) return;
+  showLoad(/[?&]l=\d/.test(h) ? 'กำลังเปิดด่าน…' : 'กำลังกลับหน้าหลัก…');
+});
+window.addEventListener('pageshow', hideLoad);
+</script>
+
+<header><span style="font-size:30px">🪨</span><div>ด่าน 4 · <b>วัฏจักรหิน</b><div class="note" style="color:#cfc9d8">ดูคลิป → เล่นเกม → ด่านเช็กความเข้าใจ</div></div><a id="homeLink" class="hide" target="_top" style="margin-left:auto;color:#8fc6ff;font-size:20px;text-decoration:none">← หน้าหลัก</a></header>
+<main>
+<section id="vid" class="card hide"><h2>ดูคลิปก่อน แล้วค่อยเล่นเกม</h2><div id="vbox"></div><div style="margin-top:14px"><button id="toGame">ดูจบแล้ว ไปเล่นเกม →</button></div></section>
+<section id="who" class="card">
+  <h2>ก่อนเริ่ม กรอกข้อมูลของตัวเอง</h2>
+  <select id="cls"><option value="">ห้อง</option><option>ม.4/1</option><option>ม.4/5</option><option>ม.4/6</option><option>ม.4/7</option></select>
+  <select id="who1" class="hide"><option value="">เลือกชื่อของตัวเอง</option></select>
+  <span id="manual"><input id="nm" placeholder="ชื่อ-นามสกุล" size="22"> <input id="no" placeholder="เลขที่" size="5" inputmode="numeric"></span>
+  <div style="margin-top:12px"><button id="go">เริ่มเกม</button></div>
+</section>
+
+<section id="game" class="card hide">
+  <h2>เกม: ลากป้ายกระบวนการลงบนลูกศรวัฏจักรหิน</h2>
+  <div class="note">แตะป้ายกระบวนการ 1 ใบ แล้วแตะเครื่องหมาย ? บนลูกศรที่เป็นกระบวนการนั้น ป้ายใช้ซ้ำได้ (มีกระบวนการที่อยู่บนลูกศรมากกว่า 1 เส้น)</div>
+  <div id="chips" class="chips"></div>
+  <svg id="cyc" class="cyc" viewBox="0 100 1360 520"></svg>
+  <p id="gmsg" class="big"></p>
+  <button id="toQuiz" class="hide">ไปด่านเช็กความเข้าใจ →</button>
+</section>
+
+<section id="quiz" class="card hide">
+  <h2>ด่านเช็กความเข้าใจ 10 ข้อ (ผ่านเมื่อได้อย่างน้อยครึ่งหนึ่ง) · คะแนนครั้งแรกใช้เป็นคะแนนเก็บ</h2>
+  <div id="qs"></div>
+  <button id="send">ส่งคำตอบ</button>
+  <p id="qmsg" class="big"></p>
+  <button id="again" class="hide">ทำใหม่อีกครั้ง</button>
+</section>
+</main>
+<script>
+/* Where results go: the teacher's Google Apps Script web app URL (see sheets_script.gs). Empty = results are only shown on screen. */
+const SHEET_URL = '';
+const LESSON = 'L4 วัฏจักรหิน';
+const $ = (q) => document.querySelector(q);
+let rs = 1; const rnd = (s) => { rs = s; return () => (rs = (rs * 16807) % 2147483647) / 2147483647; };
+
+const LABS = ['ผุพัง + กร่อน', 'ทับถม อัดแน่น เชื่อมประสาน', 'ความร้อน + ความดัน', 'หลอมเหลว', 'เย็นตัว ตกผลึก'];
+const NODES = { S: [280, 170, 'ตะกอน', '#a8802a'], I: [1080, 170, 'หินอัคนี', '#c0602a'], R: [280, 520, 'หินตะกอน', '#8a6a2a'], M: [1080, 520, 'หินแปร', '#4a7a3a'], G: [680, 345, 'แมกมา', '#c0392b'] };
+/* x1,y1,x2,y2, correct label index, colour */
+const ARR = [[930, 170, 430, 170, 0, '#4a6a8a'], [280, 215, 280, 475, 1, '#a8802a'], [430, 520, 930, 520, 2, '#c96a3a'], [1010, 480, 795, 380, 3, '#c0392b'], [350, 480, 565, 380, 3, '#c0392b'], [795, 310, 970, 205, 4, '#c0602a'], [1080, 215, 1080, 475, 2, '#c96a3a']];
+const GMAX = ARR.length; let sel = -1, filled = {}, bad = {}, firstTry = 0, me = {}, quizTries = 0, right = 0;
+const QS = [
+{
+"q": "ทรายจากแกรนิตบนภูเขาถูกพัดไปทับถมเป็นชั้น ฝังลึกจนอัดแน่นและมีแร่เชื่อมเม็ดทราย ต่อมาถูกฝังลึกลงไปอีกจนร้อนและถูกอัดมาก แต่ไม่หลอม ลำดับชนิดหินของก้อนนี้ตั้งแต่ต้นคือข้อใด",
+"o": [
+"หินอัคนี → หินตะกอน → หินแปร",
+"หินอัคนี → หินแปร → หินตะกอน",
+"หินตะกอน → หินอัคนี → หินแปร",
+"หินแปร → หินตะกอน → หินอัคนี"
+],
+"a": 0
+},
+{
+"q": "นักเรียนกล่าวว่า หินตะกอนต้องกลายเป็นหินแปรก่อนเสมอ จึงจะหลอมเป็นหินอัคนีได้ ข้อใดแย้งคำกล่าวนี้ได้ถูกต้องที่สุด",
+"o": [
+"วัฏจักรหินไม่เรียงตายตัว หินตะกอนฝังลึกและร้อนพอก็หลอมเป็นแมกมาแล้วเย็นเป็นหินอัคนีได้เลย",
+"หินตะกอนไม่สามารถหลอมได้เลยไม่ว่าจะร้อนเพียงใด",
+"หินตะกอนต้องผุพังเป็นตะกอนใหม่ก่อนทุกครั้ง จึงจะหลอมได้",
+"หินอัคนีเกิดได้จากหินแปรเท่านั้น"
+],
+"a": 0
+},
+{
+"q": "หินอัคนีก้อนหนึ่งมีผลึกเล็กละเอียดมาก แทบมองไม่เห็นเม็ดแร่ ควรสรุปเรื่องการเกิดของหินก้อนนี้อย่างไร",
+"o": [
+"แมกมาเย็นตัวเร็วที่ผิวโลก คล้ายบะซอลต์",
+"แมกมาเย็นตัวช้าใต้ดิน คล้ายแกรนิต",
+"หินตะกอนถูกอัดแน่นจนผลึกเล็กลง",
+"หินแปรถูกบีบจนผลึกเล็กลงโดยไม่หลอม"
+],
+"a": 0
+},
+{
+"q": "ถ้าความร้อนจากภายในโลกหยุดไปแต่น้ำ ลม และแรงโน้มถ่วงยังทำงานอยู่ กระบวนการคู่ใดยังเกิดต่อไปได้",
+"o": [
+"การผุพังและการพัดพาที่ผิวโลก",
+"การหลอมเหลวและการแปรสภาพ",
+"การหลอมเหลวและการผุพัง",
+"การแปรสภาพและการพัดพา"
+],
+"a": 0
+},
+{
+"q": "ข้อใดแยกการแปรสภาพออกจากการหลอมเหลวได้ถูกต้อง",
+"o": [
+"การแปรสภาพทำให้แร่เปลี่ยนโดยหินไม่หลอม ส่วนการหลอมเหลวได้แมกมา ซึ่งเย็นแล้วเป็นหินอัคนี",
+"การแปรสภาพทำให้หินกลายเป็นแมกมา ส่วนการหลอมเหลวทำให้ได้หินแปร",
+"ทั้งสองอย่างเกิดที่ผิวโลกจากน้ำและลม",
+"ทั้งสองอย่างใช้เพียงความดัน ไม่ต้องใช้ความร้อน"
+],
+"a": 0
+},
+{
+"q": "ตะกอนกลายเป็นหินตะกอนได้อย่างไร ข้อใดอธิบายลำดับได้ถูกต้อง",
+"o": [
+"ตะกอนถูกฝังลึก ถูกอัดแน่น แล้วน้ำใต้ดินพาแร่มาเชื่อมเม็ดให้ติดกัน",
+"ตะกอนหลอมเหลวเป็นแมกมา แล้วเย็นตัวตกผลึก",
+"ตะกอนถูกลมพัดจนแข็งเป็นก้อนที่ผิวโลก",
+"ตะกอนได้รับความร้อนสูงจนแร่เรียงเป็นแถบ โดยไม่ต้องถูกฝัง"
+],
+"a": 0
+},
+{
+"q": "การผุพังกับการกร่อนต่างกันอย่างไร",
+"o": [
+"การผุพังคือน้ำและอากาศทำให้หินแตกเป็นเศษ การกร่อนคือน้ำ ลม แรงโน้มถ่วงพัดพาเศษหินไป",
+"การผุพังคือการพัดพาเศษหิน การกร่อนคือการทำให้หินแตกเป็นเศษ",
+"ทั้งสองคือการที่เศษหินถูกอัดแน่นจนเป็นหิน",
+"การผุพังเกิดใต้ดินลึก การกร่อนเกิดเฉพาะในแมกมา"
+],
+"a": 0
+},
+{
+"q": "หินแปรที่เคยฝังลึกใต้ดินมาโผล่ที่ผิวโลกและเริ่มผุพังเป็นตะกอนใหม่ได้เพราะเหตุใด",
+"o": [
+"ภูเขาถูกยกตัวหรือเปลือกชั้นบนถูกกร่อนไป",
+"หินแปรหลอมเหลวแล้วพุ่งขึ้นมาเองทุกครั้ง",
+"ความดันทำให้หินแปรเบาลงจนลอยขึ้น",
+"หินแปรเปลี่ยนเป็นหินอัคนีก่อนจึงโผล่ขึ้น"
+],
+"a": 0
+},
+{
+"q": "ทำไมเราจึงไม่เห็นหินเปลี่ยนชนิดให้เห็นในช่วงชีวิตของคนคนหนึ่ง ทั้งที่หินทุกก้อนเปลี่ยนได้",
+"o": [
+"กระบวนการต่าง ๆ ใช้เวลาหลายล้านปี ขณะที่โลกมีอายุราว 4.54 พันล้านปี จึงมีเวลาพอ",
+"เพราะหินส่วนใหญ่ไม่เปลี่ยนชนิดเลย มีเพียงบางก้อนที่เปลี่ยน",
+"เพราะหินเปลี่ยนชนิดได้เฉพาะตอนเกิดภูเขาไฟ",
+"เพราะหินเปลี่ยนชนิดเร็วมากจนมองไม่ทัน"
+],
+"a": 0
+},
+{
+"q": "แกรนิตก้อนหนึ่งอยู่บนภูเขา ข้อใดเป็นเส้นทางที่เป็นไปได้ภายในวัฏจักรหิน",
+"o": [
+"ผุพังเป็นเศษ ถูกพัดไปทับถม กลายเป็นหินทราย แล้วถูกฝังลึกกลายเป็นควอร์ตไซต์",
+"เย็นตัวกลายเป็นหินทรายทันทีโดยไม่ต้องผุพัง",
+"ถูกอัดแน่นและเชื่อมเม็ดกลายเป็นหินอัคนีอีกก้อน",
+"กลายเป็นหินแปรด้วยน้ำและลมเท่านั้น โดยไม่ต้องใช้ความร้อนหรือความดัน"
+],
+"a": 0
+}
+];
+
+function head(x1, y1, x2, y2, c) { const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l; return `<path d="M${x1} ${y1} L${x2 - ux * 18} ${y2 - uy * 18}" stroke="${c}" stroke-width="9" stroke-linecap="round"/><path d="M${x2} ${y2} L${x2 - ux * 26 - uy * 14} ${y2 - uy * 26 + ux * 14} L${x2 - ux * 26 + uy * 14} ${y2 - uy * 26 - ux * 14}z" fill="${c}"/>`; }
+function drawCyc() {
+  let g = '';
+  ARR.forEach((a) => { g += head(a[0], a[1], a[2], a[3], a[5]); });
+  for (const k in NODES) { const n = NODES[k]; g += `<rect x="${n[0] - 125}" y="${n[1] - 32}" width="250" height="64" rx="32" fill="${n[3]}"/><text x="${n[0]}" y="${n[1] + 12}" text-anchor="middle" font-size="32" font-weight="600" fill="#fff">${n[2]}</text>`; }
+  ARR.forEach((a, i) => { const mx = (a[0] + a[2]) / 2, my = (a[1] + a[3]) / 2, t = filled[i] != null ? LABS[filled[i]] : '?', w = filled[i] != null ? t.length * 17 + 40 : 60, col = filled[i] != null ? '#3a9a4a' : (bad[i] ? '#c0392b' : '#2b2a35');
+    g += `<g class="slot" data-i="${i}"><rect x="${mx - w / 2}" y="${my - 24}" width="${w}" height="48" rx="24" fill="${filled[i] != null ? '#eaf7ec' : '#fff'}" stroke="${col}" stroke-width="4"/><text x="${mx}" y="${my + 9}" text-anchor="middle" font-size="26" font-weight="600" fill="${col}">${t}</text></g>`; });
+  $('#cyc').innerHTML = g;
+  document.querySelectorAll('.slot').forEach((el) => el.onclick = () => place(+el.dataset.i));
+}
+function startGame() {
+  filled = {}; bad = {}; firstTry = 0; sel = -1;
+  $('#chips').innerHTML = LABS.map((l, i) => `<button class="chipb" data-l="${i}">${l}</button>`).join('');
+  document.querySelectorAll('.chipb').forEach((b) => b.onclick = () => { sel = +b.dataset.l; document.querySelectorAll('.chipb').forEach((x) => x.classList.toggle('sel', x === b)); $('#gmsg').textContent = ''; });
+  drawCyc();
+}
+function place(i) {
+  if (filled[i] != null) return;
+  if (sel < 0) { $('#gmsg').textContent = 'แตะป้ายกระบวนการก่อน แล้วค่อยแตะ ? บนลูกศร'; return; }
+  if (sel === ARR[i][4]) { filled[i] = sel; if (!bad[i]) firstTry++; }
+  else { bad[i] = 1; $('#gmsg').textContent = 'ยังไม่ใช่ ลองคิดว่าลูกศรนี้ไปจากหินชนิดไหนเป็นอะไร'; }
+  drawCyc();
+  if (Object.keys(filled).length === ARR.length) { right = firstTry; $('#gmsg').textContent = `ครบแล้ว! ถูกตั้งแต่ครั้งแรก ${firstTry} จาก ${GMAX} ลูกศร · ความร้อน+ความดันอยู่ 2 ลูกศร หินชนิดไหนก็เปลี่ยนเป็นอีกชนิดได้`; $('#toQuiz').classList.remove('hide'); }
+}
+
+function shuf(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+let CUR = [];   // this attempt's questions: order and choices shuffled every time
+function showQuiz() {
+  CUR = shuf(QS).map((q) => { const ord = shuf(q.o.map((_, j) => j)); return { q: q.q, o: ord.map((j) => q.o[j]), a: ord.indexOf(q.a) }; });
+  $('#qs').innerHTML = CUR.map((q, i) => `<div class="q"><p>${i + 1}. ${q.q}</p>` + q.o.map((o, j) => `<button class="opt" data-q="${i}" data-o="${j}">${'กขคง'[j]}. ${o}</button>`).join('') + `</div>`).join('');
+  document.querySelectorAll('.opt').forEach((b) => b.onclick = () => { if ($('#send').disabled) return; document.querySelectorAll(`.opt[data-q="${b.dataset.q}"]`).forEach((x) => x.classList.remove('pick')); b.classList.add('pick'); });
+  $('#send').disabled = false; $('#qmsg').textContent = ''; $('#again').classList.add('hide');
+}
+function failNote(sc) {   // penalty rule: from the 3rd failed attempt on, 1 coursework point is taken off for each failed attempt
+  const f = ((window.__CTX && window.__CTX.fails) || 0) + (++window.__fails || (window.__fails = 1));
+  if (f >= 3) return ` · ⚠️ ไม่ผ่านครั้งที่ ${f} ถูกหักคะแนนเก็บ ${f - 2} คะแนน`;
+  if (f === 2) return ' · ⚠️ ระวัง! ถ้าครั้งต่อไปยังไม่ผ่าน จะถูกหักคะแนนเก็บ 1 คะแนน';
+  return '';
+}
+function grade() {
+  const picks = CUR.map((q, i) => { const p = document.querySelector(`.opt.pick[data-q="${i}"]`); return p ? +p.dataset.o : -1; });
+  if (picks.includes(-1)) { $('#qmsg').textContent = 'ยังตอบไม่ครบทุกข้อ'; return; }
+  let sc = 0; CUR.forEach((q, i) => { const ok = picks[i] === q.a; sc += ok; document.querySelector(`.opt[data-q="${i}"][data-o="${picks[i]}"]`).classList.add(ok ? 'right' : 'wrong'); });   // the right answer is not revealed
+  quizTries++; $('#send').disabled = true;
+  const max = CUR.length, pass = sc >= Math.ceil(max / 2);
+  $('#qmsg').textContent = pass ? `ผ่านด่าน! ได้ ${sc}/${max} 🎉` : `ได้ ${sc}/${max} ยังไม่ผ่าน (ต้องได้อย่างน้อย ${Math.ceil(max / 2)}) ทบทวนคลิปแล้วลองใหม่ ข้อและตัวเลือกจะสลับใหม่` + failNote(sc);
+  if (!pass) $('#again').classList.remove('hide');
+  report({ game: right, gameMax: GMAX, quiz: sc, quizMax: max, tries: quizTries, pass });
+}
+function report(r) {
+  const row = Object.assign({ lesson: LESSON, name: me.name, cls: me.cls, no: me.no, time: new Date().toISOString() }, r, window.__CTX ? { sid: window.__CTX.sid, token: window.__CTX.token } : {});
+  try { localStorage.setItem('l4_result', JSON.stringify(row)); } catch (e) {}
+  if (typeof google !== 'undefined' && google.script && google.script.run) { if (window.showLoad) showLoad('กำลังบันทึกคะแนน…'); google.script.run.withFailureHandler((e) => { if (window.hideLoad) hideLoad(); $('#qmsg').insertAdjacentHTML('afterend', `<p style="color:#b33a2a">บันทึกคะแนนไม่สำเร็จ (${String((e && e.message) || e)}) กลับหน้าหลักแล้วเข้าสู่ระบบใหม่</p>`); }).withSuccessHandler(() => { if (window.hideLoad) hideLoad(); if (row.pass && window.__CTX) { $('#qmsg').insertAdjacentHTML('afterend', `<a href="${window.__CTX.home}" target="_top"><button>กลับหน้าหลัก · ด่านถัดไปปลดล็อกแล้ว →</button></a>`); } }).saveResult(row); return; }   // served by the teacher's Apps Script web app
+  if (!SHEET_URL) return;
+  fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(row) }).catch(() => {});
+}
+let ROSTER = null;   // served by Apps Script: names come from the teacher's "รายชื่อ" tab, students pick instead of typing
+if (!window.__CTX && typeof google !== 'undefined' && google.script && google.script.run && google.script.run.getRoster) google.script.run.withSuccessHandler((r) => { if (r && r.length) { ROSTER = r; $('#manual').classList.add('hide'); $('#who1').classList.remove('hide'); fillNames(); } }).getRoster();
+function fillNames() { if (!ROSTER) return; const c = $('#cls').value; $('#who1').innerHTML = '<option value="">เลือกชื่อของตัวเอง</option>' + ROSTER.filter((p) => p.cls === c).map((p, i) => `<option value="${p.no}">${p.no}. ${p.name}</option>`).join(''); }
+$('#cls').onchange = fillNames;
+$('#go').onclick = () => {
+  if (ROSTER) { const p = ROSTER.find((x) => x.cls === $('#cls').value && String(x.no) === $('#who1').value); me = p ? { name: p.name, cls: p.cls, no: String(p.no) } : {}; }
+  else me = { name: $('#nm').value.trim(), cls: $('#cls').value, no: $('#no').value.trim() };
+  if (!me.name || !me.cls || !me.no) { alert(ROSTER ? 'เลือกห้องและชื่อของตัวเองก่อน' : 'กรอกชื่อ ห้อง และเลขที่ให้ครบก่อน'); return; }
+  $('#who').classList.add('hide'); $('#game').classList.remove('hide'); startGame();
+};
+$('#toQuiz').onclick = () => { $('#game').classList.add('hide'); $('#quiz').classList.remove('hide'); showQuiz(); scrollTo(0, 0); };
+$('#send').onclick = grade;
+$('#again').onclick = () => { showQuiz(); scrollTo(0, 0); };
+
+/* Opened from the course page (window.__CTX from the teacher's Apps Script): the name is known, show the video, then the game. */
+function initCourse() {
+  const X = window.__CTX; me = X.me;
+  $('#who').classList.add('hide'); $('#homeLink').href = X.home; $('#homeLink').classList.remove('hide');
+  const toGame = () => { $('#vbox').innerHTML = ''; $('#vid').classList.add('hide'); $('#game').classList.remove('hide'); startGame(); scrollTo(0, 0); };
+  if (X.video) { $('#vbox').innerHTML = /\.mp4$/.test(X.video) ? `<video src="${X.video}" controls playsinline preload="metadata" style="width:100%;border-radius:14px;background:#000"></video>` : `<div style="position:relative;padding-top:56.25%"><iframe src="https://drive.google.com/file/d/${X.video}/preview" allow="autoplay; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px"></iframe></div>`; $('#vid').classList.remove('hide'); $('#toGame').onclick = toGame; }
+  else toGame();
+}
+if (window.__CTX) initCourse();
+else if (window.SITE && /[?&]sid=/.test(location.search)) addEventListener('DOMContentLoaded', () => {   // GitHub site: the server says who this is and whether the lesson is open
+  const q = new URLSearchParams(location.search), n = +LESSON.match(/^L(\d)/)[1];
+  $('#who').classList.add('hide'); showLoad('กำลังเปิดด่าน…');
+  google.script.run.withSuccessHandler((c) => { hideLoad(); c.home = window.SITE.home; c.video = window.SITE.videos[n - 1]; window.__CTX = c; initCourse(); })
+    .withFailureHandler((e) => { hideLoad(); document.querySelector('main, body').innerHTML = `<p style="padding:30px;font-size:20px">${String(e.message).includes('LOCKED') ? '🔒 ด่านนี้ยังล็อกอยู่ ผ่านด่านก่อนหน้าก่อน' : 'กรุณาเข้าสู่ระบบใหม่'} · <a href="${window.SITE.home}">กลับหน้าหลัก</a></p>`; })
+    .lessonCtx(n, q.get('sid'), q.get('t'));
+});
+</script>
+</body></html>

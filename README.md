@@ -17,6 +17,11 @@
 | 7 | การกลั่นน้ำมันดิบ (กลั่นลำดับส่วน) | `videos/L7_refining.mp4` |
 | 8 | การนำไปใช้และผลกระทบ | `videos/L8_uses_impacts.mp4` |
 
+## หน้าเว็บ (GitHub Pages)
+หน้าเว็บนักเรียนและครูอยู่ใน repo นี้ (index.html, lesson1–8.html, teacher.html, คลิปใน videos/) เปิดผ่าน GitHub Pages
+ส่วนเก็บข้อมูล (รายชื่อ รหัสผ่าน คะแนน) อยู่ใน Google Sheet ของครู ผ่าน Apps Script (`apps-script/Code.gs`) ใส่ลิงก์ Web app ใน `config.js`
+ครูกดปุ่ม **👩‍🏫 ครู** ที่หน้าแรกเพื่อเข้าหน้าติดตามคะแนน
+
 ## ติดตั้ง (Google Sheet + Apps Script)
 
 ชื่อชีตที่แนะนำ: **ESCI ม.4 บทเรียนออนดีมานด์ 2/2569**
