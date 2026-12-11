@@ -9,9 +9,11 @@
    6) แปะลิงก์ Web app ลิงก์เดียวใน Google Classroom: นักเรียนเลือกชื่อครั้งเดียว เรียนทีละด่าน ผ่านแล้วปลดล็อกด่านถัดไป
    แท็บ "ผลการเรียน" = ข้อมูลดิบ, แท็บ "สรุปรายคน" = นักเรียน x ด่าน อัปเดตทุกครั้งที่มีคนส่ง
    7) หน้าครู: เปิด <ลิงก์ Web app>?page=teacher แล้วใส่รหัสครู (TEACHER_KEY ข้างล่าง เปลี่ยนก่อน Deploy) ต้องมีไฟล์ HTML ชื่อ teacher
-   8) ผู้ทดสอบ: ห้อง "ทดสอบ" เลขที่ 1-5 ใช้ลองเล่นได้ ไม่ปนกับนักเรียน ล้างผลได้จากหน้าครู */
+   8) ผู้ทดสอบ: รหัสนักเรียน 99001-99005 (ห้อง "ทดสอบ") ใช้ลองเล่นได้ ไม่ปนกับนักเรียน ล้างผลได้จากหน้าครู
+   9) เข้าระบบ: นักเรียนใส่รหัสนักเรียน 5 หลัก ครั้งแรกตั้งรหัสผ่านเอง (เก็บแบบเข้ารหัสในแท็บซ่อน "รหัสผ่าน")
+      ลืมรหัสผ่าน: หน้าครู > ปุ่ม "รีเซ็ตรหัส" ของนักเรียนคนนั้น > นักเรียนตั้งรหัสใหม่ตอนเข้าครั้งถัดไป */
 const TEACHER_KEY = 'krupalm2569';   // เปลี่ยนเป็นรหัสของครูเอง
-const TEST_CLASS = 'ทดสอบ', TEST_USERS = [1, 2, 3, 4, 5].map((i) => [TEST_CLASS, i, 'ผู้ทดสอบ ' + i]);
+const TEST_CLASS = 'ทดสอบ', TEST_USERS = [1, 2, 3, 4, 5].map((i) => [TEST_CLASS, i, 'ผู้ทดสอบ ' + i, String(99000 + i)]);
 const COURSE = [
   { n: 1, unit: 'หิน', id: 'L1 ขนาดผลึก', title: 'ขนาดผลึกกับการเย็นตัวของแมกมา', video: '' },
   { n: 2, unit: 'หิน', id: 'L2 ประเภทหิน', title: 'หิน 3 ประเภท', video: '' },
@@ -34,12 +36,12 @@ function doGet(e) {
     return page_(html, 'ครู · ติดตามความคืบหน้า');
   }
   const n = Number(p.l || 0), L = COURSE.find((c) => c.n === n);
-  if (L && p.cls && p.no && hasFile_('lesson' + n)) {
-    const prog = getProgress(p.cls, p.no), prev = COURSE.find((c) => c.n === n - 1);
+  const me = L && p.sid && p.t && hasFile_('lesson' + n) ? who_(p.sid, p.t) : null;   // only a logged-in student (valid token) can open a lesson
+  if (me) {
+    const prog = getProgress_(me.cls, me.no), prev = COURSE.find((c) => c.n === n - 1);
     if (!prev || (prog[prev.id] && prog[prev.id].pass)) {            // locked until the previous lesson is passed
-      const me = getRoster().find((r) => r.cls === p.cls && String(r.no) === String(p.no));
-      if (me) {
-        const ctx = { me: { name: me.name, cls: me.cls, no: String(me.no) }, home: home, lesson: L, video: driveId_(L.video), passed: !!(prog[L.id] && prog[L.id].pass), fails: prog[L.id] ? prog[L.id].fails : 0 };
+      {
+        const ctx = { me: { name: me.name, cls: me.cls, no: String(me.no) }, sid: me.sid, token: p.t, home: home, lesson: L, video: driveId_(L.video), passed: !!(prog[L.id] && prog[L.id].pass), fails: prog[L.id] ? prog[L.id].fails : 0 };
         const html = HtmlService.createHtmlOutputFromFile('lesson' + n).getContent().replace('<head>', '<head><script>window.__CTX = ' + JSON.stringify(ctx) + ';</script>');
         return page_(html, 'ด่าน ' + n + ' · ' + L.title);
       }
@@ -49,7 +51,7 @@ function doGet(e) {
   const html = HtmlService.createHtmlOutputFromFile('index').getContent().replace('<head>', '<head><script>window.__CTX = ' + JSON.stringify(ctx) + ';</script>');
   return page_(html, 'วิทยาศาสตร์โลก ม.4');
 }
-function getProgress(cls, no) {
+function getProgress_(cls, no) {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('ผลการเรียน'), out = {};
   if (!sh || sh.getLastRow() < 2) return out;
   for (const r of sh.getDataRange().getValues().slice(1)) {
@@ -59,21 +61,64 @@ function getProgress(cls, no) {
   }
   return out;
 }
-function saveResult(d) { record_(d); return 'ok'; }
-/* รายชื่อนักเรียน: ใส่ไว้ครั้งแรกในแท็บ "รายชื่อ" (ห้อง, เลขที่, ชื่อ-นามสกุล) ครูแก้ในแท็บนั้นได้เอง */
+function saveResult(d) {   // the student comes from the token, never from what the page says
+  const me = who_(d && d.sid, d && d.token); if (!me) throw new Error('กรุณาเข้าสู่ระบบใหม่');
+  record_(Object.assign({}, d, { name: me.name, cls: me.cls, no: me.no })); return 'ok';
+}
+/* เข้าระบบด้วยรหัสนักเรียน + รหัสผ่านที่นักเรียนตั้งเอง */
+function secret_() {
+  const pr = PropertiesService.getScriptProperties(); let k = pr.getProperty('SECRET');
+  if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); pr.setProperty('SECRET', k); }
+  return k;
+}
+function hex_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8).map((b) => ('0' + (b & 255).toString(16)).slice(-2)).join(''); }
+function pwSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(); let sh = ss.getSheetByName('รหัสผ่าน');
+  if (!sh) { sh = ss.insertSheet('รหัสผ่าน'); sh.appendRow(['รหัสนักเรียน', 'hash', 'salt', 'ตั้งเมื่อ']); sh.hideSheet(); }
+  return sh;
+}
+function pwRow_(sid) { const v = pwSheet_().getDataRange().getValues(); for (let i = 1; i < v.length; i++) if (String(v[i][0]) === String(sid)) return { i: i + 1, hash: v[i][1], salt: v[i][2], ver: String(v[i][3]) }; return null; }
+function student_(sid) { sid = String(sid || '').trim(); return sid ? getRoster_().find((r) => r.sid === sid) || null : null; }
+function token_(sid, ver) { return hex_(secret_() + '|' + sid + '|' + ver).slice(0, 40); }
+function who_(sid, token) {   // valid session -> roster entry, else null (a password reset makes old tokens invalid)
+  const st = student_(sid), pw = st && pwRow_(st.sid);
+  return pw && token && token_(st.sid, pw.ver) === String(token) ? st : null;
+}
+function session_(st, pw) { return { me: { sid: st.sid, name: st.name, cls: st.cls, no: String(st.no) }, token: token_(st.sid, pw.ver) }; }
+function checkId(sid) {
+  const st = student_(sid); if (!st) throw new Error('ไม่พบรหัสนักเรียนนี้ ตรวจสอบอีกครั้ง หรือแจ้งครู');
+  return { name: st.name, cls: st.cls, no: st.no, hasPw: !!pwRow_(st.sid) };
+}
+function setPassword(sid, pw) {
+  const st = student_(sid); if (!st) throw new Error('ไม่พบรหัสนักเรียนนี้');
+  pw = String(pw || ''); if (pw.length < 4) throw new Error('รหัสผ่านต้องยาวอย่างน้อย 4 ตัว');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (pwRow_(st.sid)) throw new Error('รหัสนี้ตั้งรหัสผ่านไว้แล้ว ถ้าลืมให้แจ้งครูรีเซ็ต');
+    const salt = Utilities.getUuid(), ver = String(Date.now());
+    pwSheet_().appendRow([st.sid, hex_(salt + pw), salt, ver]);
+    return session_(st, { ver });
+  } finally { lock.releaseLock(); }
+}
+function login(sid, pw) {
+  const st = student_(sid), r = st && pwRow_(st.sid);
+  if (!r || hex_(r.salt + String(pw || '')) !== r.hash) throw new Error('รหัสนักเรียนหรือรหัสผ่านไม่ถูกต้อง');
+  return session_(st, r);
+}
+function myProgress(sid, token) { const me = who_(sid, token); if (!me) throw new Error('SESSION'); return getProgress_(me.cls, me.no); }
+/* รายชื่อนักเรียน: แท็บ "รายชื่อ" (ห้อง, เลขที่, ชื่อ-นามสกุล, รหัสนักเรียน) ครูวาง/แก้ในแท็บนั้นเอง ไม่ต้องใส่ในโค้ด */
 const ROSTER = /*ROSTER*/[];
 function rosterSheet_(ss) {
   let sh = ss.getSheetByName('รายชื่อ');
-  if (!sh) { sh = ss.insertSheet('รายชื่อ'); sh.appendRow(['ห้อง', 'เลขที่', 'ชื่อ-นามสกุล']); if (ROSTER.length) sh.getRange(2, 1, ROSTER.length, 3).setValues(ROSTER); }
-  if (!sh.getDataRange().getValues().some((r) => r[0] === TEST_CLASS)) sh.getRange(sh.getLastRow() + 1, 1, TEST_USERS.length, 3).setValues(TEST_USERS);   // test users for the teacher
+  if (!sh) { sh = ss.insertSheet('รายชื่อ'); sh.appendRow(['ห้อง', 'เลขที่', 'ชื่อ-นามสกุล', 'รหัสนักเรียน']); sh.getRange('D:D').setNumberFormat('@'); if (ROSTER.length) sh.getRange(2, 1, ROSTER.length, 4).setValues(ROSTER); }
+  if (!sh.getDataRange().getValues().some((r) => r[0] === TEST_CLASS)) sh.getRange(sh.getLastRow() + 1, 1, TEST_USERS.length, 4).setValues(TEST_USERS);   // test users for the teacher
   return sh;
 }
-function getRoster() {
+function getRoster_() {
   const rows = rosterSheet_(SpreadsheetApp.getActiveSpreadsheet()).getDataRange().getValues().slice(1);
-  return rows.filter((r) => r[0] && r[2]).map((r) => ({ cls: String(r[0]), no: Number(r[1]), name: String(r[2]) }));
+  return rows.filter((r) => r[0] && r[2]).map((r) => ({ cls: String(r[0]), no: Number(r[1]), name: String(r[2]), sid: String(r[3] || '').trim() }));
 }
 const LESSONS = COURSE.map((c) => c.id);
-function doPost(e) { record_(JSON.parse(e.postData.contents)); return ContentService.createTextOutput('ok'); }
 function record_(d) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -86,7 +131,7 @@ function record_(d) {
 }
 function collect_(ss) {   // every roster student (and anyone who sent a result) with per-lesson results
   const sh = ss.getSheetByName('ผลการเรียน'), rows = sh && sh.getLastRow() > 1 ? sh.getDataRange().getValues().slice(1) : [], who = {};
-  for (const r of rosterSheet_(ss).getDataRange().getValues().slice(1)) if (r[0] && r[2]) who[r[0] + '|' + Number(r[1])] = { cls: String(r[0]), no: Number(r[1]), name: String(r[2]), last: '', L: {} };
+  for (const r of rosterSheet_(ss).getDataRange().getValues().slice(1)) if (r[0] && r[2]) who[r[0] + '|' + Number(r[1])] = { cls: String(r[0]), no: Number(r[1]), name: String(r[2]), sid: String(r[3] || ''), last: '', L: {} };
   for (const r of rows) {
     const key = r[3] + '|' + Number(r[4]);
     const p = who[key] || (who[key] = { cls: String(r[3]), no: Number(r[4]), name: r[2], last: '', L: {} });
@@ -122,12 +167,18 @@ function summarize_(ss) {
 function getDashboard(key) {
   if (key !== TEACHER_KEY) throw new Error('รหัสครูไม่ถูกต้อง');
   const { people } = collect_(SpreadsheetApp.getActiveSpreadsheet()), tz = Session.getScriptTimeZone();
+  const hasPw = {}; pwSheet_().getDataRange().getValues().slice(1).forEach((r) => { hasPw[String(r[0])] = true; });
   return {
     lessons: COURSE.map((c) => ({ n: c.n, id: c.id, title: c.title })),
-    people: people.map((p) => ({ cls: p.cls, no: p.no, name: p.name, got: p.got, full: p.full, pct: p.pct, passed: p.passed,
+    people: people.map((p) => ({ cls: p.cls, no: p.no, name: p.name, sid: p.sid || '', hasPw: !!hasPw[p.sid], got: p.got, full: p.full, pct: p.pct, passed: p.passed,
       last: p.last ? Utilities.formatDate(new Date(p.last), tz, 'd/M HH:mm') : '',
       L: LESSONS.map((l) => p.L[l] ? { pass: p.L[l].pass, first: p.L[l].net, raw: p.L[l].first, pen: p.L[l].pen, fails: p.L[l].fails, best: p.L[l].best, max: p.L[l].max, tries: p.L[l].tries } : null) })),
   };
+}
+function resetPassword(key, sid) {
+  if (key !== TEACHER_KEY) throw new Error('รหัสครูไม่ถูกต้อง');
+  const r = pwRow_(sid); if (r) pwSheet_().deleteRow(r.i);
+  return 'ok';
 }
 function resetTestUsers(key) {
   if (key !== TEACHER_KEY) throw new Error('รหัสครูไม่ถูกต้อง');

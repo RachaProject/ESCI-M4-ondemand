@@ -142,14 +142,14 @@ function grade() {
   report({ game: right, gameMax: ROCKS.length, quiz: sc, quizMax: max, tries: quizTries, pass });
 }
 function report(r) {
-  const row = Object.assign({ lesson: LESSON, name: me.name, cls: me.cls, no: me.no, time: new Date().toISOString() }, r);
+  const row = Object.assign({ lesson: LESSON, name: me.name, cls: me.cls, no: me.no, time: new Date().toISOString() }, r, window.__CTX ? { sid: window.__CTX.sid, token: window.__CTX.token } : {});
   try { localStorage.setItem('l1_result', JSON.stringify(row)); } catch (e) {}
   if (typeof google !== 'undefined' && google.script && google.script.run) { google.script.run.withSuccessHandler(() => { if (row.pass && window.__CTX) { $('#qmsg').insertAdjacentHTML('afterend', `<a href="${window.__CTX.home}" target="_top"><button>กลับหน้าหลัก · ด่านถัดไปปลดล็อกแล้ว →</button></a>`); } }).saveResult(row); return; }   // served by the teacher's Apps Script web app
   if (!SHEET_URL) return;
   fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(row) }).catch(() => {});
 }
 let ROSTER = null;   // served by Apps Script: names come from the teacher's "รายชื่อ" tab, students pick instead of typing
-if (typeof google !== 'undefined' && google.script && google.script.run) google.script.run.withSuccessHandler((r) => { if (r && r.length) { ROSTER = r; $('#manual').classList.add('hide'); $('#who1').classList.remove('hide'); fillNames(); } }).getRoster();
+if (!window.__CTX && typeof google !== 'undefined' && google.script && google.script.run && google.script.run.getRoster) google.script.run.withSuccessHandler((r) => { if (r && r.length) { ROSTER = r; $('#manual').classList.add('hide'); $('#who1').classList.remove('hide'); fillNames(); } }).getRoster();
 function fillNames() { if (!ROSTER) return; const c = $('#cls').value; $('#who1').innerHTML = '<option value="">เลือกชื่อของตัวเอง</option>' + ROSTER.filter((p) => p.cls === c).map((p, i) => `<option value="${p.no}">${p.no}. ${p.name}</option>`).join(''); }
 $('#cls').onchange = fillNames;
 $('#go').onclick = () => {

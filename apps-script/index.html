@@ -28,14 +28,26 @@ button{font-family:inherit;font-size:22px;border:0;border-radius:16px;padding:14
 </style></head>
 <body>
 <header><span style="font-size:32px">🪨</span><div><b>วิทยาศาสตร์โลก ม.4</b><div class="note" style="color:#cfc9d8">ดูคลิป → เล่นเกม → ด่านเช็กความเข้าใจ · ผ่านแล้วปลดล็อกด่านถัดไป</div></div>
-  <div class="me hide" id="meBox"><span id="meName"></span><a id="switch">เปลี่ยนชื่อ</a></div></header>
+  <div class="me hide" id="meBox"><span id="meName"></span><a id="switch">ออกจากระบบ</a></div></header>
 <main>
 <section id="who" class="card hide">
-  <h2>เข้าเรียนครั้งแรก เลือกห้องและชื่อของตัวเอง</h2>
-  <select id="cls"><option value="">ห้อง</option><option>ม.4/1</option><option>ม.4/5</option><option>ม.4/6</option><option>ม.4/7</option><option>ทดสอบ</option></select>
-  <select id="name"><option value="">เลือกชื่อ</option></select>
-  <div style="margin-top:12px"><button id="go">เข้าเรียน</button></div>
-  <p class="note" id="wmsg"></p>
+  <h2>เข้าสู่ระบบ</h2>
+  <div id="step1">
+    <input id="sid" inputmode="numeric" maxlength="5" placeholder="รหัสนักเรียน 5 หลัก" style="font-size:20px;padding:10px;width:220px">
+    <div style="margin-top:12px"><button id="next">ถัดไป</button></div>
+  </div>
+  <div id="step2" class="hide">
+    <p id="hello" style="font-weight:600"></p>
+    <div id="setBox" class="hide">
+      <p class="note">เข้าครั้งแรก ตั้งรหัสผ่านของตัวเอง (อย่างน้อย 4 ตัว) และจำไว้ให้ดี</p>
+      <input id="pw1" type="password" placeholder="ตั้งรหัสผ่าน" style="font-size:18px;padding:9px"><br><br>
+      <input id="pw2" type="password" placeholder="พิมพ์รหัสผ่านอีกครั้ง" style="font-size:18px;padding:9px">
+    </div>
+    <div id="pwBox" class="hide"><input id="pw" type="password" placeholder="รหัสผ่าน" style="font-size:18px;padding:9px"></div>
+    <div style="margin-top:12px"><button id="go">เข้าเรียน</button> <a id="back" style="margin-left:10px;cursor:pointer">← ไม่ใช่ฉัน</a></div>
+    <p class="note">ลืมรหัสผ่าน แจ้งครูให้รีเซ็ต</p>
+  </div>
+  <p class="note" id="wmsg" style="color:#b33a2a"></p>
 </section>
 <div id="units"></div>
 <p class="note" id="msg">กำลังโหลด...</p>
@@ -44,21 +56,36 @@ button{font-family:inherit;font-size:22px;border:0;border-radius:16px;padding:14
 const CTX = window.__CTX || { home: '#', course: [] };
 const $ = (q) => document.querySelector(q);
 const run = () => (typeof google !== 'undefined' && google.script && google.script.run) ? google.script.run : null;
-let ROSTER = [], me = null;
-try { me = JSON.parse(localStorage.getItem('esci_me') || 'null'); } catch (e) {}
-function fillNames() { const c = $('#cls').value; $('#name').innerHTML = '<option value="">เลือกชื่อ</option>' + ROSTER.filter((p) => p.cls === c).map((p) => `<option value="${p.no}">${p.no}. ${p.name}</option>`).join(''); }
+let me = null, sess = null, idInfo = null;
+try { sess = JSON.parse(localStorage.getItem('esci_sess') || 'null'); me = sess && sess.me; } catch (e) {}
 function askWho() {
   $('#who').classList.remove('hide'); $('#units').innerHTML = ''; $('#meBox').classList.add('hide'); $('#msg').textContent = '';
-  if (!ROSTER.length && run()) run().withSuccessHandler((r) => { ROSTER = r || []; fillNames(); }).getRoster();
+  $('#step1').classList.remove('hide'); $('#step2').classList.add('hide'); $('#wmsg').textContent = '';
 }
-$('#cls').onchange = fillNames;
-$('#go').onclick = () => {
-  const p = ROSTER.find((x) => x.cls === $('#cls').value && String(x.no) === $('#name').value);
-  if (!p) { $('#wmsg').textContent = 'เลือกห้องและชื่อของตัวเองก่อน'; return; }
-  me = { cls: p.cls, no: String(p.no), name: p.name }; try { localStorage.setItem('esci_me', JSON.stringify(me)); } catch (e) {}
-  $('#who').classList.add('hide'); load();
+function fail(e) { $('#wmsg').textContent = String((e && e.message) || e); ['#next', '#go'].forEach((b) => $(b).disabled = false); }
+$('#next').onclick = () => {
+  const sid = $('#sid').value.trim(); if (!/^\d{5}$/.test(sid)) { $('#wmsg').textContent = 'ใส่รหัสนักเรียนให้ครบ 5 หลัก'; return; }
+  $('#next').disabled = true; $('#wmsg').textContent = '';
+  run().withSuccessHandler((r) => {
+    $('#next').disabled = false; idInfo = r;
+    $('#hello').textContent = `${r.name} · ${r.cls} เลขที่ ${r.no}`;
+    $('#setBox').classList.toggle('hide', r.hasPw); $('#pwBox').classList.toggle('hide', !r.hasPw);
+    $('#step1').classList.add('hide'); $('#step2').classList.remove('hide');
+  }).withFailureHandler(fail).checkId(sid);
 };
-$('#switch').onclick = () => { try { localStorage.removeItem('esci_me'); } catch (e) {} me = null; askWho(); };
+$('#sid').onkeydown = (e) => { if (e.key === 'Enter') $('#next').click(); };
+$('#back').onclick = () => { $('#step2').classList.add('hide'); $('#step1').classList.remove('hide'); $('#wmsg').textContent = ''; };
+function done(r) { sess = r; me = r.me; try { localStorage.setItem('esci_sess', JSON.stringify(r)); } catch (e) {} $('#go').disabled = false; $('#who').classList.add('hide'); load(); }
+$('#go').onclick = () => {
+  const sid = $('#sid').value.trim(); $('#wmsg').textContent = '';
+  if (!idInfo.hasPw) {
+    if ($('#pw1').value.length < 4) { $('#wmsg').textContent = 'รหัสผ่านต้องยาวอย่างน้อย 4 ตัว'; return; }
+    if ($('#pw1').value !== $('#pw2').value) { $('#wmsg').textContent = 'รหัสผ่านสองช่องไม่ตรงกัน'; return; }
+    $('#go').disabled = true; run().withSuccessHandler(done).withFailureHandler(fail).setPassword(sid, $('#pw1').value);
+  } else { $('#go').disabled = true; run().withSuccessHandler(done).withFailureHandler(fail).login(sid, $('#pw').value); }
+};
+$('#pw').onkeydown = $('#pw2').onkeydown = (e) => { if (e.key === 'Enter') $('#go').click(); };
+$('#switch').onclick = () => { try { localStorage.removeItem('esci_sess'); } catch (e) {} me = sess = null; askWho(); };
 function render(prog) {
   $('#meBox').classList.remove('hide'); $('#meName').textContent = `${me.name} · ${me.cls} เลขที่ ${me.no}`; $('#msg').textContent = '';
   const units = [...new Set(CTX.course.map((c) => c.unit))]; let openNext = true, html = '';
@@ -72,7 +99,7 @@ function render(prog) {
       else if (openNext) { cls = 'now'; st = r ? `▶️ ทำต่อ · ล่าสุด ${r.best}/${r.max}` : '▶️ เริ่มเรียนได้เลย'; openNext = false; }
       else { cls = 'lock'; st = '🔒 ผ่านด่านก่อนหน้าก่อน'; }
       if (pass) openNext = true;
-      const href = `${CTX.home}?l=${c.n}&cls=${encodeURIComponent(me.cls)}&no=${encodeURIComponent(me.no)}`;
+      const href = `${CTX.home}?l=${c.n}&sid=${encodeURIComponent(me.sid)}&t=${encodeURIComponent(sess.token)}`;
       html += `<a class="ls ${cls}" href="${href}" target="_top"><div class="no">ด่าน ${c.n}</div><div class="t">${c.title}</div><div class="st">${st}</div></a>`;
     }
     html += `</div></section>`;
@@ -80,9 +107,9 @@ function render(prog) {
   $('#units').innerHTML = html;
 }
 function load() {
-  if (!me) return askWho();
+  if (!me || !sess) return askWho();
   $('#msg').textContent = 'กำลังโหลดความคืบหน้า...';
-  if (run()) run().withSuccessHandler(render).withFailureHandler(() => { $('#msg').textContent = 'โหลดไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'; }).getProgress(me.cls, me.no);
+  if (run()) run().withSuccessHandler(render).withFailureHandler((e) => { if (String(e && e.message).includes('SESSION')) { try { localStorage.removeItem('esci_sess'); } catch (x) {} me = sess = null; askWho(); $('#wmsg').textContent = 'กรุณาเข้าสู่ระบบอีกครั้ง'; } else $('#msg').textContent = 'โหลดไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'; }).myProgress(me.sid, sess.token);
   else render({});
 }
 load();
