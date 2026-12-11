@@ -1,6 +1,6 @@
 /* ตั้งค่าเว็บไซต์: ใส่ลิงก์ Web app ของ Apps Script (ลงท้าย /exec) ที่ api */
 window.SITE = {
-  api: 'PASTE_WEB_APP_URL',
+  api: 'https://script.google.com/macros/s/AKfycbx-sPrCpHNrri8pxhbMTBvdL2o9gQ41z-hlK41xYujukO5_Vdu3C8Pzki2b9Qo2GP1VKg/exec',
   home: 'index.html',
   course: [
     { n: 1, unit: 'หิน', id: 'L1 ขนาดผลึก', title: 'ขนาดผลึกกับการเย็นตัวของแมกมา', ready: true },
