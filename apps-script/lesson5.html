@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ด่าน 5 · การเกิดปิโตรเลียมและถ่านหิน</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&display=swap');
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Kanit,'Noto Sans Thai',sans-serif;background:#eef3ef;color:#2b2a35;user-select:none;-webkit-user-select:none}
+header{background:#2b2a35;color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px}
+header b{color:#ffd27a;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:18px}
+.card{background:#fffdf6;border:3px solid #c9d4cc;border-radius:22px;padding:22px;margin-bottom:18px}
+h2{margin:0 0 10px;font-weight:600}
+button{font-family:inherit;font-size:22px;border:0;border-radius:16px;padding:14px 26px;background:#c96a3a;color:#fff;font-weight:600}
+button:disabled{opacity:.4}
+input,select{font-family:inherit;font-size:22px;padding:10px 14px;border-radius:12px;border:2px solid #c9d4cc;margin:6px 8px 6px 0}
+.rocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:14px 0}
+.rock{background:#fff;border:3px solid #d9e0da;border-radius:18px;padding:10px;text-align:center;font-size:20px}
+.rock.sel{border-color:#c96a3a;box-shadow:0 0 0 4px #f3c9b0}
+.rock.done{opacity:.35}
+.rock svg{width:110px;height:110px}
+.bins{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+@media(max-width:760px){.bins{grid-template-columns:1fr}}
+.bin{border:4px dashed;border-radius:20px;min-height:170px;padding:12px;font-size:21px}
+.bin.ign{border-color:#c0602a;background:#fff3ea}.bin.sed{border-color:#b8923a;background:#fff9e8}.bin.met{border-color:#5a7a4a;background:#eef6ea}
+.bin h3{margin:0 0 8px;font-weight:600}
+.chip{display:inline-block;padding:6px 14px;border-radius:12px;margin:4px;background:#fff;border:2px solid #ccc;font-size:19px}
+.chip.ok{border-color:#3a9a4a}.chip.no{border-color:#c0392b;text-decoration:line-through}
+.q{margin:14px 0 22px}.q p{font-size:23px;margin:0 0 10px}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:#2b2a35;border:3px solid #d9e0da;margin:8px 0;font-weight:500}
+.opt.pick{border-color:#c96a3a;background:#fff3ea}
+.opt.right{border-color:#3a9a4a;background:#eaf7ec}.opt.wrong{border-color:#c0392b;background:#fdecea}
+.hide{display:none}
+.pairs{display:grid;grid-template-columns:1fr 90px 1fr;gap:10px;margin:14px 0;align-items:center}
+.pairs .arrowcol{text-align:center;font-size:20px;color:#c96a3a;font-weight:600}
+.pc{display:flex;align-items:center;gap:12px;background:#fff;border:3px solid #d9e0da;border-radius:18px;padding:8px 14px;margin:8px 0;font-size:22px;font-weight:500}
+.pc svg{width:84px;height:84px;flex:none}
+.pc.sel{border-color:#c96a3a;box-shadow:0 0 0 4px #f3c9b0}.pc.done{border-color:#3a9a4a;background:#eaf7ec}
+.pc.shake{animation:sh .35s;border-color:#c0392b}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.big{font-size:30px;font-weight:600}
+.note{font-size:19px;color:#6a6878}
+.ordbox{background:#fff;border:3px solid #d9e0da;border-radius:18px;padding:14px;margin:12px 0}
+.ordbox h3{margin:0 0 8px;font-weight:600}
+.slots{counter-reset:s;margin:8px 0;padding:0;list-style:none}
+.slots li{counter-increment:s;background:#eaf7ec;border:3px solid #3a9a4a;border-radius:14px;padding:8px 14px;margin:6px 0;font-size:20px;font-weight:500}
+.slots li:before{content:counter(s) ". ";font-weight:600;color:#3a9a4a}
+.slots li.empty{background:#f4f4f4;border:3px dashed #c9d4cc;color:#aaa}
+.pool{display:flex;flex-wrap:wrap;gap:10px}
+.pitem{background:#fff;border:3px solid #c96a3a;color:#2b2a35;border-radius:14px;padding:10px 16px;font-size:20px;font-weight:500;text-align:left}
+.pitem.shake{animation:sh .35s;border-color:#c0392b}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pitem.sel{background:#c96a3a;color:#fff;box-shadow:0 0 0 4px #f3c9b0}
+.chipb{background:#fff;border:3px solid #c96a3a;color:#2b2a35;border-radius:14px;padding:10px 16px;font-size:20px;font-weight:600}.chipb.sel{background:#c96a3a;color:#fff}
+
+</style></head>
+<body>
+<header><span style="font-size:30px">🪨</span><div>ด่าน 5 · <b>การเกิดปิโตรเลียมและถ่านหิน</b><div class="note" style="color:#cfc9d8">ดูคลิป → เล่นเกม → ด่านเช็กความเข้าใจ</div></div><a id="homeLink" class="hide" target="_top" style="margin-left:auto;color:#8fc6ff;font-size:20px;text-decoration:none">← หน้าหลัก</a></header>
+<main>
+<section id="vid" class="card hide"><h2>ดูคลิปก่อน แล้วค่อยเล่นเกม</h2><div id="vbox"></div><div style="margin-top:14px"><button id="toGame">ดูจบแล้ว ไปเล่นเกม →</button></div></section>
+<section id="who" class="card">
+  <h2>ก่อนเริ่ม กรอกข้อมูลของตัวเอง</h2>
+  <select id="cls"><option value="">ห้อง</option><option>ม.4/1</option><option>ม.4/5</option><option>ม.4/6</option><option>ม.4/7</option></select>
+  <select id="who1" class="hide"><option value="">เลือกชื่อของตัวเอง</option></select>
+  <span id="manual"><input id="nm" placeholder="ชื่อ-นามสกุล" size="22"> <input id="no" placeholder="เลขที่" size="5" inputmode="numeric"></span>
+  <div style="margin-top:12px"><button id="go">เริ่มเกม</button></div>
+</section>
+
+<section id="game" class="card hide">
+  <h2>เกม: เรียงขั้นตอนการเกิดน้ำมัน และอันดับของถ่านหิน</h2>
+  <div class="note">แตะข้อความตามลำดับจากขั้นแรกไปขั้นสุดท้าย แตะผิดจะสั่นและนับเป็นพลาด มีข้อความที่ไม่ใช่ขั้นตอนปนอยู่ด้วย</div>
+  <div class="ordbox"><h3>1) น้ำมันและแก๊สเกิดอย่างไร</h3><div id="o1"></div></div>
+  <div class="ordbox hide" id="b2"><h3>2) อันดับถ่านหิน จากพืชที่ทับถมไปจนถึงอันดับสูงสุด</h3><div id="o2"></div></div>
+  <p id="gmsg" class="big"></p>
+  <button id="toQuiz" class="hide">ไปด่านเช็กความเข้าใจ →</button>
+</section>
+
+<section id="quiz" class="card hide">
+  <h2>ด่านเช็กความเข้าใจ 10 ข้อ (ผ่านเมื่อได้อย่างน้อยครึ่งหนึ่ง) · คะแนนครั้งแรกใช้เป็นคะแนนเก็บ</h2>
+  <div id="qs"></div>
+  <button id="send">ส่งคำตอบ</button>
+  <p id="qmsg" class="big"></p>
+  <button id="again" class="hide">ทำใหม่อีกครั้ง</button>
+</section>
+</main>
+<script>
+/* Where results go: the teacher's Google Apps Script web app URL (see sheets_script.gs). Empty = results are only shown on screen. */
+const SHEET_URL = '';
+const LESSON = 'L5 การเกิดปิโตรเลียมและถ่านหิน';
+const $ = (q) => document.querySelector(q);
+let rs = 1; const rnd = (s) => { rs = s; return () => (rs = (rs * 16807) % 2147483647) / 2147483647; };
+
+/* tap the next item in order. items = correct order; extra = distractors (never right). done(firstTryCount) at the end. */
+function mkOrder(box, items, extra, done) {
+  const n = items.length, all = items.map((t, i) => ({ t, i })).concat((extra || []).map((t) => ({ t, i: -1 })));
+  let next = 0, errs = {}, ft = 0, order = shuf(all.map((_, k) => k)), placed = [];
+  const el = $(box);
+  function render(shakeK) {
+    el.innerHTML = `<ol class="slots">${items.map((t, i) => placed[i] != null ? `<li>${t}</li>` : `<li class="empty">ขั้นที่ ${i + 1}: ?</li>`).join('')}</ol><div class="pool">${order.filter((k) => !placed.includes(all[k].i) || all[k].i < 0).map((k) => `<button class="pitem${k === shakeK ? ' shake' : ''}" data-k="${k}">${all[k].t}</button>`).join('')}</div>`;
+    el.querySelectorAll('.pitem').forEach((b) => b.onclick = () => {
+      const k = +b.dataset.k, it = all[k];
+      if (next >= n) return;
+      if (it.i === next) { placed[next] = true; placed[next] = it.i; if (!errs[next]) ft++; next++; render(); if (next === n) done(ft); }
+      else { errs[next] = 1; render(k); }
+    });
+  }
+  render();
+}
+
+const OIL = ['แพลงก์ตอนตายจมปะปนกับโคลนก้นทะเล มีออกซิเจนน้อย', 'ตะกอนทับถมฝังซากให้ลึกลงไป', 'ลึกเกิน 2 กม. ร้อน 60 ถึง 120 องศา ซากกลายเป็นน้ำมัน', 'น้ำมันและแก๊สเบากว่าน้ำ ซึมขึ้นเข้าสู่หินกักเก็บที่มีรูพรุน', 'หินปิดกั้นเนื้อแน่นวางทับ น้ำมันถูกกักไว้ใต้โครงสร้างดักกัก'];
+const OILX = ['ไดโนเสาร์ตายทับถมกันกลายเป็นน้ำมัน'];
+const COAL = ['พีท', 'ลิกไนต์', 'ซับบิทูมินัส', 'บิทูมินัส', 'แอนทราไซต์'];
+const GMAX = OIL.length + COAL.length; let me = {}, quizTries = 0, right = 0, f1 = 0;
+const QS = [
+{
+"q": "พบชั้นซากพืชบนบกจากป่าพรุที่น้ำนิ่งและออกซิเจนน้อย ถูกตะกอนปิดทับแล้วฝังลึกนานหลายล้านปี ผลิตภัณฑ์ที่ควรเกิดจากชั้นนี้คืออะไร",
+"o": [
+"ถ่านหิน โดยเริ่มจากพีท",
+"น้ำมันดิบ เพราะซากอินทรีย์ถูกฝังลึก",
+"แก๊สมีเทนเท่านั้น เพราะพืชเป็นอินทรีย์",
+"หินปูน เพราะมีซากสิ่งมีชีวิต"
+],
+"a": 0
+},
+{
+"q": "ชั้นหินต้นกำเนิดที่มีซากแพลงก์ตอนถูกฝังลึกจนอุณหภูมิสูงเกิน 120 องศาเซลเซียส ผลิตภัณฑ์หลักที่ควรพบคืออะไร",
+"o": [
+"ส่วนใหญ่เป็นแก๊สมีเทน",
+"น้ำมันมากกว่าเดิม เพราะยิ่งร้อนยิ่งได้น้ำมัน",
+"ถ่านหินแอนทราไซต์",
+"พีท"
+],
+"a": 0
+},
+{
+"q": "ทำไมน้ำมันและแก๊สจึงเคลื่อนขึ้นจากหินต้นกำเนิดไปสะสมในหินกักเก็บ",
+"o": [
+"เพราะเบากว่าน้ำ จึงซึมขึ้นผ่านหินที่มีรูพรุน",
+"เพราะหินต้นกำเนิดดูดน้ำมันไว้แล้วดันออกด้านข้างเท่านั้น",
+"เพราะน้ำมันหนักกว่าน้ำจึงจมลงสู่หินกักเก็บ",
+"เพราะความร้อนทำให้น้ำมันหลอมเป็นหิน"
+],
+"a": 0
+},
+{
+"q": "ชั้นหินทรายที่มีรูพรุนวางใต้หินดินดานเนื้อแน่น แต่ทั้งสองชั้นเอียงขึ้นไปถึงผิวดินโดยไม่มีรอยโค้งประทุนคว่ำ น้ำมันที่ซึมมาจะเป็นอย่างไร",
+"o": [
+"ไม่ถูกกักไว้ เพราะขาดโครงสร้างดักกัก น้ำมันซึมต่อขึ้นตามชั้นหินได้",
+"ถูกกักไว้ได้สมบูรณ์ เพราะมีหินปิดกั้นแล้ว",
+"ถูกกักไว้ เพราะหินทรายมีรูพรุนมาก",
+"กลายเป็นถ่านหินในหินดินดาน"
+],
+"a": 0
+},
+{
+"q": "เจาะหลุมลงในแหล่งกักเก็บที่สมบูรณ์จากด้านบนลงล่าง จะพบสารตามลำดับใด",
+"o": [
+"แก๊ส แล้วน้ำมัน แล้วน้ำ",
+"น้ำมัน แล้วแก๊ส แล้วน้ำ",
+"น้ำ แล้วน้ำมัน แล้วแก๊ส",
+"น้ำมัน แล้วน้ำ แล้วแก๊ส"
+],
+"a": 0
+},
+{
+"q": "ถ่านหิน A เป็นลิกไนต์ ถ่านหิน B เป็นแอนทราไซต์ ข้อสรุปใดสอดคล้องกับการเกิดมากที่สุด",
+"o": [
+"B ผ่านการฝังลึก ร้อน และถูกอัดนานกว่า จึงมีคาร์บอนสูงกว่า",
+"A ถูกฝังลึกและร้อนกว่า จึงมีคาร์บอนมากกว่า",
+"ทั้งสองเกิดจากพืชชนิดต่างกัน จึงมีคาร์บอนต่างกัน",
+"B เกิดจากแพลงก์ตอนในทะเล"
+],
+"a": 0
+},
+{
+"q": "ถ้าซากแพลงก์ตอนจมลงในทะเลที่มีออกซิเจนมาก ผลที่น่าจะเกิดกับซากเหล่านั้นคืออะไร",
+"o": [
+"สลายไปเกือบหมด จึงไม่เหลืออินทรีย์พอจะกลายเป็นน้ำมัน",
+"กลายเป็นน้ำมันเร็วขึ้นเพราะมีออกซิเจนช่วย",
+"กลายเป็นถ่านหินทันที",
+"ถูกอัดแน่นเป็นหินแปร"
+],
+"a": 0
+},
+{
+"q": "เหตุใดน้ำมันและถ่านหินจึงจัดเป็นพลังงานที่ใช้แล้วหมดไป",
+"o": [
+"ต้องถูกฝังลึก โดนความร้อนและความดันนานหลายล้านปี จึงเกิดทดแทนไม่ทันการใช้",
+"เพราะเมื่อเผาแล้วจะไม่เหลือคาร์บอนอยู่ในโลก",
+"เพราะเกิดได้เฉพาะในทะเลเท่านั้น",
+"เพราะเกิดจากไดโนเสาร์ที่สูญพันธุ์ไปแล้ว"
+],
+"a": 0
+},
+{
+"q": "การพบชั้นหอยขมน้ำจืดอายุราว 13 ล้านปีแทรกระหว่างชั้นถ่านหินที่แม่เมาะ บอกอะไรได้ดีที่สุด",
+"o": [
+"ชั้นถ่านหินเกิดในสภาพแวดล้อมน้ำจืด ไม่ใช่ทะเล",
+"ถ่านหินแม่เมาะเกิดจากแพลงก์ตอนในทะเล",
+"ถ่านหินแม่เมาะเกิดจากซากหอยทั้งหมด",
+"ถ่านหินแม่เมาะมีอายุมากกว่าโลก"
+],
+"a": 0
+},
+{
+"q": "ข้อใดเปรียบเทียบการเกิดน้ำมันกับถ่านหินได้ถูกต้อง",
+"o": [
+"น้ำมันมาจากจุลชีพในโคลนก้นทะเล ถ่านหินมาจากพืชในป่าพรุบนบก และทั้งสองต้องถูกฝังลึกนาน",
+"น้ำมันมาจากพืชบนบก ถ่านหินมาจากแพลงก์ตอนในทะเล",
+"ทั้งสองมาจากไดโนเสาร์ที่ตายทับถมกัน",
+"ทั้งสองเกิดได้ที่ผิวดินโดยไม่ต้องฝังลึก"
+],
+"a": 0
+}
+];
+
+function startGame() {
+  $('#b2').classList.add('hide'); $('#toQuiz').classList.add('hide'); $('#gmsg').textContent = '';
+  mkOrder('#o1', OIL, OILX, (ft) => { f1 = ft; $('#b2').classList.remove('hide'); $('#gmsg').textContent = `ขั้นตอนน้ำมัน ถูกตั้งแต่ครั้งแรก ${ft}/${OIL.length} · ต่อไปเรียงอันดับถ่านหิน`;
+    mkOrder('#o2', COAL, [], (ft2) => { right = f1 + ft2; $('#gmsg').textContent = `คะแนนเกม ${right} จาก ${GMAX} (น้ำมัน ${f1}/${OIL.length} · ถ่านหิน ${ft2}/${COAL.length}) · ยิ่งฝังลึก ร้อนและถูกอัดนาน อันดับยิ่งสูง คาร์บอนยิ่งมาก`; $('#toQuiz').classList.remove('hide'); }); });
+}
+
+function shuf(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+let CUR = [];   // this attempt's questions: order and choices shuffled every time
+function showQuiz() {
+  CUR = shuf(QS).map((q) => { const ord = shuf(q.o.map((_, j) => j)); return { q: q.q, o: ord.map((j) => q.o[j]), a: ord.indexOf(q.a) }; });
+  $('#qs').innerHTML = CUR.map((q, i) => `<div class="q"><p>${i + 1}. ${q.q}</p>` + q.o.map((o, j) => `<button class="opt" data-q="${i}" data-o="${j}">${'กขคง'[j]}. ${o}</button>`).join('') + `</div>`).join('');
+  document.querySelectorAll('.opt').forEach((b) => b.onclick = () => { if ($('#send').disabled) return; document.querySelectorAll(`.opt[data-q="${b.dataset.q}"]`).forEach((x) => x.classList.remove('pick')); b.classList.add('pick'); });
+  $('#send').disabled = false; $('#qmsg').textContent = ''; $('#again').classList.add('hide');
+}
+function grade() {
+  const picks = CUR.map((q, i) => { const p = document.querySelector(`.opt.pick[data-q="${i}"]`); return p ? +p.dataset.o : -1; });
+  if (picks.includes(-1)) { $('#qmsg').textContent = 'ยังตอบไม่ครบทุกข้อ'; return; }
+  let sc = 0; CUR.forEach((q, i) => { const ok = picks[i] === q.a; sc += ok; document.querySelector(`.opt[data-q="${i}"][data-o="${picks[i]}"]`).classList.add(ok ? 'right' : 'wrong'); });   // the right answer is not revealed
+  quizTries++; $('#send').disabled = true;
+  const max = CUR.length, pass = sc >= Math.ceil(max / 2);
+  $('#qmsg').textContent = pass ? `ผ่านด่าน! ได้ ${sc}/${max} 🎉` : `ได้ ${sc}/${max} ยังไม่ผ่าน (ต้องได้อย่างน้อย ${Math.ceil(max / 2)}) ทบทวนคลิปแล้วลองใหม่ ข้อและตัวเลือกจะสลับใหม่`;
+  if (!pass) $('#again').classList.remove('hide');
+  report({ game: right, gameMax: GMAX, quiz: sc, quizMax: max, tries: quizTries, pass });
+}
+function report(r) {
+  const row = Object.assign({ lesson: LESSON, name: me.name, cls: me.cls, no: me.no, time: new Date().toISOString() }, r);
+  try { localStorage.setItem('l5_result', JSON.stringify(row)); } catch (e) {}
+  if (typeof google !== 'undefined' && google.script && google.script.run) { google.script.run.withSuccessHandler(() => { if (row.pass && window.__CTX) { $('#qmsg').insertAdjacentHTML('afterend', `<a href="${window.__CTX.home}" target="_top"><button>กลับหน้าหลัก · ด่านถัดไปปลดล็อกแล้ว →</button></a>`); } }).saveResult(row); return; }   // served by the teacher's Apps Script web app
+  if (!SHEET_URL) return;
+  fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(row) }).catch(() => {});
+}
+let ROSTER = null;   // served by Apps Script: names come from the teacher's "รายชื่อ" tab, students pick instead of typing
+if (typeof google !== 'undefined' && google.script && google.script.run) google.script.run.withSuccessHandler((r) => { if (r && r.length) { ROSTER = r; $('#manual').classList.add('hide'); $('#who1').classList.remove('hide'); fillNames(); } }).getRoster();
+function fillNames() { if (!ROSTER) return; const c = $('#cls').value; $('#who1').innerHTML = '<option value="">เลือกชื่อของตัวเอง</option>' + ROSTER.filter((p) => p.cls === c).map((p, i) => `<option value="${p.no}">${p.no}. ${p.name}</option>`).join(''); }
+$('#cls').onchange = fillNames;
+$('#go').onclick = () => {
+  if (ROSTER) { const p = ROSTER.find((x) => x.cls === $('#cls').value && String(x.no) === $('#who1').value); me = p ? { name: p.name, cls: p.cls, no: String(p.no) } : {}; }
+  else me = { name: $('#nm').value.trim(), cls: $('#cls').value, no: $('#no').value.trim() };
+  if (!me.name || !me.cls || !me.no) { alert(ROSTER ? 'เลือกห้องและชื่อของตัวเองก่อน' : 'กรอกชื่อ ห้อง และเลขที่ให้ครบก่อน'); return; }
+  $('#who').classList.add('hide'); $('#game').classList.remove('hide'); startGame();
+};
+$('#toQuiz').onclick = () => { $('#game').classList.add('hide'); $('#quiz').classList.remove('hide'); showQuiz(); scrollTo(0, 0); };
+$('#send').onclick = grade;
+$('#again').onclick = () => { showQuiz(); scrollTo(0, 0); };
+
+/* Opened from the course page (window.__CTX from the teacher's Apps Script): the name is known, show the video, then the game. */
+if (window.__CTX) {
+  const X = window.__CTX; me = X.me;
+  $('#who').classList.add('hide'); $('#homeLink').href = X.home; $('#homeLink').classList.remove('hide');
+  const toGame = () => { $('#vid').classList.add('hide'); $('#game').classList.remove('hide'); startGame(); scrollTo(0, 0); };
+  if (X.video) { $('#vbox').innerHTML = `<div style="position:relative;padding-top:56.25%"><iframe src="https://drive.google.com/file/d/${X.video}/preview" allow="autoplay; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px"></iframe></div>`; $('#vid').classList.remove('hide'); $('#toGame').onclick = toGame; }
+  else toGame();
+}
+</script>
+</body></html>

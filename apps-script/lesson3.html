@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ด่าน 3 · หินแปรมาจากหินอะไร</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&display=swap');
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Kanit,'Noto Sans Thai',sans-serif;background:#eef3ef;color:#2b2a35;user-select:none;-webkit-user-select:none}
+header{background:#2b2a35;color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px}
+header b{color:#ffd27a;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:18px}
+.card{background:#fffdf6;border:3px solid #c9d4cc;border-radius:22px;padding:22px;margin-bottom:18px}
+h2{margin:0 0 10px;font-weight:600}
+button{font-family:inherit;font-size:22px;border:0;border-radius:16px;padding:14px 26px;background:#c96a3a;color:#fff;font-weight:600}
+button:disabled{opacity:.4}
+input,select{font-family:inherit;font-size:22px;padding:10px 14px;border-radius:12px;border:2px solid #c9d4cc;margin:6px 8px 6px 0}
+.rocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:14px 0}
+.rock{background:#fff;border:3px solid #d9e0da;border-radius:18px;padding:10px;text-align:center;font-size:20px}
+.rock.sel{border-color:#c96a3a;box-shadow:0 0 0 4px #f3c9b0}
+.rock.done{opacity:.35}
+.rock svg{width:110px;height:110px}
+.bins{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+@media(max-width:760px){.bins{grid-template-columns:1fr}}
+.bin{border:4px dashed;border-radius:20px;min-height:170px;padding:12px;font-size:21px}
+.bin.ign{border-color:#c0602a;background:#fff3ea}.bin.sed{border-color:#b8923a;background:#fff9e8}.bin.met{border-color:#5a7a4a;background:#eef6ea}
+.bin h3{margin:0 0 8px;font-weight:600}
+.chip{display:inline-block;padding:6px 14px;border-radius:12px;margin:4px;background:#fff;border:2px solid #ccc;font-size:19px}
+.chip.ok{border-color:#3a9a4a}.chip.no{border-color:#c0392b;text-decoration:line-through}
+.q{margin:14px 0 22px}.q p{font-size:23px;margin:0 0 10px}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:#2b2a35;border:3px solid #d9e0da;margin:8px 0;font-weight:500}
+.opt.pick{border-color:#c96a3a;background:#fff3ea}
+.opt.right{border-color:#3a9a4a;background:#eaf7ec}.opt.wrong{border-color:#c0392b;background:#fdecea}
+.hide{display:none}
+.pairs{display:grid;grid-template-columns:1fr 90px 1fr;gap:10px;margin:14px 0;align-items:center}
+.pairs .arrowcol{text-align:center;font-size:20px;color:#c96a3a;font-weight:600}
+.pc{display:flex;align-items:center;gap:12px;background:#fff;border:3px solid #d9e0da;border-radius:18px;padding:8px 14px;margin:8px 0;font-size:22px;font-weight:500}
+.pc svg{width:84px;height:84px;flex:none}
+.pc.sel{border-color:#c96a3a;box-shadow:0 0 0 4px #f3c9b0}.pc.done{border-color:#3a9a4a;background:#eaf7ec}
+.pc.shake{animation:sh .35s;border-color:#c0392b}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.big{font-size:30px;font-weight:600}
+.note{font-size:19px;color:#6a6878}
+</style></head>
+<body>
+<header><span style="font-size:30px">🪨</span><div>ด่าน 3 · <b>หินแปรมาจากหินอะไร</b><div class="note" style="color:#cfc9d8">ดูคลิป → เล่นเกม → ด่านเช็กความเข้าใจ</div></div><a id="homeLink" class="hide" target="_top" style="margin-left:auto;color:#8fc6ff;font-size:20px;text-decoration:none">← หน้าหลัก</a></header>
+<main>
+<section id="vid" class="card hide"><h2>ดูคลิปก่อน แล้วค่อยเล่นเกม</h2><div id="vbox"></div><div style="margin-top:14px"><button id="toGame">ดูจบแล้ว ไปเล่นเกม →</button></div></section>
+<section id="who" class="card">
+  <h2>ก่อนเริ่ม กรอกข้อมูลของตัวเอง</h2>
+  <select id="cls"><option value="">ห้อง</option><option>ม.4/1</option><option>ม.4/5</option><option>ม.4/6</option><option>ม.4/7</option></select>
+  <select id="who1" class="hide"><option value="">เลือกชื่อของตัวเอง</option></select>
+  <span id="manual"><input id="nm" placeholder="ชื่อ-นามสกุล" size="22"> <input id="no" placeholder="เลขที่" size="5" inputmode="numeric"></span>
+  <div style="margin-top:12px"><button id="go">เริ่มเกม</button></div>
+</section>
+
+<section id="game" class="card hide">
+  <h2>เกม: จับคู่หินต้นกำเนิดกับหินแปร</h2>
+  <div class="note">แตะการ์ดหินต้นกำเนิดทางซ้าย 1 ใบ แล้วแตะการ์ดหินแปรทางขวาที่เกิดจากมัน ดูเนื้อหินในวงแว่นขยายประกอบ</div>
+  <div class="pairs"><div id="colA"></div><div class="arrowcol">→<br>ความร้อน<br>+ความดัน</div><div id="colB"></div></div>
+  <p id="gmsg" class="big"></p>
+  <div id="clues" class="hide"><h2>เบาะแสตัดสิน: อะไรบอกว่าถูกแปรสภาพแล้ว?</h2><div id="cl"></div><button id="clueSend">ตรวจเบาะแส</button></div>
+  <button id="toQuiz" class="hide">ไปด่านเช็กความเข้าใจ →</button>
+</section>
+
+<section id="quiz" class="card hide">
+  <h2>ด่านเช็กความเข้าใจ 10 ข้อ (ผ่านเมื่อได้อย่างน้อยครึ่งหนึ่ง) · คะแนนครั้งแรกใช้เป็นคะแนนเก็บ</h2>
+  <div id="qs"></div>
+  <button id="send">ส่งคำตอบ</button>
+  <p id="qmsg" class="big"></p>
+  <button id="again" class="hide">ทำใหม่อีกครั้ง</button>
+</section>
+</main>
+<script>
+/* Where results go: the teacher's Google Apps Script web app URL (see sheets_script.gs). Empty = results are only shown on screen. */
+const SHEET_URL = '';
+const LESSON = 'L3 หินแปร';
+const $ = (q) => document.querySelector(q);
+let rs = 1; const rnd = (s) => { rs = s; return () => (rs = (rs * 16807) % 2147483647) / 2147483647; };
+function tex(kind, seed) {   // a magnified look at the rock's texture
+  const R = rnd(seed); let g = '';
+  const bg = { granite: '#b9b2aa', basalt: '#3e3e45', pumice: '#d9d4c8', sandstone: '#d9b98a', conglomerate: '#a58a6e', shale: '#6f6a66', marble: '#ece8e0', slate: '#4d5560', gneiss: '#c9c3bb', limestone: '#e6dcc4', quartzite: '#d8cfc8' }[kind];
+  g += `<rect width="110" height="110" fill="${bg}"/>`;
+  if (kind === 'granite') for (let i = 0; i < 14; i++) { const x = R() * 110, y = R() * 110, w = 18 + R() * 18; g += `<path d="M${x} ${y} l${w} ${w * .2} l${-w * .2} ${w * .7} l${-w * .8} ${-w * .1}z" fill="${['#e3a996', '#f4f0e8', '#262424', '#cfc8bf'][i % 4]}" stroke="#0003" stroke-width="1"/>`; }
+  else if (kind === 'basalt') for (let i = 0; i < 160; i++) { const x = R() * 110, y = R() * 110, w = 1.5 + R() * 2.5; g += `<rect x="${x}" y="${y}" width="${w}" height="${w * .6}" fill="${['#5c5c64', '#2a2a2f'][i % 2]}"/>`; }
+  else if (kind === 'pumice') for (let i = 0; i < 40; i++) g += `<ellipse cx="${R() * 110}" cy="${R() * 110}" rx="${3 + R() * 6}" ry="${2 + R() * 3}" fill="#9d978a"/>`;
+  else if (kind === 'sandstone') { for (let i = 0; i < 9; i++) g += `<path d="M0 ${i * 13 + 4} q55 ${(i % 2 ? 6 : -6)} 110 0" stroke="#b8935e" stroke-width="2" fill="none" opacity=".7"/>`; for (let i = 0; i < 90; i++) g += `<circle cx="${R() * 110}" cy="${R() * 110}" r="${3 + R() * 2.5}" fill="${['#e8cfa0', '#c9a572', '#f1e2c0', '#b98f5e'][i % 4]}" stroke="#8a6a46" stroke-width=".8"/>`; }
+  else if (kind === 'conglomerate') { for (let i = 0; i < 16; i++) g += `<circle cx="${R() * 110}" cy="${R() * 110}" r="${9 + R() * 11}" fill="${['#8f8a86', '#c8a07a', '#6f6a70', '#d9c2a2'][i % 4]}" stroke="#4a3a2e" stroke-width="2"/>`; for (let i = 0; i < 40; i++) g += `<circle cx="${R() * 110}" cy="${R() * 110}" r="2" fill="#d9b98a"/>`; }
+  else if (kind === 'shale') for (let i = 0; i < 14; i++) g += `<path d="M0 ${i * 8 + 2} q55 ${(i % 2 ? 3 : -3)} 110 0" stroke="${['#8b8581', '#4f4a47', '#a39d98'][i % 3]}" stroke-width="${2 + R() * 3}" fill="none"/>`;
+  else if (kind === 'marble') { for (let i = 0; i < 22; i++) { const x = R() * 110, y = R() * 110, w = 16 + R() * 12; g += `<path d="M${x} ${y} l${w} ${w * .25} l${-w * .15} ${w * .8} l${-w * .85} ${-w * .2}z" fill="${['#f7f4ee', '#e1dcd2', '#fbfaf6'][i % 3]}" stroke="#bdb6aa" stroke-width="1.2"/>`; } g += `<path d="M10 90 q40 -50 90 -70" stroke="#9a948a" stroke-width="2" fill="none" opacity=".5"/>`; }
+  else if (kind === 'slate') for (let i = 0; i < 22; i++) g += `<path d="M-5 ${i * 5 + 2} L115 ${i * 5 - 6}" stroke="${['#69727e', '#343b44', '#58616c'][i % 3]}" stroke-width="${1.5 + R() * 2}"/>`;
+  else if (kind === 'gneiss') for (let i = 0; i < 9; i++) { const dark = i % 2; g += `<path d="M-5 ${i * 13 + 4} q30 -6 55 2 t65 -4 v${dark ? 6 : 10} q-30 6 -60 0 t-60 2z" fill="${dark ? '#2f2d2f' : ['#f1e6dc', '#e3b4a4'][i % 4 < 2 ? 0 : 1]}" stroke="#0003" stroke-width="1"/>`; }
+  else if (kind === 'limestone') { for (let i = 0; i < 7; i++) { const x = 10 + R() * 90, y = 10 + R() * 90; g += `<path d="M${x} ${y} q12 -14 24 0 q-12 8 -24 0z M${x + 12} ${y - 8} v10" fill="#f6f0e2" stroke="#b5a98c" stroke-width="1.5"/>`; } }
+  else if (kind === 'quartzite') { for (let i = 0; i < 40; i++) { const x = R() * 120 - 5, y = R() * 120 - 5, w = 10 + R() * 8; g += `<path d="M${x} ${y} l${w} ${w * .15} l${-w * .1} ${w * .8} l${-w * .9} ${-w * .1}z" fill="${['#efe6df', '#d9c8bc', '#f6f1ec', '#cdbfb4'][i % 4]}" stroke="#a89a8e" stroke-width="1"/>`; } }
+  return `<svg viewBox="0 0 110 110"><clipPath id="c${seed}"><circle cx="55" cy="55" r="52"/></clipPath><g clip-path="url(#c${seed})">${g}</g><circle cx="55" cy="55" r="52" fill="none" stroke="#2f3b44" stroke-width="6"/></svg>`;
+}
+const PAIRS = [
+  { p: 'limestone', pn: 'หินปูน', m: 'marble', mn: 'หินอ่อน', cq: 'ก้อนนี้คือหินอ่อน (ไม่ใช่หินปูน) ดูจากอะไร', c: ['ผลึกแคลไซต์ประสานกัน แวววาวเหมือนน้ำตาลทราย', 'หยดกรดแล้วมีฟอง', 'ขูดแก้วได้', 'มีซากเปลือกหอยชัดเจน'] },
+  { p: 'sandstone', pn: 'หินทราย', m: 'quartzite', mn: 'ควอร์ตไซต์', cq: 'ก้อนนี้คือควอร์ตไซต์ (ไม่ใช่หินทราย) ดูจากอะไร', c: ['ทุบแล้วแตกผ่ากลางเม็ดควอตซ์', 'มีควอตซ์เป็นแร่หลัก', 'ขูดแก้วได้', 'เป็นสีขาวขุ่น'] },
+  { p: 'shale', pn: 'หินดินดาน', m: 'slate', mn: 'หินชนวน', cq: 'ก้อนนี้คือหินชนวน (ไม่ใช่หินดินดาน) ดูจากอะไร', c: ['แตกเป็นแผ่นบางผิวเรียบขนานกัน', 'เนื้อละเอียดมาก', 'มีควอตซ์อยู่ในเนื้อหิน', 'เป็นสีเทาเข้ม'] },
+  { p: 'granite', pn: 'แกรนิต', m: 'gneiss', mn: 'หินไนส์', cq: 'ก้อนนี้คือหินไนส์ (ไม่ใช่แกรนิต) ดูจากอะไร', c: ['แร่เรียงเป็นแถบสว่างสลับแถบเข้ม', 'มีควอตซ์และเฟลด์สปาร์', 'เนื้อหยาบ เห็นผลึกด้วยตาเปล่า', 'แข็งและทนทาน'] },
+];
+const QS = [
+  {"q": "หินก้อนหนึ่งหยดกรดแล้วมีฟอง ส่องแว่นขยายเห็นผลึกวาวประสานกันแน่น ไม่มีซากเปลือกหอย ควรสรุปว่าเป็นหินใด เพราะอะไร", "o": ["หินอ่อน เพราะเป็นแคลไซต์ที่ตกผลึกใหม่ประสานกัน", "หินปูน เพราะฟองในกรดแสดงว่าเป็นแคลไซต์ จึงเป็นหินปูนเสมอ", "ควอร์ตไซต์ เพราะผลึกวาวประสานกันแน่น", "หินทราย เพราะเนื้อหินเป็นเม็ด"], "a": 0},
+  {"q": "นักเรียนหยดกรดบนหินปูนและหินอ่อน พบว่าเกิดฟองทั้งสองก้อน ข้อสรุปใดสมเหตุสมผลที่สุด", "o": ["ทั้งคู่มีแคลไซต์ แต่ต้องดูเนื้อหินจึงจะรู้ว่าก้อนใดถูกแปรสภาพ", "ทั้งคู่เป็นหินชนิดเดียวกัน เพราะเกิดฟองเหมือนกัน", "ก้อนที่ฟองมากกว่าเป็นหินแปร", "ฟองบอกว่าหินทั้งสองก้อนเป็นหินอัคนี"], "a": 0},
+  {"q": "ทุบหินก้อนหนึ่งที่เป็นเม็ดควอตซ์ แล้วเห็นรอยแตกตัดผ่ากลางเม็ดเป็นระนาบเรียบ ไม่เป็นรอยแตกตามขอบเม็ด ควรเป็นหินใด เพราะอะไร", "o": ["ควอร์ตไซต์ เพราะเม็ดควอตซ์ประสานกันแน่นจนรอยแตกผ่านเม็ด", "หินทราย เพราะเม็ดควอตซ์แข็งจึงแตกผ่ากลางเม็ด", "หินทราย เพราะตัวเชื่อมแข็งกว่าเม็ดทราย", "หินอ่อน เพราะผลึกแตกตามแนวแคลไซต์"], "a": 0},
+  {"q": "หินทรายและควอร์ตไซต์ขูดแก้วได้เหมือนกัน เหตุใดความแข็งจึงไม่ช่วยแยกสองก้อนนี้", "o": ["ทั้งคู่มีควอตซ์เป็นแร่หลัก ความแข็งจึงใกล้กัน ต้องดูเนื้อหินและรอยแตก", "เพราะควอร์ตไซต์ไม่แข็งกว่าแก้ว", "เพราะหินทรายเป็นหินแปร", "เพราะแก้วแข็งกว่าควอตซ์ทั้งสองก้อน"], "a": 0},
+  {"q": "นักเรียนกล่าวว่า หินแปรทุกชนิดมีแร่ชุดเดิมเหมือนหินต้นกำเนิดทุกประการ ตัวอย่างใดทำให้ข้อกล่าวนี้ต้องระวัง", "o": ["หินชนวนมีควอตซ์ อิลไลต์ และคลอไรต์เป็นหลัก ซึ่งแร่บางส่วนเปลี่ยนไปจากหินดินดาน", "หินอ่อนมีแคลไซต์ เหมือนหินปูน", "ไนส์มีเฟลด์สปาร์ ควอตซ์ และไบโอไทต์ เหมือนแกรนิต", "ควอร์ตไซต์มีควอตซ์ เหมือนหินทราย"], "a": 0},
+  {"q": "เหตุใดหินอ่อนจึงไม่เกิดแนวริ้วหรือแถบ ทั้งที่ถูกความร้อนและความดัน", "o": ["ผลึกแคลไซต์ไม่แบนหรือยาว จึงไม่เรียงตัวเป็นแนวเมื่อถูกบีบ", "เพราะหินอ่อนไม่ถูกความดันเลย", "เพราะหินอ่อนละลายหมดแล้วเย็นตัว", "เพราะหินอ่อนเป็นหินตะกอน"], "a": 0},
+  {"q": "ถ้าหินแปรก้อนหนึ่งได้รับความร้อนสูงมากจนหลอมเหลวทั้งหมด แล้วเย็นตัวลง จะได้หินประเภทใด", "o": ["หินอัคนี เพราะเกิดจากหินหลอมเหลวเย็นตัว", "หินแปร เพราะหินเดิมเป็นหินแปร", "หินตะกอน เพราะมีการทับถม", "ยังเป็นหินเดิมทุกประการ"], "a": 0},
+  {"q": "หินก้อนหนึ่งเนื้อละเอียด หยดกรดแล้วมีฟอง และมีซากเปลือกหอยฝังอยู่ ควรจัดเป็นอะไร", "o": ["หินปูน ซึ่งเป็นหินตะกอน ยังไม่ถูกแปรสภาพ", "หินอ่อน เพราะมีแคลไซต์", "ควอร์ตไซต์ เพราะมีซากหอย", "หินไนส์ เพราะมีฟอง"], "a": 0},
+  {"q": "หินแปรก้อนหนึ่งมีแต่เม็ดควอตซ์ประสานกันแน่น ไม่มีแนวริ้ว ทุบแล้วแตกผ่ากลางเม็ด ข้อใดเป็นหินต้นกำเนิดที่สอดคล้องที่สุด", "o": ["หินทราย เพราะมีควอตซ์เป็นแร่หลัก", "หินปูน เพราะเป็นหินที่พบบ่อย", "หินดินดาน เพราะเนื้อละเอียด", "แกรนิต เพราะผลึกประสานกัน"], "a": 0},
+  {"q": "ข้อใดจับคู่หินต้นกำเนิดกับหินแปรถูกต้องครบทุกคู่", "o": ["หินปูน→หินอ่อน, หินทราย→ควอร์ตไซต์, หินดินดาน→หินชนวน, แกรนิต→ไนส์", "หินปูน→ควอร์ตไซต์, หินทราย→หินอ่อน, หินดินดาน→ไนส์, แกรนิต→หินชนวน", "หินปูน→หินชนวน, หินทราย→ไนส์, หินดินดาน→หินอ่อน, แกรนิต→ควอร์ตไซต์", "หินปูน→ไนส์, หินทราย→หินชนวน, หินดินดาน→ควอร์ตไซต์, แกรนิต→หินอ่อน"], "a": 0},
+];
+let sel = null, matched = 0, firstTry = 0, clueRight = 0, quizTries = 0, me = {}, mistaken = {};
+let right = 0; const GMAX = PAIRS.length * 2;
+function startGame() {
+  const A = shuf(PAIRS), B = shuf(PAIRS); let n = 0;
+  $('#colA').innerHTML = A.map((r) => `<div class="pc" data-k="${r.p}" data-side="A">${tex(r.p, ++n + 3)}<span>${r.pn}</span></div>`).join('');
+  $('#colB').innerHTML = B.map((r) => `<div class="pc" data-k="${r.p}" data-side="B">${tex(r.m, ++n + 3)}<span>${r.mn}</span></div>`).join('');
+  document.querySelectorAll('.pc').forEach((el) => el.onclick = () => {
+    if (el.classList.contains('done')) return;
+    if (el.dataset.side === 'A') { document.querySelectorAll('.pc[data-side="A"]').forEach((x) => x.classList.remove('sel')); el.classList.add('sel'); sel = el.dataset.k; return; }
+    if (!sel) { $('#gmsg').textContent = 'แตะหินต้นกำเนิดทางซ้ายก่อน'; return; }
+    $('#gmsg').textContent = '';
+    if (sel === el.dataset.k) {
+      document.querySelectorAll(`.pc[data-k="${sel}"]`).forEach((x) => { x.classList.remove('sel'); x.classList.add('done'); });
+      matched++; if (!mistaken[sel]) firstTry++; sel = null;
+      if (matched === PAIRS.length) showClues();
+    } else { mistaken[sel] = 1; el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 400); }
+  });
+}
+let CL = [];
+function showClues() {
+  $('#gmsg').textContent = `จับคู่สำเร็จ ถูกตั้งแต่ครั้งแรก ${firstTry} จาก ${PAIRS.length} คู่ · ต่อไปเลือกเบาะแสตัดสิน`;
+  CL = PAIRS.map((r) => { const ord = shuf(r.c.map((_, j) => j)); return { q: r.cq, o: ord.map((j) => r.c[j]), a: ord.indexOf(0) }; });
+  $('#cl').innerHTML = CL.map((q, i) => `<div class="q"><p>${i + 1}. ${q.q}</p>` + q.o.map((o, j) => `<button class="opt" data-c="${i}" data-o="${j}">${'กขคง'[j]}. ${o}</button>`).join('') + `</div>`).join('');
+  document.querySelectorAll('.opt[data-c]').forEach((b) => b.onclick = () => { if ($('#clueSend').disabled) return; document.querySelectorAll(`.opt[data-c="${b.dataset.c}"]`).forEach((x) => x.classList.remove('pick')); b.classList.add('pick'); });
+  $('#clues').classList.remove('hide');
+}
+function clueGrade() {
+  const picks = CL.map((q, i) => { const p = document.querySelector(`.opt.pick[data-c="${i}"]`); return p ? +p.dataset.o : -1; });
+  if (picks.includes(-1)) { $('#gmsg').textContent = 'ยังตอบเบาะแสไม่ครบ'; return; }
+  clueRight = 0; CL.forEach((q, i) => { const ok = picks[i] === q.a; clueRight += ok; document.querySelector(`.opt[data-c="${i}"][data-o="${picks[i]}"]`).classList.add(ok ? 'right' : 'wrong'); if (!ok) document.querySelector(`.opt[data-c="${i}"][data-o="${q.a}"]`).classList.add('right'); });
+  right = firstTry + clueRight; $('#clueSend').disabled = true;
+  $('#gmsg').textContent = `คะแนนเกม ${right} จาก ${GMAX} (จับคู่ ${firstTry}/${PAIRS.length} · เบาะแส ${clueRight}/${PAIRS.length}) · เบาะแสตัดสิน = เนื้อหินที่เปลี่ยนไป`;
+  $('#toQuiz').classList.remove('hide');
+}
+$('#clueSend').onclick = clueGrade;
+function shuf(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+let CUR = [];   // this attempt's questions: order and choices shuffled every time
+function showQuiz() {
+  CUR = shuf(QS).map((q) => { const ord = shuf(q.o.map((_, j) => j)); return { q: q.q, o: ord.map((j) => q.o[j]), a: ord.indexOf(q.a) }; });
+  $('#qs').innerHTML = CUR.map((q, i) => `<div class="q"><p>${i + 1}. ${q.q}</p>` + q.o.map((o, j) => `<button class="opt" data-q="${i}" data-o="${j}">${'กขคง'[j]}. ${o}</button>`).join('') + `</div>`).join('');
+  document.querySelectorAll('.opt').forEach((b) => b.onclick = () => { if ($('#send').disabled) return; document.querySelectorAll(`.opt[data-q="${b.dataset.q}"]`).forEach((x) => x.classList.remove('pick')); b.classList.add('pick'); });
+  $('#send').disabled = false; $('#qmsg').textContent = ''; $('#again').classList.add('hide');
+}
+function grade() {
+  const picks = CUR.map((q, i) => { const p = document.querySelector(`.opt.pick[data-q="${i}"]`); return p ? +p.dataset.o : -1; });
+  if (picks.includes(-1)) { $('#qmsg').textContent = 'ยังตอบไม่ครบทุกข้อ'; return; }
+  let sc = 0; CUR.forEach((q, i) => { const ok = picks[i] === q.a; sc += ok; document.querySelector(`.opt[data-q="${i}"][data-o="${picks[i]}"]`).classList.add(ok ? 'right' : 'wrong'); });   // the right answer is not revealed
+  quizTries++; $('#send').disabled = true;
+  const max = CUR.length, pass = sc >= Math.ceil(max / 2);
+  $('#qmsg').textContent = pass ? `ผ่านด่าน! ได้ ${sc}/${max} 🎉` : `ได้ ${sc}/${max} ยังไม่ผ่าน (ต้องได้อย่างน้อย ${Math.ceil(max / 2)}) ทบทวนคลิปแล้วลองใหม่ ข้อและตัวเลือกจะสลับใหม่`;
+  if (!pass) $('#again').classList.remove('hide');
+  report({ game: right, gameMax: GMAX, quiz: sc, quizMax: max, tries: quizTries, pass });
+}
+function report(r) {
+  const row = Object.assign({ lesson: LESSON, name: me.name, cls: me.cls, no: me.no, time: new Date().toISOString() }, r);
+  try { localStorage.setItem('l3_result', JSON.stringify(row)); } catch (e) {}
+  if (typeof google !== 'undefined' && google.script && google.script.run) { google.script.run.withSuccessHandler(() => { if (row.pass && window.__CTX) { $('#qmsg').insertAdjacentHTML('afterend', `<a href="${window.__CTX.home}" target="_top"><button>กลับหน้าหลัก · ด่านถัดไปปลดล็อกแล้ว →</button></a>`); } }).saveResult(row); return; }   // served by the teacher's Apps Script web app
+  if (!SHEET_URL) return;
+  fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(row) }).catch(() => {});
+}
+let ROSTER = null;   // served by Apps Script: names come from the teacher's "รายชื่อ" tab, students pick instead of typing
+if (typeof google !== 'undefined' && google.script && google.script.run) google.script.run.withSuccessHandler((r) => { if (r && r.length) { ROSTER = r; $('#manual').classList.add('hide'); $('#who1').classList.remove('hide'); fillNames(); } }).getRoster();
+function fillNames() { if (!ROSTER) return; const c = $('#cls').value; $('#who1').innerHTML = '<option value="">เลือกชื่อของตัวเอง</option>' + ROSTER.filter((p) => p.cls === c).map((p, i) => `<option value="${p.no}">${p.no}. ${p.name}</option>`).join(''); }
+$('#cls').onchange = fillNames;
+$('#go').onclick = () => {
+  if (ROSTER) { const p = ROSTER.find((x) => x.cls === $('#cls').value && String(x.no) === $('#who1').value); me = p ? { name: p.name, cls: p.cls, no: String(p.no) } : {}; }
+  else me = { name: $('#nm').value.trim(), cls: $('#cls').value, no: $('#no').value.trim() };
+  if (!me.name || !me.cls || !me.no) { alert(ROSTER ? 'เลือกห้องและชื่อของตัวเองก่อน' : 'กรอกชื่อ ห้อง และเลขที่ให้ครบก่อน'); return; }
+  $('#who').classList.add('hide'); $('#game').classList.remove('hide'); startGame();
+};
+$('#toQuiz').onclick = () => { $('#game').classList.add('hide'); $('#quiz').classList.remove('hide'); showQuiz(); scrollTo(0, 0); };
+$('#send').onclick = grade;
+$('#again').onclick = () => { showQuiz(); scrollTo(0, 0); };
+
+/* Opened from the course page (window.__CTX from the teacher's Apps Script): the name is known, show the video, then the game. */
+if (window.__CTX) {
+  const X = window.__CTX; me = X.me;
+  $('#who').classList.add('hide'); $('#homeLink').href = X.home; $('#homeLink').classList.remove('hide');
+  const toGame = () => { $('#vid').classList.add('hide'); $('#game').classList.remove('hide'); startGame(); scrollTo(0, 0); };
+  if (X.video) { $('#vbox').innerHTML = `<div style="position:relative;padding-top:56.25%"><iframe src="https://drive.google.com/file/d/${X.video}/preview" allow="autoplay; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px"></iframe></div>`; $('#vid').classList.remove('hide'); $('#toGame').onclick = toGame; }
+  else toGame();
+}
+</script>
+</body></html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ครู · ติดตามความคืบหน้า</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap');
+*{box-sizing:border-box}body{margin:0;font-family:Sarabun,sans-serif;background:#f6f1e7;color:#2b2420;font-size:15px}
+header{background:#2b2420;color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;flex:1}
+button,select,input{font:inherit;padding:7px 12px;border-radius:9px;border:1px solid #cbbfae;background:#fff}
+button{cursor:pointer;background:#c96a3a;color:#fff;border:0;font-weight:600}button.ghost{background:#fff;color:#2b2420;border:1px solid #cbbfae}
+main{padding:14px 16px;max-width:1400px;margin:auto}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.card{background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px #0001}
+.card b{font-size:20px;display:block}.card small{color:#7a6d60}
+.wrap{overflow:auto;background:#fff;border-radius:12px;box-shadow:0 1px 3px #0001}
+table{border-collapse:collapse;width:100%;min-width:900px}
+th,td{padding:6px 8px;border-bottom:1px solid #eee4d6;text-align:center;white-space:nowrap}
+th{position:sticky;top:0;background:#efe6d8;font-size:13px}td.nm{text-align:left}
+tr.none td.nm{color:#a0948a}
+.ok{background:#e6f4e8;color:#21692e;font-weight:600}.wait{background:#fdf0dc;color:#8a5a12}
+.pct{font-weight:700}.low{color:#b33a2a}
+#login{max-width:360px;margin:60px auto;background:#fff;padding:20px;border-radius:14px;text-align:center}
+.hide{display:none}#msg{color:#b33a2a;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="login">
+  <h2>หน้าครู</h2>
+  <p>ใส่รหัสครู</p>
+  <input id="key" type="password" style="width:100%"><br><br>
+  <button id="go">เข้าดู</button>
+  <div id="msg"></div>
+</div>
+<div id="app" class="hide">
+<header><h1>ติดตามความคืบหน้า · วิทยาศาสตร์โลก ม.4</h1>
+  <button class="ghost" id="refresh">↻ รีเฟรช</button>
+  <button class="ghost" id="csv">⬇ CSV</button>
+  <button class="ghost" id="reset">ล้างผลผู้ทดสอบ</button>
+</header>
+<main>
+  <div class="bar">
+    <select id="cls"></select>
+    <select id="show">
+      <option value="all">ทุกคน</option>
+      <option value="none">ยังไม่เริ่มเลย</option>
+      <option value="stuck">ติดอยู่ (ทำแล้วยังไม่ผ่าน)</option>
+      <option value="done">ผ่านครบทุกด่าน</option>
+    </select>
+    <input id="q" placeholder="ค้นชื่อ">
+    <span id="upd" style="color:#7a6d60"></span>
+  </div>
+  <div class="cards" id="cards"></div>
+  <div class="wrap"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+  <p style="color:#7a6d60;font-size:13px">ช่องด่าน: ✅ ผ่าน / ⏳ ยังไม่ผ่าน · ตัวเลข = คะแนนครั้งแรก (คะแนนเก็บ) · (n) = จำนวนครั้งที่ทำ · คะแนนเต็ม 20 = ร้อยละ × 0.2</p>
+</main>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+let KEY = '', D = null;
+try { KEY = localStorage.getItem('esci_tkey') || ''; } catch (e) {}
+const run = () => (window.google && google.script && google.script.run) || null;
+function load() {
+  if (!run()) { $('#msg').textContent = 'เปิดหน้านี้จากลิงก์ Web app ?page=teacher'; return; }
+  $('#upd').textContent = 'กำลังโหลด…';
+  run().withSuccessHandler((d) => {
+    D = d; try { localStorage.setItem('esci_tkey', KEY); } catch (e) {}
+    $('#login').classList.add('hide'); $('#app').classList.remove('hide');
+    const cs = [...new Set(d.people.map((p) => p.cls))];
+    const cur = $('#cls').value;
+    $('#cls').innerHTML = '<option value="">ทุกห้อง</option>' + cs.map((c) => `<option>${c}</option>`).join('');
+    if (cs.includes(cur)) $('#cls').value = cur; else if (cs.length) $('#cls').value = cs[0];
+    $('#upd').textContent = 'อัปเดต ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    draw();
+  }).withFailureHandler((e) => {
+    $('#app').classList.add('hide'); $('#login').classList.remove('hide');
+    $('#msg').textContent = String(e.message || e);
+  }).getDashboard(KEY);
+}
+function rows() {
+  const c = $('#cls').value, s = $('#show').value, q = $('#q').value.trim();
+  return D.people.filter((p) => (!c || p.cls === c) && (!q || p.name.includes(q)) &&
+    (s === 'all' || (s === 'none' && p.L.every((x) => !x)) || (s === 'stuck' && p.L.some((x) => x && !x.pass)) || (s === 'done' && p.passed === D.lessons.length)));
+}
+function draw() {
+  const c = $('#cls').value, all = D.people.filter((p) => !c || p.cls === c), R = rows();
+  const started = all.filter((p) => p.L.some((x) => x)).length;
+  const avg = all.length ? Math.round(all.reduce((a, p) => a + p.pct, 0) / all.length * 10) / 10 : 0;
+  let cards = `<div class="card"><small>นักเรียน</small><b>${all.length}</b></div>
+    <div class="card"><small>เริ่มเรียนแล้ว</small><b>${started}</b></div>
+    <div class="card"><small>ร้อยละเฉลี่ย (คะแนนเก็บ)</small><b>${avg}</b></div>`;
+  D.lessons.forEach((l, i) => {
+    const did = all.filter((p) => p.L[i]), pass = did.filter((p) => p.L[i].pass).length;
+    const mean = did.length ? (did.reduce((a, p) => a + p.L[i].first, 0) / did.length).toFixed(1) : '-';
+    cards += `<div class="card"><small>ด่าน ${l.n} · ${l.title}</small><b>${pass}/${all.length}</b><small>ผ่าน · ทำแล้ว ${did.length} · เฉลี่ยครั้งแรก ${mean}</small></div>`;
+  });
+  $('#cards').innerHTML = cards;
+  $('#th').innerHTML = '<tr><th>ห้อง</th><th>เลขที่</th><th>ชื่อ</th>' + D.lessons.map((l) => `<th title="${l.title}">ด่าน ${l.n}</th>`).join('') + '<th>ผ่าน</th><th>คะแนนเก็บ</th><th>ร้อยละ</th><th>เต็ม 20</th><th>ล่าสุด</th></tr>';
+  $('#tb').innerHTML = R.map((p) => `<tr class="${p.L.every((x) => !x) ? 'none' : ''}"><td>${p.cls}</td><td>${p.no}</td><td class="nm">${p.name}</td>` +
+    p.L.map((x) => !x ? '<td></td>' : `<td class="${x.pass ? 'ok' : 'wait'}">${x.pass ? '✅' : '⏳'} ${x.first}/${x.max}${x.tries > 1 ? ` (${x.tries})` : ''}</td>`).join('') +
+    `<td>${p.passed}/${D.lessons.length}</td><td>${p.got}/${p.full}</td><td class="pct ${p.pct < 50 ? 'low' : ''}">${p.pct}</td><td>${(p.pct * 0.2).toFixed(1)}</td><td>${p.last}</td></tr>`).join('');
+}
+function csv() {
+  const head = ['ห้อง', 'เลขที่', 'ชื่อ'].concat(D.lessons.map((l) => 'ด่าน ' + l.n), ['ผ่าน', 'คะแนนเก็บ', 'เต็ม', 'ร้อยละ', 'เต็ม 20']);
+  const lines = [head].concat(rows().map((p) => [p.cls, p.no, p.name].concat(p.L.map((x) => x ? x.first : ''), [p.passed, p.got, p.full, p.pct, (p.pct * 0.2).toFixed(1)])));
+  const blob = new Blob(['﻿' + lines.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'คะแนนเก็บ_' + ($('#cls').value || 'ทุกห้อง') + '.csv'; a.click();
+}
+$('#go').onclick = () => { KEY = $('#key').value.trim(); load(); };
+$('#key').onkeydown = (e) => { if (e.key === 'Enter') $('#go').click(); };
+$('#refresh').onclick = load; $('#csv').onclick = csv;
+$('#cls').onchange = draw; $('#show').onchange = draw; $('#q').oninput = draw;
+$('#reset').onclick = () => { $('#reset').disabled = true; run().withSuccessHandler(() => { $('#reset').disabled = false; load(); }).withFailureHandler((e) => { $('#reset').disabled = false; $('#upd').textContent = String(e.message || e); }).resetTestUsers(KEY); };
+if (KEY) load();
+</script>
+</body>
+</html>

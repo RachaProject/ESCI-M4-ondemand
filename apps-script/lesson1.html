@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ด่าน 1 · ขนาดผลึกกับการเย็นตัวของแมกมา</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&display=swap');
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Kanit,'Noto Sans Thai',sans-serif;background:#eef3ef;color:#2b2a35;user-select:none;-webkit-user-select:none}
+header{background:#2b2a35;color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px}
+header b{color:#ffd27a;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:18px}
+.card{background:#fffdf6;border:3px solid #c9d4cc;border-radius:22px;padding:22px;margin-bottom:18px}
+h2{margin:0 0 10px;font-weight:600}
+button{font-family:inherit;font-size:22px;border:0;border-radius:16px;padding:14px 26px;background:#c96a3a;color:#fff;font-weight:600}
+button:disabled{opacity:.4}
+input,select{font-family:inherit;font-size:22px;padding:10px 14px;border-radius:12px;border:2px solid #c9d4cc;margin:6px 8px 6px 0}
+.rocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:14px 0}
+.rock{background:#fff;border:3px solid #d9e0da;border-radius:18px;padding:10px;text-align:center;font-size:20px}
+.rock.sel{border-color:#c96a3a;box-shadow:0 0 0 4px #f3c9b0}
+.rock.done{opacity:.35}
+.rock svg{width:110px;height:110px}
+.bins{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bin{border:4px dashed;border-radius:20px;min-height:170px;padding:12px;font-size:21px}
+.bin.slow{border-color:#c0602a;background:#fff3ea}.bin.fast{border-color:#2a6fb0;background:#eef6ff}
+.bin h3{margin:0 0 8px;font-weight:600}
+.chip{display:inline-block;padding:6px 14px;border-radius:12px;margin:4px;background:#fff;border:2px solid #ccc;font-size:19px}
+.chip.ok{border-color:#3a9a4a}.chip.no{border-color:#c0392b;text-decoration:line-through}
+.q{margin:14px 0 22px}.q p{font-size:23px;margin:0 0 10px}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:#2b2a35;border:3px solid #d9e0da;margin:8px 0;font-weight:500}
+.opt.pick{border-color:#c96a3a;background:#fff3ea}
+.opt.right{border-color:#3a9a4a;background:#eaf7ec}.opt.wrong{border-color:#c0392b;background:#fdecea}
+.hide{display:none}
+.big{font-size:30px;font-weight:600}
+.note{font-size:19px;color:#6a6878}
+</style></head>
+<body>
+<header><span style="font-size:30px">🪨</span><div>ด่าน 1 · <b>ขนาดผลึกกับการเย็นตัวของแมกมา</b><div class="note" style="color:#cfc9d8">ดูคลิป → เล่นเกม → ด่านเช็กความเข้าใจ</div></div><a id="homeLink" class="hide" target="_top" style="margin-left:auto;color:#8fc6ff;font-size:20px;text-decoration:none">← หน้าหลัก</a></header>
+<main>
+<section id="vid" class="card hide"><h2>ดูคลิปก่อน แล้วค่อยเล่นเกม</h2><div id="vbox"></div><div style="margin-top:14px"><button id="toGame">ดูจบแล้ว ไปเล่นเกม →</button></div></section>
+<section id="who" class="card">
+  <h2>ก่อนเริ่ม กรอกข้อมูลของตัวเอง</h2>
+  <select id="cls"><option value="">ห้อง</option><option>ม.4/1</option><option>ม.4/5</option><option>ม.4/6</option><option>ม.4/7</option></select>
+  <select id="who1" class="hide"><option value="">เลือกชื่อของตัวเอง</option></select>
+  <span id="manual"><input id="nm" placeholder="ชื่อ-นามสกุล" size="22"> <input id="no" placeholder="เลขที่" size="5" inputmode="numeric"></span>
+  <div style="margin-top:12px"><button id="go">เริ่มเกม</button></div>
+</section>
+
+<section id="game" class="card hide">
+  <h2>เกม: หินก้อนนี้เย็นตัวเร็วหรือช้า?</h2>
+  <div class="note">แตะหิน 1 ก้อน แล้วแตะกล่องที่คิดว่าถูก ดูขนาดผลึกในวงแว่นขยายเป็นหลักฐาน</div>
+  <div class="rocks" id="rocks"></div>
+  <div class="bins">
+    <div class="bin slow" data-bin="slow"><h3>🐢 เย็นตัวช้า · ใต้ผิวโลก<br><span class="note">หินอัคนีแทรกซอน (ผลึกใหญ่)</span></h3><div class="got"></div></div>
+    <div class="bin fast" data-bin="fast"><h3>⚡ เย็นตัวเร็ว · บนผิวโลก<br><span class="note">หินอัคนีพุ (ผลึกเล็ก หรือไม่มีผลึก)</span></h3><div class="got"></div></div>
+  </div>
+  <p id="gmsg" class="big"></p>
+  <button id="toQuiz" class="hide">ไปด่านเช็กความเข้าใจ →</button>
+</section>
+
+<section id="quiz" class="card hide">
+  <h2>ด่านเช็กความเข้าใจ 10 ข้อ (ผ่านเมื่อได้อย่างน้อยครึ่งหนึ่ง) · คะแนนครั้งแรกใช้เป็นคะแนนเก็บ</h2>
+  <div id="qs"></div>
+  <button id="send">ส่งคำตอบ</button>
+  <p id="qmsg" class="big"></p>
+  <button id="again" class="hide">ทำใหม่อีกครั้ง</button>
+</section>
+</main>
+<script>
+/* Where results go: the teacher's Google Apps Script web app URL (see sheets_script.gs). Empty = results are only shown on screen. */
+const SHEET_URL = '';
+const LESSON = 'L1 ขนาดผลึก';
+const $ = (q) => document.querySelector(q);
+let rs = 1; const rnd = (s) => { rs = s; return () => (rs = (rs * 16807) % 2147483647) / 2147483647; };
+function tex(kind, seed) {   // a magnified look at the rock's grains
+  const R = rnd(seed); let g = '';
+  const bg = { granite: '#b9b2aa', basalt: '#3e3e45', rhyolite: '#d7c3b3', andesite: '#8c8a88', pumice: '#d9d4c8', glass: '#1d1a22', dishA: '#c9dde6', dishB: '#c9dde6' }[kind];
+  g += `<rect width="110" height="110" fill="${bg}"/>`;
+  if (kind === 'granite') for (let i = 0; i < 14; i++) { const x = R() * 110, y = R() * 110, w = 18 + R() * 18; g += `<path d="M${x} ${y} l${w} ${w * .2} l${-w * .2} ${w * .7} l${-w * .8} ${-w * .1}z" fill="${['#e3a996', '#f4f0e8', '#262424', '#cfc8bf'][i % 4]}"/>`; }
+  else if (kind === 'basalt' || kind === 'andesite' || kind === 'rhyolite') for (let i = 0; i < 160; i++) { const x = R() * 110, y = R() * 110, w = 1.5 + R() * 2.5; g += `<rect x="${x}" y="${y}" width="${w}" height="${w * .6}" fill="${kind === 'basalt' ? ['#5c5c64', '#2a2a2f'][i % 2] : kind === 'andesite' ? ['#6a6866', '#b0aca6'][i % 2] : ['#c8a894', '#efe4da'][i % 2]}"/>`; }
+  else if (kind === 'pumice') for (let i = 0; i < 40; i++) g += `<ellipse cx="${R() * 110}" cy="${R() * 110}" rx="${3 + R() * 6}" ry="${2 + R() * 3}" fill="#9d978a"/>`;
+  else if (kind === 'glass') g += `<path d="M0 40 q55 -30 110 8" stroke="#fff" stroke-width="10" opacity=".18" fill="none"/>`;
+  else { const n = kind === 'dishA' ? 70 : 4, L = kind === 'dishA' ? 6 : 40; for (let i = 0; i < n; i++) { const x = 10 + R() * 90, y = 10 + R() * 90; for (let j = 0; j < 6; j++) { const a = j * 1.047 + i; g += `<path d="M${x} ${y} L${x + Math.cos(a) * L} ${y + Math.sin(a) * L}" stroke="#fff" stroke-width="${kind === 'dishA' ? 1.5 : 4}"/>`; } } }
+  return `<svg viewBox="0 0 110 110"><clipPath id="c${seed}"><circle cx="55" cy="55" r="52"/></clipPath><g clip-path="url(#c${seed})">${g}</g><circle cx="55" cy="55" r="52" fill="none" stroke="#2f3b44" stroke-width="6"/></svg>`;
+}
+const ROCKS = [
+  { id: 'granite', name: 'หินแกรนิต', bin: 'slow', why: 'ผลึกใหญ่ เห็นด้วยตาเปล่า' },
+  { id: 'basalt', name: 'หินบะซอลต์', bin: 'fast', why: 'ผลึกเล็กมาก' },
+  { id: 'rhyolite', name: 'หินไรโอไลต์', bin: 'fast', why: 'แร่เหมือนแกรนิต แต่ผลึกเล็กมาก' },
+  { id: 'andesite', name: 'หินแอนดีไซต์', bin: 'fast', why: 'ผลึกเล็กมาก' },
+  { id: 'pumice', name: 'หินพัมมิซ', bin: 'fast', why: 'เนื้อแก้ว มีรูพรุนจากฟองแก๊ส' },
+  { id: 'dishB', name: 'ผลึกไฮโป จาน B', bin: 'slow', why: 'ผลึกใหญ่ จำนวนน้อย' },
+  { id: 'dishA', name: 'ผลึกไฮโป จาน A', bin: 'fast', why: 'ผลึกเล็ก จำนวนมาก' },
+];
+const QS = [
+  {"q": "แมกมา 2 แห่งมีแร่องค์ประกอบเหมือนกัน แห่งหนึ่งเย็นตัวลึกใต้ผิวโลกหลายกิโลเมตร อีกแห่งไหลออกมาเย็นตัวบนผิวโลก ข้อสรุปใดถูกต้องที่สุด", "o": ["หินจากใต้ผิวโลกมีผลึกใหญ่กว่า เพราะเย็นตัวช้ากว่า", "หินจากผิวโลกมีผลึกใหญ่กว่า เพราะได้รับอากาศมากกว่า", "ผลึกเท่ากัน เพราะแร่องค์ประกอบเหมือนกัน", "หินจากใต้ผิวโลกไม่มีผลึก เพราะถูกความดันสูง"], "a": 0},
+  {"q": "ในการทดลองไฮโป ตัวแปรต้นคือข้อใด", "o": ["อัตราการเย็นตัว (สิ่งที่รองใต้จาน)", "ขนาดของผลึกที่เกิดขึ้น", "ปริมาณไฮโปในแต่ละจาน", "ขนาดของจาน"], "a": 0},
+  {"q": "ข้อใดเป็นตัวแปรควบคุมที่สำคัญที่สุดของการทดลองนี้", "o": ["ปริมาณไฮโปที่เทลงแต่ละจานต้องเท่ากัน", "อุณหภูมิของน้ำใต้จานต้องเท่ากัน", "จำนวนผลึกที่เกิดขึ้นต้องเท่ากัน", "เวลาที่ผลึกแข็งตัวต้องเท่ากัน"], "a": 0},
+  {"q": "ถ้านักเรียนลืมหย่อนเกล็ดไฮโปลงในจาน B ผลที่น่าจะเกิดขึ้นมากที่สุดคือข้อใด", "o": ["ไฮโปอาจยังเป็นของเหลวอยู่นาน แม้เย็นลงต่ำกว่าจุดหลอมเหลวแล้ว", "ไฮโปจะแข็งตัวเร็วขึ้นกว่าเดิม", "ไฮโปจะระเหยหายไป", "ผลึกในจาน B จะเล็กกว่าจาน A"], "a": 0},
+  {"q": "ถ้าต้องการผลึกไฮโปที่ใหญ่ที่สุด ควรวางจานไว้บนอะไร", "o": ["น้ำอุ่นที่ต่ำกว่า 48 °C เล็กน้อย ให้เย็นตัวช้าที่สุด", "น้ำร้อนที่สูงกว่า 60 °C", "น้ำแข็งผสมเกลือ", "พื้นโต๊ะธรรมดาในห้องแอร์"], "a": 0},
+  {"q": "ในธรรมชาติ สิ่งใดทำหน้าที่คล้ายน้ำแข็งใต้จาน A มากที่สุด", "o": ["อากาศหรือน้ำทะเลเย็นที่สัมผัสลาวา", "หินหนา ๆ ที่ห่อหุ้มแมกมาใต้ดิน", "ความร้อนจากแกนโลก", "แสงอาทิตย์ที่ส่องลงมา"], "a": 0},
+  {"q": "หินอัคนีก้อนหนึ่งมีผลึกใหญ่ฝังอยู่ในเนื้อหินที่ละเอียดมาก อธิบายได้ดีที่สุดว่าอย่างไร", "o": ["แมกมาเย็นตัวช้าใต้ดินก่อน แล้วปะทุขึ้นมาเย็นตัวเร็วบนผิวโลก", "แมกมาเย็นตัวเร็วตลอดเวลา", "หินถูกความร้อนและความดันจนเปลี่ยนไป", "เม็ดตะกอนใหญ่ถูกพัดมาสะสมในเนื้อหิน"], "a": 0},
+  {"q": "หินเนื้อแก้วที่ไม่มีผลึกเลยเกิดขึ้นได้อย่างไร", "o": ["ลาวาเย็นตัวเร็วมาก จนอนุภาคไม่ทันเรียงตัวเป็นผลึก", "แมกมาเย็นตัวช้ามากใต้ผิวโลก", "หินตะกอนถูกบีบอัดแน่น", "แร่ทุกชนิดละลายน้ำหายไป"], "a": 0},
+  {"q": "หินไรโอไลต์กับหินแกรนิตมีแร่เหมือนกัน แต่ไรโอไลต์มองไม่เห็นผลึก ข้อใดอธิบายถูกต้อง", "o": ["ไรโอไลต์เย็นตัวเร็วบนผิวโลก ส่วนแกรนิตเย็นตัวช้าใต้ผิวโลก", "ไรโอไลต์เย็นตัวช้ากว่าแกรนิต", "ไรโอไลต์เป็นหินตะกอน", "แกรนิตมีอายุน้อยกว่าไรโอไลต์"], "a": 0},
+  {"q": "พบหินก้อนใหม่ เนื้อละเอียดมาก มองไม่เห็นผลึกด้วยตาเปล่า ไม่มีชั้นและไม่มีแนวริ้ว ข้อสรุปใดเหมาะสมที่สุด", "o": ["น่าจะเป็นหินอัคนีพุที่เย็นตัวเร็วบนผิวโลก", "น่าจะเป็นหินอัคนีแทรกซอนที่เย็นตัวช้า", "ต้องเป็นหินแกรนิตแน่นอน", "เป็นหินที่เกิดจากผลึกไฮโป"], "a": 0},
+];
+let sel = null, placed = 0, right = 0, quizTries = 0, me = {};
+function startGame() {
+  const order = ROCKS.slice().sort(() => Math.random() - .5);
+  $('#rocks').innerHTML = order.map((r, i) => `<div class="rock" data-id="${r.id}">${tex(r.id, i + 7)}<div>${r.name}</div></div>`).join('');
+  document.querySelectorAll('.rock').forEach((el) => el.onclick = () => { if (el.classList.contains('done')) return; document.querySelectorAll('.rock').forEach((x) => x.classList.remove('sel')); el.classList.add('sel'); sel = el.dataset.id; });
+  document.querySelectorAll('.bin').forEach((b) => b.onclick = () => {
+    if (!sel) return; const r = ROCKS.find((x) => x.id === sel), ok = r.bin === b.dataset.bin;
+    b.querySelector('.got').insertAdjacentHTML('beforeend', `<span class="chip ${ok ? 'ok' : 'no'}">${r.name}${ok ? ' ✓' : ''}</span>`);
+    if (!ok) { const rb = document.querySelector(`.bin[data-bin="${r.bin}"] .got`); rb.insertAdjacentHTML('beforeend', `<span class="chip ok">${r.name} ✓</span>`); }
+    document.querySelector(`.rock[data-id="${sel}"]`).classList.add('done'); document.querySelector(`.rock[data-id="${sel}"]`).classList.remove('sel');
+    placed++; right += ok; sel = null;
+    if (placed === ROCKS.length) { $('#gmsg').textContent = `ถูก ${right} จาก ${ROCKS.length} ก้อน`; $('#toQuiz').classList.remove('hide'); }
+  });
+}
+function shuf(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+let CUR = [];   // this attempt's questions: order and choices shuffled every time
+function showQuiz() {
+  CUR = shuf(QS).map((q) => { const ord = shuf(q.o.map((_, j) => j)); return { q: q.q, o: ord.map((j) => q.o[j]), a: ord.indexOf(q.a) }; });
+  $('#qs').innerHTML = CUR.map((q, i) => `<div class="q"><p>${i + 1}. ${q.q}</p>` + q.o.map((o, j) => `<button class="opt" data-q="${i}" data-o="${j}">${'กขคง'[j]}. ${o}</button>`).join('') + `</div>`).join('');
+  document.querySelectorAll('.opt').forEach((b) => b.onclick = () => { if ($('#send').disabled) return; document.querySelectorAll(`.opt[data-q="${b.dataset.q}"]`).forEach((x) => x.classList.remove('pick')); b.classList.add('pick'); });
+  $('#send').disabled = false; $('#qmsg').textContent = ''; $('#again').classList.add('hide');
+}
+function grade() {
+  const picks = CUR.map((q, i) => { const p = document.querySelector(`.opt.pick[data-q="${i}"]`); return p ? +p.dataset.o : -1; });
+  if (picks.includes(-1)) { $('#qmsg').textContent = 'ยังตอบไม่ครบทุกข้อ'; return; }
+  let sc = 0; CUR.forEach((q, i) => { const ok = picks[i] === q.a; sc += ok; document.querySelector(`.opt[data-q="${i}"][data-o="${picks[i]}"]`).classList.add(ok ? 'right' : 'wrong'); });   // the right answer is not revealed
+  quizTries++; $('#send').disabled = true;
+  const max = CUR.length, pass = sc >= Math.ceil(max / 2);
+  $('#qmsg').textContent = pass ? `ผ่านด่าน! ได้ ${sc}/${max} 🎉` : `ได้ ${sc}/${max} ยังไม่ผ่าน (ต้องได้อย่างน้อย ${Math.ceil(max / 2)}) ทบทวนคลิปแล้วลองใหม่ ข้อและตัวเลือกจะสลับใหม่`;
+  if (!pass) $('#again').classList.remove('hide');
+  report({ game: right, gameMax: ROCKS.length, quiz: sc, quizMax: max, tries: quizTries, pass });
+}
+function report(r) {
+  const row = Object.assign({ lesson: LESSON, name: me.name, cls: me.cls, no: me.no, time: new Date().toISOString() }, r);
+  try { localStorage.setItem('l1_result', JSON.stringify(row)); } catch (e) {}
+  if (typeof google !== 'undefined' && google.script && google.script.run) { google.script.run.withSuccessHandler(() => { if (row.pass && window.__CTX) { $('#qmsg').insertAdjacentHTML('afterend', `<a href="${window.__CTX.home}" target="_top"><button>กลับหน้าหลัก · ด่านถัดไปปลดล็อกแล้ว →</button></a>`); } }).saveResult(row); return; }   // served by the teacher's Apps Script web app
+  if (!SHEET_URL) return;
+  fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(row) }).catch(() => {});
+}
+let ROSTER = null;   // served by Apps Script: names come from the teacher's "รายชื่อ" tab, students pick instead of typing
+if (typeof google !== 'undefined' && google.script && google.script.run) google.script.run.withSuccessHandler((r) => { if (r && r.length) { ROSTER = r; $('#manual').classList.add('hide'); $('#who1').classList.remove('hide'); fillNames(); } }).getRoster();
+function fillNames() { if (!ROSTER) return; const c = $('#cls').value; $('#who1').innerHTML = '<option value="">เลือกชื่อของตัวเอง</option>' + ROSTER.filter((p) => p.cls === c).map((p, i) => `<option value="${p.no}">${p.no}. ${p.name}</option>`).join(''); }
+$('#cls').onchange = fillNames;
+$('#go').onclick = () => {
+  if (ROSTER) { const p = ROSTER.find((x) => x.cls === $('#cls').value && String(x.no) === $('#who1').value); me = p ? { name: p.name, cls: p.cls, no: String(p.no) } : {}; }
+  else me = { name: $('#nm').value.trim(), cls: $('#cls').value, no: $('#no').value.trim() };
+  if (!me.name || !me.cls || !me.no) { alert(ROSTER ? 'เลือกห้องและชื่อของตัวเองก่อน' : 'กรอกชื่อ ห้อง และเลขที่ให้ครบก่อน'); return; }
+  $('#who').classList.add('hide'); $('#game').classList.remove('hide'); startGame();
+};
+$('#toQuiz').onclick = () => { $('#game').classList.add('hide'); $('#quiz').classList.remove('hide'); showQuiz(); scrollTo(0, 0); };
+$('#send').onclick = grade;
+$('#again').onclick = () => { showQuiz(); scrollTo(0, 0); };
+
+/* Opened from the course page (window.__CTX from the teacher's Apps Script): the name is known, show the video, then the game. */
+if (window.__CTX) {
+  const X = window.__CTX; me = X.me;
+  $('#who').classList.add('hide'); $('#homeLink').href = X.home; $('#homeLink').classList.remove('hide');
+  const toGame = () => { $('#vid').classList.add('hide'); $('#game').classList.remove('hide'); startGame(); scrollTo(0, 0); };
+  if (X.video) { $('#vbox').innerHTML = `<div style="position:relative;padding-top:56.25%"><iframe src="https://drive.google.com/file/d/${X.video}/preview" allow="autoplay; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px"></iframe></div>`; $('#vid').classList.remove('hide'); $('#toGame').onclick = toGame; }
+  else toGame();
+}
+</script>
+</body></html>
