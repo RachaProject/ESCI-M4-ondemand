@@ -60,9 +60,10 @@ function getProgress_(cls, no) {
   if (!sh || sh.getLastRow() < 2) return out;
   for (const r of sh.getDataRange().getValues().slice(1)) {
     if (String(r[3]) !== String(cls) || Number(r[4]) !== Number(no)) continue;
-    const c = out[r[1]] || (out[r[1]] = { pass: false, best: 0, max: r[8], tries: 0, fails: 0 });
+    const c = out[r[1]] || (out[r[1]] = { pass: false, best: 0, max: Number(r[8]), tries: 0, fails: 0, first: Number(r[7]) });
     c.tries++; if (r[10] !== 'ผ่าน') c.fails++; c.best = Math.max(c.best, Number(r[7])); if (r[10] === 'ผ่าน') c.pass = true;
   }
+  for (const k in out) { const c = out[k]; c.pen = Math.max(0, c.fails - 2); c.net = Math.max(0, c.first - c.pen); }   // coursework score, same rule as the teacher summary
   return out;
 }
 function saveResult(d) {   // the student comes from the token, never from what the page says

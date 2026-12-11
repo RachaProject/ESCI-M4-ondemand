@@ -25,6 +25,7 @@ button{font-family:inherit;font-size:22px;border:0;border-radius:16px;padding:14
 .ls.lock,.ls.soon{opacity:.55;pointer-events:none}
 .note{font-size:18px;color:#6a6878}
 .hide{display:none}
+.tot{font-size:18px;margin:6px 0 10px}.tot b{font-size:30px;color:#c96a3a}.scs{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.sc{background:#f3eee6;border-radius:10px;padding:6px;text-align:center;line-height:1.2}.sc b{display:block;font-size:20px}.sc.p{background:#e6f4e8}.sc.w{background:#fdf0dc}@media(max-width:600px){.scs{grid-template-columns:repeat(4,1fr)}}
 </style></head>
 <body>
 <header><span style="font-size:32px">🪨</span><div><b>วิทยาศาสตร์โลก ม.4</b><div class="note" style="color:#cfc9d8">ดูคลิป → เล่นเกม → ด่านเช็กความเข้าใจ · ผ่านแล้วปลดล็อกด่านถัดไป</div></div>
@@ -94,7 +95,7 @@ function render(prog) { hideLoad();
     html += `<section class="card unit"><h2><span>${u === 'หิน' ? '🪨' : '🛢️'}</span>หน่วย${u}</h2><div class="note">ผ่านแล้ว ${done} จาก ${ls.length} ด่าน</div><div class="bar"><i style="width:${100 * done / ls.length}%"></i></div><div class="grid">`;
     for (const c of ls) {
       const r = prog[c.id], pass = r && r.pass; let cls, st;
-      if (pass) { cls = 'done'; st = `✅ ผ่านแล้ว · ${r.best}/${r.max}`; }
+      if (pass) { cls = 'done'; st = `✅ ผ่านแล้ว · คะแนนเก็บ ${r.net}/${r.max}`; }
       else if (!c.ready) { cls = 'soon'; st = '🔜 เร็ว ๆ นี้'; openNext = false; }
       else if (openNext) { cls = 'now'; st = r ? `▶️ ทำต่อ · ล่าสุด ${r.best}/${r.max}` : '▶️ เริ่มเรียนได้เลย'; openNext = false; }
       else { cls = 'lock'; st = '🔒 ผ่านด่านก่อนหน้าก่อน'; }
@@ -104,6 +105,10 @@ function render(prog) { hideLoad();
     }
     html += `</div></section>`;
   }
+  // my coursework score: first attempt of each lesson, minus penalties; 10 per lesson
+  const full = CTX.course.length * 10, got = CTX.course.reduce((a, c) => a + (prog[c.id] ? prog[c.id].net : 0), 0), pct = Math.round(got * 1000 / full) / 10;
+  const chips = CTX.course.map((c) => { const r = prog[c.id]; return `<div class="sc ${r ? (r.pass ? 'p' : 'w') : ''}"><small>ด่าน ${c.n}</small><b>${r ? r.net : '–'}</b>${r && r.pen ? `<small style="color:#b33a2a">หัก ${r.pen}</small>` : ''}</div>`; }).join('');
+  html = `<section class="card"><h2>📊 คะแนนเก็บของฉัน</h2><div class="tot"><b>${got}</b> / ${full} คะแนน · ร้อยละ ${pct} · คิดเป็น ${(pct * 0.2).toFixed(1)} จาก 20</div><div class="scs">${chips}</div><p class="note">คะแนนเก็บ = คะแนนแบบทดสอบครั้งแรกของแต่ละด่าน · ไม่ผ่านตั้งแต่ครั้งที่ 3 หักครั้งละ 1</p></section>` + html;
   $('#units').innerHTML = html;
 }
 function load() {
