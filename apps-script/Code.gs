@@ -39,7 +39,7 @@ function doGet(e) {
     if (!prev || (prog[prev.id] && prog[prev.id].pass)) {            // locked until the previous lesson is passed
       const me = getRoster().find((r) => r.cls === p.cls && String(r.no) === String(p.no));
       if (me) {
-        const ctx = { me: { name: me.name, cls: me.cls, no: String(me.no) }, home: home, lesson: L, video: driveId_(L.video), passed: !!(prog[L.id] && prog[L.id].pass) };
+        const ctx = { me: { name: me.name, cls: me.cls, no: String(me.no) }, home: home, lesson: L, video: driveId_(L.video), passed: !!(prog[L.id] && prog[L.id].pass), fails: prog[L.id] ? prog[L.id].fails : 0 };
         const html = HtmlService.createHtmlOutputFromFile('lesson' + n).getContent().replace('<head>', '<head><script>window.__CTX = ' + JSON.stringify(ctx) + ';</script>');
         return page_(html, 'ด่าน ' + n + ' · ' + L.title);
       }
@@ -54,8 +54,8 @@ function getProgress(cls, no) {
   if (!sh || sh.getLastRow() < 2) return out;
   for (const r of sh.getDataRange().getValues().slice(1)) {
     if (String(r[3]) !== String(cls) || Number(r[4]) !== Number(no)) continue;
-    const c = out[r[1]] || (out[r[1]] = { pass: false, best: 0, max: r[8], tries: 0 });
-    c.tries++; c.best = Math.max(c.best, Number(r[7])); if (r[10] === 'ผ่าน') c.pass = true;
+    const c = out[r[1]] || (out[r[1]] = { pass: false, best: 0, max: r[8], tries: 0, fails: 0 });
+    c.tries++; if (r[10] !== 'ผ่าน') c.fails++; c.best = Math.max(c.best, Number(r[7])); if (r[10] === 'ผ่าน') c.pass = true;
   }
   return out;
 }
@@ -91,25 +91,27 @@ function collect_(ss) {   // every roster student (and anyone who sent a result)
     const key = r[3] + '|' + Number(r[4]);
     const p = who[key] || (who[key] = { cls: String(r[3]), no: Number(r[4]), name: r[2], last: '', L: {} });
     if (!p.name) p.name = r[2]; if (!p.last || r[0] > p.last) p.last = r[0];
-    const c = p.L[r[1]] || (p.L[r[1]] = { pass: false, best: 0, max: Number(r[8]), tries: 0, first: Number(r[7]) });   // rows are in time order: the first row is the first attempt
-    c.tries++; c.best = Math.max(c.best, Number(r[7])); if (r[10] === 'ผ่าน') c.pass = true;
+    const c = p.L[r[1]] || (p.L[r[1]] = { pass: false, best: 0, max: Number(r[8]), tries: 0, fails: 0, first: Number(r[7]) });   // rows are in time order: the first row is the first attempt
+    c.tries++; if (r[10] !== 'ผ่าน') c.fails++; c.best = Math.max(c.best, Number(r[7])); if (r[10] === 'ผ่าน') c.pass = true;
   }
   // coursework score = the first attempt of each lesson (retries only unlock the next lesson); each lesson's max comes from the data
   const maxOf = {}; for (const r of rows) maxOf[r[1]] = Number(r[8]) || maxOf[r[1]] || 0;
   const full = LESSONS.reduce((a, l) => a + (maxOf[l] || 10), 0);
   const k = (p) => (p.cls === TEST_CLASS ? '\uffff' : '') + p.cls;   // test users last
   const people = Object.values(who).sort((a, b) => k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : a.no - b.no);
+  // penalty: from the 3rd failed attempt on, 1 point off per failed attempt (never below 0)
+  people.forEach((p) => { for (const l in p.L) { const c = p.L[l]; c.pen = Math.max(0, c.fails - 2); c.net = Math.max(0, c.first - c.pen); } });
   people.forEach((p) => {
-    p.got = LESSONS.reduce((a, l) => a + (p.L[l] ? p.L[l].first : 0), 0); p.full = full;
+    p.got = LESSONS.reduce((a, l) => a + (p.L[l] ? p.L[l].net : 0), 0); p.full = full;
     p.passed = LESSONS.filter((l) => p.L[l] && p.L[l].pass).length; p.pct = full ? Math.round(p.got * 1000 / full) / 10 : 0;
   });
   return { people, rows, sh };
 }
 function summarize_(ss) {
   const { people } = collect_(ss);
-  const out = [['ห้อง', 'เลขที่', 'ชื่อ'].concat(LESSONS, ['ผ่านแล้ว (ด่าน)', 'คะแนนเก็บ (ครั้งแรก)', 'เต็ม', 'ร้อยละ', 'เข้าเรียนล่าสุด'])];
+  const out = [['ห้อง', 'เลขที่', 'ชื่อ'].concat(LESSONS, ['ผ่านแล้ว (ด่าน)', 'คะแนนเก็บ (ครั้งแรก − หัก)', 'เต็ม', 'ร้อยละ', 'เข้าเรียนล่าสุด'])];
   people.forEach((p) => {
-    const cells = LESSONS.map((l) => { const c = p.L[l]; return !c ? '' : (c.pass ? '✅ ' : '⏳ ') + `${c.first}/${c.max}` + (c.tries > 1 ? ` (${c.tries} ครั้ง)` : ''); });
+    const cells = LESSONS.map((l) => { const c = p.L[l]; return !c ? '' : (c.pass ? '✅ ' : '⏳ ') + `${c.net}/${c.max}` + (c.pen ? ` (หัก ${c.pen})` : '') + (c.tries > 1 ? ` (${c.tries} ครั้ง)` : ''); });
     out.push([p.cls, p.no, p.name].concat(cells, [p.passed, p.got, p.full, p.pct, p.last]));
   });
   const sm = ss.getSheetByName('สรุปรายคน') || ss.insertSheet('สรุปรายคน');
@@ -124,7 +126,7 @@ function getDashboard(key) {
     lessons: COURSE.map((c) => ({ n: c.n, id: c.id, title: c.title })),
     people: people.map((p) => ({ cls: p.cls, no: p.no, name: p.name, got: p.got, full: p.full, pct: p.pct, passed: p.passed,
       last: p.last ? Utilities.formatDate(new Date(p.last), tz, 'd/M HH:mm') : '',
-      L: LESSONS.map((l) => p.L[l] ? { pass: p.L[l].pass, first: p.L[l].first, best: p.L[l].best, max: p.L[l].max, tries: p.L[l].tries } : null) })),
+      L: LESSONS.map((l) => p.L[l] ? { pass: p.L[l].pass, first: p.L[l].net, raw: p.L[l].first, pen: p.L[l].pen, fails: p.L[l].fails, best: p.L[l].best, max: p.L[l].max, tries: p.L[l].tries } : null) })),
   };
 }
 function resetTestUsers(key) {

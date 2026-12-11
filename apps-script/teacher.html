@@ -55,7 +55,7 @@ tr.none td.nm{color:#a0948a}
   </div>
   <div class="cards" id="cards"></div>
   <div class="wrap"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
-  <p style="color:#7a6d60;font-size:13px">ช่องด่าน: ✅ ผ่าน / ⏳ ยังไม่ผ่าน · ตัวเลข = คะแนนครั้งแรก (คะแนนเก็บ) · (n) = จำนวนครั้งที่ทำ · คะแนนเต็ม 20 = ร้อยละ × 0.2</p>
+  <p style="color:#7a6d60;font-size:13px">ช่องด่าน: ✅ ผ่าน / ⏳ ยังไม่ผ่าน · ตัวเลข = คะแนนเก็บ (ครั้งแรก หักแล้ว) · −n = ถูกหักเพราะไม่ผ่านตั้งแต่ครั้งที่ 3 · (n) = จำนวนครั้งที่ทำ · คะแนนเต็ม 20 = ร้อยละ × 0.2</p>
 </main>
 </div>
 <script>
@@ -100,7 +100,7 @@ function draw() {
   $('#cards').innerHTML = cards;
   $('#th').innerHTML = '<tr><th>ห้อง</th><th>เลขที่</th><th>ชื่อ</th>' + D.lessons.map((l) => `<th title="${l.title}">ด่าน ${l.n}</th>`).join('') + '<th>ผ่าน</th><th>คะแนนเก็บ</th><th>ร้อยละ</th><th>เต็ม 20</th><th>ล่าสุด</th></tr>';
   $('#tb').innerHTML = R.map((p) => `<tr class="${p.L.every((x) => !x) ? 'none' : ''}"><td>${p.cls}</td><td>${p.no}</td><td class="nm">${p.name}</td>` +
-    p.L.map((x) => !x ? '<td></td>' : `<td class="${x.pass ? 'ok' : 'wait'}">${x.pass ? '✅' : '⏳'} ${x.first}/${x.max}${x.tries > 1 ? ` (${x.tries})` : ''}</td>`).join('') +
+    p.L.map((x) => !x ? '<td></td>' : `<td class="${x.pass ? 'ok' : 'wait'}">${x.pass ? '✅' : '⏳'} ${x.first}/${x.max}${x.pen ? ` <span style="color:#b33a2a">−${x.pen}</span>` : ''}${x.tries > 1 ? ` (${x.tries})` : ''}</td>`).join('') +
     `<td>${p.passed}/${D.lessons.length}</td><td>${p.got}/${p.full}</td><td class="pct ${p.pct < 50 ? 'low' : ''}">${p.pct}</td><td>${(p.pct * 0.2).toFixed(1)}</td><td>${p.last}</td></tr>`).join('');
 }
 function csv() {

@@ -125,13 +125,19 @@ function showQuiz() {
   document.querySelectorAll('.opt').forEach((b) => b.onclick = () => { if ($('#send').disabled) return; document.querySelectorAll(`.opt[data-q="${b.dataset.q}"]`).forEach((x) => x.classList.remove('pick')); b.classList.add('pick'); });
   $('#send').disabled = false; $('#qmsg').textContent = ''; $('#again').classList.add('hide');
 }
+function failNote(sc) {   // penalty rule: from the 3rd failed attempt on, 1 coursework point is taken off for each failed attempt
+  const f = ((window.__CTX && window.__CTX.fails) || 0) + (++window.__fails || (window.__fails = 1));
+  if (f >= 3) return ` · ⚠️ ไม่ผ่านครั้งที่ ${f} ถูกหักคะแนนเก็บ ${f - 2} คะแนน`;
+  if (f === 2) return ' · ⚠️ ระวัง! ถ้าครั้งต่อไปยังไม่ผ่าน จะถูกหักคะแนนเก็บ 1 คะแนน';
+  return '';
+}
 function grade() {
   const picks = CUR.map((q, i) => { const p = document.querySelector(`.opt.pick[data-q="${i}"]`); return p ? +p.dataset.o : -1; });
   if (picks.includes(-1)) { $('#qmsg').textContent = 'ยังตอบไม่ครบทุกข้อ'; return; }
   let sc = 0; CUR.forEach((q, i) => { const ok = picks[i] === q.a; sc += ok; document.querySelector(`.opt[data-q="${i}"][data-o="${picks[i]}"]`).classList.add(ok ? 'right' : 'wrong'); });   // the right answer is not revealed
   quizTries++; $('#send').disabled = true;
   const max = CUR.length, pass = sc >= Math.ceil(max / 2);
-  $('#qmsg').textContent = pass ? `ผ่านด่าน! ได้ ${sc}/${max} 🎉` : `ได้ ${sc}/${max} ยังไม่ผ่าน (ต้องได้อย่างน้อย ${Math.ceil(max / 2)}) ทบทวนคลิปแล้วลองใหม่ ข้อและตัวเลือกจะสลับใหม่`;
+  $('#qmsg').textContent = pass ? `ผ่านด่าน! ได้ ${sc}/${max} 🎉` : `ได้ ${sc}/${max} ยังไม่ผ่าน (ต้องได้อย่างน้อย ${Math.ceil(max / 2)}) ทบทวนคลิปแล้วลองใหม่ ข้อและตัวเลือกจะสลับใหม่` + failNote(sc);
   if (!pass) $('#again').classList.remove('hide');
   report({ game: right, gameMax: ROCKS.length, quiz: sc, quizMax: max, tries: quizTries, pass });
 }
