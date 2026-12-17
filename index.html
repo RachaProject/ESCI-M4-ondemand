@@ -126,9 +126,12 @@ function render(prog) { hideLoad();
     html += `</div></section>`;
   }
   // my coursework score: first attempt of each lesson, minus penalties; 10 per lesson
+  const LT = prog._late || { days: 0 }, nowPen = Math.min(LT.cap || 0, (LT.days || 0) * (LT.perDay || 0));   // late rule from the server
+  const owe = CTX.course.filter((c) => !(prog[c.id] && prog[c.id].pass));
+  const lateBox = LT.days > 0 && owe.length ? `<section class="card" style="border-color:#b33a2a;background:#fdecea"><h2 style="color:#b33a2a">⏰ เลยกำหนดส่ง (${LT.due}) มาแล้ว ${LT.days} วัน</h2><p>ยังค้าง <b>${owe.map((c) => 'ด่าน ' + c.n).join(', ')}</b> · ตอนนี้หักด่านละ <b>${nowPen}</b> คะแนน และจะหักเพิ่มวันละ ${LT.perDay} คะแนน (สูงสุด ${LT.cap}) จนกว่าจะทำผ่าน <b>รีบทำวันนี้เพื่อหยุดการหัก!</b></p></section>` : '';
   const full = CTX.course.length * 10, got = CTX.course.reduce((a, c) => a + (prog[c.id] ? prog[c.id].net : 0), 0), pct = Math.round(got * 1000 / full) / 10;
-  const chips = CTX.course.map((c) => { const r = prog[c.id]; return `<div class="sc ${r ? (r.pass ? 'p' : 'w') : ''}"><small>ด่าน ${c.n}</small><b>${r ? r.net : '–'}</b>${r && r.pen ? `<small style="color:#b33a2a">หัก ${r.pen}</small>` : ''}</div>`; }).join('');
-  html = `<section class="card"><h2>📊 คะแนนเก็บของฉัน</h2><div class="tot"><b>${got}</b> / ${full} คะแนน · ร้อยละ ${pct} · คิดเป็น ${(pct * 0.2).toFixed(1)} จาก 20</div><div class="scs">${chips}</div><p class="note">คะแนนเก็บ = คะแนนแบบทดสอบครั้งแรกของแต่ละด่าน · ไม่ผ่านตั้งแต่ครั้งที่ 3 หักครั้งละ 1</p></section>` + html;
+  const chips = CTX.course.map((c) => { const r = prog[c.id]; return `<div class="sc ${r ? (r.pass ? 'p' : 'w') : ''}"><small>ด่าน ${c.n}</small><b>${r ? r.net : '–'}</b>${r && r.pen ? `<small style="color:#b33a2a">หัก ${r.pen}</small>` : (!r && nowPen ? `<small style="color:#b33a2a">ค้าง −${nowPen}</small>` : '')}</div>`; }).join('');
+  html = lateBox + `<section class="card"><h2>📊 คะแนนเก็บของฉัน</h2><div class="tot"><b>${got}</b> / ${full} คะแนน · ร้อยละ ${pct} · คิดเป็น ${(pct * 0.2).toFixed(1)} จาก 20</div><div class="scs">${chips}</div><p class="note">คะแนนเก็บ = คะแนนแบบทดสอบครั้งแรกของแต่ละด่าน · ไม่ผ่านตั้งแต่ครั้งที่ 3 หักครั้งละ 1 · ส่งช้าหักวันละ 1 คะแนนต่อด่าน (สูงสุด 5)</p></section>` + html;
   $('#units').innerHTML = html;
 }
 function load() {
