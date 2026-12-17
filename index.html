@@ -27,6 +27,10 @@ button{font-family:inherit;font-size:22px;border:0;border-radius:16px;padding:14
 .hide{display:none}
 .tot{font-size:18px;margin:6px 0 10px}.tot b{font-size:30px;color:#c96a3a}.scs{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.sc{background:#f3eee6;border-radius:10px;padding:6px;text-align:center;line-height:1.2}.sc b{display:block;font-size:20px}.sc.p{background:#e6f4e8}.sc.w{background:#fdf0dc}@media(max-width:600px){.scs{grid-template-columns:repeat(4,1fr)}}
 .tbtn{margin-left:auto;color:#ffd27a;border:1px solid #ffd27a;border-radius:10px;padding:4px 10px;text-decoration:none;font-size:15px;white-space:nowrap}
+.lateAlert{margin:12px auto 0;max-width:1100px;background:#c62828;color:#fff;font-size:18px;line-height:1.5;padding:12px 16px;border-radius:14px;text-align:center;animation:lateBlink 1s steps(1,end) infinite}
+.lateAlert.hide{display:none}
+@keyframes lateBlink{50%{background:#ff1744;box-shadow:0 0 0 4px #ffcdd2}}
+@media (prefers-reduced-motion:reduce){.lateAlert{animation:none}}
 </style></head>
 <body>
 <!-- loading overlay: shown while a button waits for the server or a link opens another page -->
@@ -50,6 +54,7 @@ window.addEventListener('pageshow', hideLoad);
 <header><span style="font-size:32px">🪨</span><div><b>วิทยาศาสตร์โลก ม.4</b><div class="note" style="color:#cfc9d8">ดูคลิป → เล่นเกม → ด่านเช็กความเข้าใจ · ผ่านแล้วปลดล็อกด่านถัดไป</div></div>
   <a id="tlink" class="tbtn" href="#">👩‍🏫 ครู</a>
   <div class="me hide" id="meBox"><span id="meName"></span><a id="switch">ออกจากระบบ</a></div></header>
+<div id="lateAlert" class="lateAlert">⚠️ <b>มาตรการหักคะแนน!</b> <span id="lateWhen"></span> ด่านที่ยังค้างจะถูก<b>หักวันละ 10%</b> (1 คะแนนต่อด่าน) สูงสุด 50% จนกว่าจะทำผ่าน · <b>รีบทำให้ครบ!</b></div>
 <main>
 <section id="who" class="card hide">
   <h2>เข้าสู่ระบบ</h2>
@@ -126,6 +131,7 @@ function render(prog) { hideLoad();
     html += `</div></section>`;
   }
   // my coursework score: first attempt of each lesson, minus penalties; 10 per lesson
+  $('#lateAlert').classList.toggle('hide', CTX.course.every((c) => prog[c.id] && prog[c.id].pass));   // nothing left to do: no warning
   const LT = prog._late || { days: 0 }, nowPen = Math.min(LT.cap || 0, (LT.days || 0) * (LT.perDay || 0));   // late rule from the server
   const owe = CTX.course.filter((c) => !(prog[c.id] && prog[c.id].pass));
   const lateBox = LT.days > 0 && owe.length ? `<section class="card" style="border-color:#b33a2a;background:#fdecea"><h2 style="color:#b33a2a">⏰ เลยกำหนดส่ง (${LT.due}) มาแล้ว ${LT.days} วัน</h2><p>ยังค้าง <b>${owe.map((c) => 'ด่าน ' + c.n).join(', ')}</b> · ตอนนี้หักด่านละ <b>${nowPen}</b> คะแนน และจะหักเพิ่มวันละ ${LT.perDay} คะแนน (สูงสุด ${LT.cap}) จนกว่าจะทำผ่าน <b>รีบทำวันนี้เพื่อหยุดการหัก!</b></p></section>` : '';
@@ -140,6 +146,7 @@ function load() {
   if (run()) run().withSuccessHandler(render).withFailureHandler((e) => { hideLoad(); if (String(e && e.message).includes('SESSION')) { try { localStorage.removeItem('esci_sess'); } catch (x) {} me = sess = null; askWho(); $('#wmsg').textContent = 'กรุณาเข้าสู่ระบบอีกครั้ง'; } else $('#msg').textContent = 'โหลดไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'; }).myProgress(me.sid, sess.token);
   else render({});
 }
+$('#lateWhen').textContent = Date.now() < Date.parse('2026-12-18T00:00:00+07:00') ? 'เลยกำหนดส่ง 17 ธ.ค. 2569 ตั้งแต่ 18 ธ.ค. เป็นต้นไป' : 'เลยกำหนดส่ง 17 ธ.ค. 2569 แล้ว ตอนนี้';
 $('#tlink').href = window.__CTX ? `${CTX.home}?page=teacher` : 'teacher.html';
 load();
 </script>
