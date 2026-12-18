@@ -375,11 +375,34 @@ $('#send').classList.add('hide'); $('#send').onclick = () => {};
 $('#again').onclick = () => { showQuiz(); scrollTo(0, 0); };
 
 /* Opened from the course page (window.__CTX from the teacher's Apps Script): the name is known, show the video, then the game. */
+// The game and quiz open only after the whole clip is watched once: no skipping ahead, no fast playback.
+// Watched once per lesson is enough (remembered on this device); a passed lesson is never locked.
+function gateVideo() {
+  const v = document.querySelector('#vbox video'), btn = $('#toGame'); if (!v) return;
+  if (window.__CTX && window.__CTX.passed) return;
+  const key = 'esci_watched_' + LESSON + '_' + ((window.__CTX && window.__CTX.sid) || (typeof me !== 'undefined' && me && me.name) || '');
+  try { if (localStorage.getItem(key) === '1') return; } catch (e) {}
+  let maxT = 0;
+  const lock = (t) => { btn.disabled = true; btn.style.opacity = .5; btn.textContent = t; };
+  lock('🔒 ดูคลิปให้จบก่อน (0%)');
+  v.addEventListener('timeupdate', () => {
+    if (!v.seeking && v.currentTime > maxT && v.currentTime - maxT < 2) maxT = v.currentTime;
+    if (btn.disabled && v.duration) lock(`🔒 ดูคลิปให้จบก่อน (${Math.floor(maxT / v.duration * 100)}%) · ห้ามกดข้าม`);
+  });
+  v.addEventListener('seeking', () => { if (v.currentTime > maxT + 1) v.currentTime = maxT; });   // going back is fine, ahead is not
+  v.addEventListener('ratechange', () => { if (v.playbackRate !== 1) v.playbackRate = 1; });
+  v.addEventListener('ended', () => {
+    if (maxT < v.duration - 3) return;
+    try { localStorage.setItem(key, '1'); } catch (e) {}
+    btn.disabled = false; btn.style.opacity = ''; btn.textContent = 'ดูจบแล้ว ไปเล่นเกม →';
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) v.pause(); });
+}
 function initCourse() {
   const X = window.__CTX; me = X.me;
   $('#who').classList.add('hide'); $('#homeLink').href = X.home; $('#homeLink').classList.remove('hide');
   const toGame = () => { $('#vbox').innerHTML = ''; $('#vid').classList.add('hide'); $('#game').classList.remove('hide'); startGame(); scrollTo(0, 0); };
-  if (X.video) { $('#vbox').innerHTML = /\.mp4$/.test(X.video) ? `<video src="${X.video}" controls playsinline preload="metadata" style="width:100%;border-radius:14px;background:#000"></video>` : `<div style="position:relative;padding-top:56.25%"><iframe src="https://drive.google.com/file/d/${X.video}/preview" allow="autoplay; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px"></iframe></div>`; $('#vid').classList.remove('hide'); $('#toGame').onclick = toGame; }
+  if (X.video) { $('#vbox').innerHTML = /\.mp4$/.test(X.video) ? `<video src="${X.video}" controls playsinline preload="metadata" style="width:100%;border-radius:14px;background:#000"></video>` : `<div style="position:relative;padding-top:56.25%"><iframe src="https://drive.google.com/file/d/${X.video}/preview" allow="autoplay; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px"></iframe></div>`; $('#vid').classList.remove('hide'); $('#toGame').onclick = toGame; gateVideo(); }
   else toGame();
 }
 if (window.__CTX) initCourse();
