@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>ห้องแล็บแร่ · ลงมือทดสอบเอง (ตัวอย่าง)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500&family=Sarabun:wght@400;600&display=swap');
+*{box-sizing:border-box}html,body{margin:0;font-family:Sarabun,sans-serif;background:#e9eee9;color:#2b2420;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+header{background:#2b2420;color:#fff;padding:8px 14px;display:flex;gap:10px;align-items:center}header h1{font-family:Kanit;font-size:18px;margin:0;color:#ffd27a;flex:1}
+#clock{font-family:Kanit;font-size:20px}#clock.hot{color:#ff6b6b}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:10px;padding:10px;max-width:1200px;margin:auto}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+#bench{position:relative;height:560px;border-radius:16px;overflow:hidden;background:repeating-linear-gradient(90deg,#c9a27a 0 120px,#c29a72 120px 240px);border:3px solid #8a6a4a}
+#tip{position:absolute;left:10px;top:8px;right:10px;background:rgba(43,36,32,.85);color:#fff;border-radius:10px;padding:6px 10px;font-size:15px;z-index:5;pointer-events:none}
+.obj{position:absolute;touch-action:none;cursor:grab;z-index:3}
+.obj.drag{cursor:grabbing;z-index:9;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
+#mineral{width:130px;height:110px;border-radius:40% 55% 45% 50%;background-size:cover;background-position:center;border:2px solid rgba(0,0,0,.25)}
+#mineral canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+.tool{font-size:46px;line-height:1;text-align:center;width:70px}
+.tool small{display:block;font-size:12px;font-family:Kanit;color:#2b2420;background:#fffdf7;border-radius:6px;padding:1px 4px;margin-top:2px}
+.station{position:absolute;border-radius:10px;z-index:1}
+#plate{left:20px;bottom:20px;width:200px;height:120px;background:#f7f3ea;border:2px solid #d8cfbf}
+#glass{left:240px;bottom:20px;width:190px;height:120px;background:rgba(200,230,255,.45);border:2px solid rgba(120,170,210,.8);backdrop-filter:blur(1px)}
+#plate canvas,#glass canvas{position:absolute;inset:0;width:100%;height:100%}
+.label{position:absolute;left:6px;top:4px;font-family:Kanit;font-size:13px;color:#7a6d60;pointer-events:none}
+#scale{right:20px;bottom:20px;width:250px;height:150px}
+#beam{position:absolute;left:25px;top:40px;width:200px;height:8px;background:#555;border-radius:4px;transform-origin:100px 4px;transition:transform .8s}
+.pan{position:absolute;top:8px;width:80px;height:12px;background:#888;border-radius:0 0 40px 40px}
+#panL{left:-30px}#panR{right:-30px}
+#quartzW{position:absolute;right:-18px;top:-26px;width:56px;height:34px;border-radius:40%;background:#f1efe8;border:2px solid #cfc8b8;font-size:11px;text-align:center;line-height:30px}
+#post{position:absolute;left:120px;top:48px;width:10px;height:80px;background:#555}#base{position:absolute;left:70px;top:126px;width:110px;height:14px;background:#444;border-radius:6px}
+.note{color:#7a6d60;font-size:14px}
+aside{display:flex;flex-direction:column;gap:10px}
+.card{background:#fffdf7;border:2px solid #cfd8cf;border-radius:14px;padding:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}td{border-bottom:1px solid #e7e1d6;padding:5px 4px}td:first-child{color:#7a6d60}
+td.new{background:#fff3c4;transition:background 1.5s}
+button{font:inherit;font-family:Kanit;border:0;border-radius:10px;padding:9px 10px;background:#fff;border:2px solid #cfd8cf;width:100%;text-align:left;margin:3px 0;color:#2b2420}
+button.pick{border-color:#c96a3a;background:#fdf0e6}#ok{background:#c96a3a;color:#fff;text-align:center}
+.bub{position:absolute;width:8px;height:8px;border-radius:50%;border:2px solid #fff;animation:up 1s ease-out forwards;z-index:4}
+@keyframes up{to{transform:translateY(-40px);opacity:0}}
+.drop{position:absolute;width:12px;height:16px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#ffe04a;z-index:4;transition:top .4s ease-in}
+#done{text-align:center}#done b{font-family:Kanit;font-size:34px;color:#c96a3a}
+</style>
+</head>
+<body>
+<header><h1>🔬 ห้องแล็บแร่ · ลงมือทดสอบเอง</h1><span id="clock"></span></header>
+<div class="wrap">
+  <div id="bench">
+    <div id="tip">ลากแร่ไปถูไปมาบนกระเบื้อง · ลากเล็บ เหรียญ ตะปู ไปขูดไปมาบนแร่ · ลากแร่ไปขีดไปมาบนกระจก · ลากแม่เหล็กเข้าใกล้ · ลากหลอดหยดไปหยดบนแร่ · วางแร่บนตาชั่ง</div>
+    <div class="station" id="plate"><canvas></canvas><span class="label">กระเบื้องขีดสีผง</span></div>
+    <div class="station" id="glass"><canvas></canvas><span class="label">แผ่นกระจก</span></div>
+    <div class="station" id="scale"><div id="beam"><div class="pan" id="panL"></div><div class="pan" id="panR"><div id="quartzW">ควอตซ์</div></div></div><div id="post"></div><div id="base"></div></div>
+    <div class="obj" id="mineral" style="left:330px;top:130px"><canvas></canvas></div>
+    <div class="obj tool" id="nailF" data-h="2.5" style="left:40px;top:80px">☝️<small>เล็บ</small></div>
+    <div class="obj tool" id="coin" data-h="3.5" style="left:40px;top:170px">🪙<small>เหรียญ</small></div>
+    <div class="obj tool" id="nail" data-h="5.5" style="left:40px;top:260px">🔩<small>ตะปู</small></div>
+    <div class="obj tool" id="magnet" style="left:600px;top:80px">🧲<small>แม่เหล็ก</small></div>
+    <div class="obj tool" id="dropper" style="left:600px;top:180px">🧪<small>กรดมะนาว</small></div>
+  </div>
+  <aside>
+    <div class="card"><b>สมุดบันทึกผล</b> <span class="note">(บันทึกให้เมื่อทดสอบเสร็จ)</span>
+      <table id="nb"><tr><td>สีผง</td><td data-k="streak">–</td></tr><tr><td>ขูดด้วยเล็บ</td><td data-k="nailF">–</td></tr><tr><td>ขูดด้วยเหรียญ</td><td data-k="coin">–</td></tr><tr><td>ขูดด้วยตะปู</td><td data-k="nail">–</td></tr><tr><td>แร่ขีดกระจก</td><td data-k="glass">–</td></tr><tr><td>แม่เหล็ก</td><td data-k="magnet">–</td></tr><tr><td>กรดมะนาว</td><td data-k="acid">–</td></tr><tr><td>เทียบน้ำหนักควอตซ์</td><td data-k="weight">–</td></tr></table></div>
+    <div class="card" id="ans"><b>แร่นี้คือแร่อะไร</b><div id="opts"></div><button id="ok">ส่งคำตอบ →</button></div>
+  </aside>
+</div>
+<script>
+/* ตัวอย่างฐานแล็บแร่แบบลงมือเอง (ไม่บันทึกคะแนน): ใช้นิ้วลากเครื่องมือทดสอบแร่จริงในรูป ผลขึ้นตามสมบัติของแร่ */
+const $ = (s) => document.querySelector(s);
+const MINS = {
+  galena:   { name: 'กาลีนา', img: 'exam_img/galena.jpg', streak: '#3a3a3a', streakT: 'เทาดำ', hard: 2.5, magnet: false, acid: false, sg: 7.5, opts: ['กาลีนา', 'แมกนีไทต์', 'ฮีมาไทต์', 'ไพโรลูไซต์'] },
+  fluorite: { name: 'ฟลูออไรต์', img: 'exam_img/fluorite.jpg', streak: '#f2f2f2', streakT: 'ขาว', hard: 4, magnet: false, acid: false, sg: 3.2, opts: ['ควอตซ์', 'ฟลูออไรต์', 'แคลไซต์', 'แบไรต์'] },
+  hematite: { name: 'ฮีมาไทต์', img: 'exam_img/hematite.jpg', streak: '#8a2f1d', streakT: 'น้ำตาลแดง', hard: 6, magnet: false, acid: false, sg: 5.3, opts: ['แมกนีไทต์', 'ฮีมาไทต์', 'กาลีนา', 'ไพโรลูไซต์'] },
+};
+const keys = Object.keys(MINS), M = MINS[keys[Math.floor(Math.random() * keys.length)]];
+$('#mineral').style.backgroundImage = `url(${M.img})`;
+$('#opts').innerHTML = M.opts.map((o, i) => `<button class="opt" data-o="${o}">${'กขคง'[i]}. ${o}</button>`).join('');
+let pick = null; document.querySelectorAll('.opt').forEach((b) => b.onclick = () => { document.querySelectorAll('.opt').forEach((x) => x.classList.remove('pick')); b.classList.add('pick'); pick = b.dataset.o; });
+function note(k, v) { const td = document.querySelector(`td[data-k="${k}"]`); td.textContent = v; td.classList.add('new'); setTimeout(() => td.classList.remove('new'), 1500); tip(v); }
+function tip(t) { $('#tip').textContent = t; }
+const rect = (el) => el.getBoundingClientRect();
+const inside = (x, y, el, pad = 0) => { const r = rect(el); return x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad; };
+function sizeCanvas(c) { const r = c.getBoundingClientRect(); c.width = r.width; c.height = r.height; return c.getContext('2d'); }
+const plateCtx = sizeCanvas($('#plate canvas')), glassCtx = sizeCanvas($('#glass canvas')), minCtx = sizeCanvas($('#mineral canvas'));
+// rubbing lengths per test, so a short accidental touch does not count
+// a test counts only after real rubbing: back and forth at least 3 times (passing over on the way somewhere does not count)
+const rub = {}, NEED = 60;
+let last = null;
+function rubOn(key, x, y, done) {
+  if (!last) return; const r = rub[key] || (rub[key] = { len: 0, turns: 0, dir: 0 }), dx = x - last.x;
+  r.len += Math.hypot(dx, y - last.y);
+  if (Math.abs(dx) > 2) { const d = Math.sign(dx); if (r.dir && d !== r.dir) r.turns++; r.dir = d; }
+  if (r.len > NEED && r.turns >= 3 && !r.done) { r.done = true; done(); }
+}
+function line(ctx, el, x, y, color, w) { if (!last) return; const r = rect(el); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(last.x - r.left, last.y - r.top); ctx.lineTo(x - r.left, y - r.top); ctx.stroke(); }
+// drag any object with a finger
+document.querySelectorAll('.obj').forEach((el) => {
+  let ox = 0, oy = 0;
+  el.addEventListener('pointerdown', (e) => {
+    if (!running) return; e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('drag');
+    const r = rect(el); ox = e.clientX - r.left; oy = e.clientY - r.top; last = null;
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!el.classList.contains('drag')) return;
+    const b = rect($('#bench')); el.style.left = (e.clientX - b.left - ox) + 'px'; el.style.top = (e.clientY - b.top - oy) + 'px';
+    const x = e.clientX, y = e.clientY;
+    if (el.id === 'mineral') {
+      if (inside(x, y, $('#plate'))) { if (M.hard < 6.5) line(plateCtx, $('#plate'), x, y, M.streak, 7); rubOn('streak', x, y, () => note('streak', M.hard < 6.5 ? 'สีผง ' + M.streakT : 'ไม่มีสีผง (แร่แข็งกว่ากระเบื้อง)')); }
+      if (inside(x, y, $('#glass'))) { if (M.hard > 5.5) line(glassCtx, $('#glass'), x, y, 'rgba(255,255,255,.95)', 2); rubOn('glass', x, y, () => note('glass', M.hard > 5.5 ? 'กระจกเป็นรอย' : 'กระจกไม่เป็นรอย (ผงแร่เช็ดออกได้)')); }
+    } else if (el.dataset.h) {   // fingernail / coin / nail scraping the mineral (the fingertip is the top-left of the tool)
+      const tx = rect(el).left + 20, ty = rect(el).top + 20;
+      if (inside(tx, ty, $('#mineral'))) {
+        const h = +el.dataset.h, scr = h > M.hard;
+        if (scr) line(minCtx, $('#mineral'), tx, ty, 'rgba(255,255,255,.8)', 2);
+        rubOn(el.id, tx, ty, () => note(el.id, scr ? 'แร่เป็นรอย' : 'แร่ไม่เป็นรอย'));
+        last = { x: tx, y: ty }; return;
+      }
+    }
+    last = { x, y };
+  });
+  el.addEventListener('pointerup', (e) => {
+    el.classList.remove('drag'); last = null;
+    const m = rect($('#mineral')), cx = m.left + m.width / 2, cy = m.top + m.height / 2;
+    if (el.id === 'magnet') {
+      const r = rect(el), d = Math.hypot(r.left + 35 - cx, r.top + 30 - cy);
+      if (d < 150) { if (M.magnet) { $('#mineral').style.left = (parseFloat(el.style.left) + 50) + 'px'; $('#mineral').style.top = el.style.top; } note('magnet', M.magnet ? 'แม่เหล็กดูดแร่ติด' : 'แม่เหล็กไม่ดูด'); }
+    }
+    if (el.id === 'dropper') {
+      const r = rect(el), b = rect($('#bench'));
+      if (Math.abs(r.left + 35 - cx) < 70 && r.top < m.top + 20) {
+        const d = document.createElement('div'); d.className = 'drop'; d.style.left = (r.left + 30 - b.left) + 'px'; d.style.top = (r.top + 50 - b.top) + 'px'; $('#bench').appendChild(d);
+        requestAnimationFrame(() => d.style.top = (cy - b.top - 10) + 'px');
+        setTimeout(() => {
+          if (M.acid) for (let i = 0; i < 14; i++) setTimeout(() => { const u = document.createElement('div'); u.className = 'bub'; u.style.left = (cx - b.left - 20 + Math.random() * 40) + 'px'; u.style.top = (cy - b.top - 10) + 'px'; $('#bench').appendChild(u); setTimeout(() => u.remove(), 1000); }, i * 90);
+          note('acid', M.acid ? 'มีฟองฟู่' : 'ไม่มีฟอง หยดกรดเกาะอยู่เฉย ๆ'); setTimeout(() => d.remove(), 1500);
+        }, 450);
+      } else tip('ยกหลอดหยดให้อยู่เหนือแร่ แล้วปล่อย');
+    }
+    if (el.id === 'mineral' && inside(cx, cy, $('#panL'), 60)) {
+      const ratio = M.sg / 2.65, deg = Math.max(-18, -6 * Math.log2(ratio) - 4);
+      $('#beam').style.transform = `rotate(${deg}deg)`;
+      note('weight', ratio > 2.2 ? 'แร่หนักกว่าควอตซ์มาก' : ratio > 1.15 ? 'แร่หนักกว่าควอตซ์' : 'น้ำหนักพอ ๆ กับควอตซ์');
+    } else if (el.id === 'mineral') $('#beam').style.transform = '';
+  });
+});
+// timer and answer (no saving in this demo)
+let running = true; const T = 120, t0 = Date.now();
+const tick = setInterval(() => { const left = T - (Date.now() - t0) / 1000; $('#clock').textContent = '⏱ ' + Math.max(0, Math.ceil(left)); $('#clock').classList.toggle('hot', left < 20); if (left <= 0) end(true); }, 250);
+$('#ok').onclick = () => end(false);
+function end(timeUp) {
+  running = false; clearInterval(tick);
+  if (timeUp) try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 1320; g.gain.setValueAtTime(.4, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + 1.2); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 1.2); } catch (e) {}
+  $('#ans').innerHTML = `<div id="done">${timeUp ? '🔔 หมดเวลา<br>' : ''}คำตอบ: ${pick || 'ไม่ได้ตอบ'}<br><b>${pick === M.name ? 'ถูก ✓' : 'ไม่ถูก'}</b><p class="note">แร่นี้คือ ${M.name} · ตัวอย่างนี้ไม่บันทึกคะแนน</p><button onclick="location.reload()" style="text-align:center">ลองแร่ก้อนอื่น</button></div>`;
+}
+</script>
+</body>
+</html>
