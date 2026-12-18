@@ -266,6 +266,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #leaveWarn b{font-size:30px}#leaveWarn button{margin-top:18px;background:#fff;color:#c62828;font-size:20px}
 </style>`);
 function showQuiz() {
+  if (window.__CTX && window.__CTX.passed) { $('#send').classList.add('hide'); $('#qs').innerHTML = '<p class="note" style="font-size:18px">✅ ด่านนี้ผ่านแล้ว ดูคลิปและเล่นเกมทบทวนได้ แต่ทำแบบทดสอบซ้ำไม่ได้ (คะแนนเก็บใช้ครั้งแรก)</p>'; return; }
+  if (splitView()) { blockSplit(); return; }   // split screen already on: don't start until it is closed
   CUR = shuf(QS).map((q) => { const ord = shuf(q.o.map((_, j) => j)); return { q: q.q, o: ord.map((j) => q.o[j]), a: ord.indexOf(q.a) }; });
   pollOK = document.hasFocus(); away = false; QI = 0; PICK = CUR.map(() => -1); QT = []; LEAVES = 0; TIMEOUTS = 0; AUTO = false; inQuiz = true;
   $('#send').classList.add('hide'); $('#qmsg').textContent = ''; $('#again').classList.add('hide'); $('#qs').classList.add('noCopy');
@@ -308,6 +310,10 @@ function grade() {
   if (!pass) $('#again').classList.remove('hide');
   report({ game: right, gameMax: GMAX, quiz: sc, quizMax: max, tries: quizTries, pass, leaves: LEAVES, timeouts: TIMEOUTS, auto: AUTO, qtimes: QT.join(' ') });
 }
+function blockSplit() {
+  $('#qs').innerHTML = '<div style="background:#c62828;color:#fff;border-radius:14px;padding:18px;text-align:center;font-size:20px"><b>⚠️ ปิดจอคู่ (split screen) ก่อนเริ่มทำแบบทดสอบ</b><br>ให้หน้านี้เต็มจอ แล้วกดปุ่มด้านล่าง<br><button id="splitRetry" style="margin-top:12px;background:#fff;color:#c62828">เต็มจอแล้ว เริ่มทำ</button></div>';
+  $('#splitRetry').onclick = showQuiz;
+}
 function leftQuiz(why) {   // 1st time: warning, 2nd time: submit now
   if (!inQuiz) return; LEAVES++;
   if (LEAVES >= 2) { AUTO = true; grade(); return; }
@@ -321,10 +327,19 @@ function back() { if (!document.hidden && document.hasFocus()) away = false; }
 document.addEventListener('visibilitychange', () => { if (document.hidden) goneAway(); else back(); });
 addEventListener('blur', goneAway); addEventListener('pagehide', goneAway); addEventListener('focus', back);
 let pollOK = true;   // some in-app browsers never report focus: then rely on the events only
-setInterval(() => { if (!inQuiz || !pollOK) return; if (document.hidden || !document.hasFocus()) goneAway(); else back(); }, 300);
-function splitView() { const land = innerWidth > innerHeight, full = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height); return innerWidth < full * 0.7; }
+let splitAway = false;
+setInterval(() => {
+  if (!inQuiz) return;
+  if (splitView()) { if (!splitAway) { splitAway = true; leftQuiz('เปิดจอคู่ (split screen)'); } } else splitAway = false;
+  if (!pollOK) return; if (document.hidden || !document.hasFocus()) goneAway(); else back();
+}, 300);
+function splitView() {   // the device's orientation, not the window's shape: a split half of a landscape tablet is a tall narrow window
+  const o = screen.orientation && screen.orientation.type, land = o ? o.indexOf('landscape') === 0 : (typeof window.orientation === 'number' ? Math.abs(window.orientation) === 90 : innerWidth > innerHeight);
+  const full = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  return innerWidth < full * 0.7;
+}
 let wasSplit = splitView();
-addEventListener('resize', () => { const s = splitView(); if (s && !wasSplit) leftQuiz('เปิดจอคู่ (split screen)'); wasSplit = s; });
+
 ['copy', 'cut', 'contextmenu'].forEach((ev) => document.addEventListener(ev, (e) => { if (inQuiz) e.preventDefault(); }));
 function report(r) {
   const row = Object.assign({ lesson: LESSON, name: me.name, cls: me.cls, no: me.no, time: new Date().toISOString() }, r, window.__CTX ? { sid: window.__CTX.sid, token: window.__CTX.token } : {});
