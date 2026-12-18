@@ -2,90 +2,143 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>แร่ 3D เทียบรูปจริง (ตัวอย่าง)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>แร่ 3D · ESCI ม.4</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500&display=swap');
-*{box-sizing:border-box}body{margin:0;font-family:Kanit,sans-serif;background:#1f1a17;color:#fff}
-header{padding:10px 14px;background:#2b2420;color:#ffd27a;font-size:18px}
-.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;padding:10px;max-width:1200px;margin:auto}
-@media(max-width:800px){.row{grid-template-columns:1fr}}
-#view{width:100%;height:520px;border-radius:16px;background:#3a302a;touch-action:none;display:block}
-.side{display:flex;flex-direction:column;gap:10px}
-.side img{width:100%;border-radius:14px}
-.btns{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px;max-width:1200px;margin:auto}
-button{font:inherit;border:0;border-radius:10px;padding:8px 12px;background:#4a403a;color:#fff}button.on{background:#c96a3a}
-.note{color:#cfc4b8;font-size:14px}
+  body { margin: 0; font-family: system-ui, "Sarabun", sans-serif; background: #1d1815; color: #f3ece6; }
+  header { padding: 12px 16px 6px; font-size: 18px; font-weight: 700; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 16px 12px; }
+  .bar button { border: 0; border-radius: 999px; padding: 8px 14px; font-size: 15px; background: #3a302a; color: #f3ece6; }
+  .bar button.on { background: #e9a55b; color: #1d1815; font-weight: 700; }
+  .wrap { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; padding: 0 16px 16px; }
+  .box { background: #2a221e; border-radius: 14px; overflow: hidden; position: relative; }
+  .box h3 { margin: 0; padding: 8px 12px; font-size: 14px; color: #cdbfb4; font-weight: 600; }
+  #view { width: 100%; height: 62vh; display: block; touch-action: none; }
+  #load { position: absolute; inset: 40px 0 0; display: flex; align-items: center; justify-content: center; color: #cdbfb4; pointer-events: none; }
+  .photo { display: flex; align-items: center; justify-content: center; height: 62vh; }
+  .photo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .tag { position: absolute; right: 10px; bottom: 34px; background: #0008; padding: 3px 8px; border-radius: 6px; font-size: 12px; display: none; }
+  .credit { padding: 6px 12px 10px; font-size: 12px; color: #a89a8f; }
+  .credit a { color: #e9a55b; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } #view, .photo { height: 46vh; } }
 </style>
 </head>
 <body>
-<header>แร่ 3D หมุนด้วยนิ้ว · เทียบกับรูปแร่จริงของครู</header>
-<div class="btns" id="btns"></div>
-<div class="row">
-  <canvas id="view"></canvas>
-  <div class="side"><img id="photo" alt="รูปแร่จริง"><div id="info" class="note"></div><div class="note">ลากนิ้วเพื่อหมุน · ปล่อยแล้วหมุนช้า ๆ เอง ดูแสงสะท้อนเพื่อดูความวาว</div></div>
+<header>แร่ 3D จากการสแกนก้อนแร่จริง · ลากหมุน · ถ่างนิ้ว/ล้อเมาส์ซูม</header>
+<div class="bar" id="bar"></div>
+<div class="wrap">
+  <div class="box">
+    <h3 id="t3d">โมเดล 3D</h3>
+    <canvas id="view"></canvas>
+    <div id="load">กำลังโหลด…</div>
+    <div class="tag" id="tag">ภาพจำลอง</div>
+    <div class="credit" id="cr"></div>
+  </div>
+  <div class="box">
+    <h3>รูปแร่จริงของโรงเรียน</h3>
+    <div class="photo"><img id="ph" alt=""></div>
+  </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
-/* แร่ 3D แบบสร้างด้วยโค้ด: รูปทรงตามลักษณะผลึก/ก้อนของแร่แต่ละชนิด + วัสดุตามความวาว (โลหะ แก้ว ดิน) */
-const MIN = {
-  galena:     { n: 'กาลีนา · วาวแบบโลหะ', shape: 'cubes', color: 0x7d8288, metal: 1, rough: .22 },
-  magnetite:  { n: 'แมกนีไทต์ · วาวแบบโลหะ', shape: 'octa', color: 0x2c2c2e, metal: .85, rough: .45 },
-  hematite:   { n: 'ฮีมาไทต์ · วาวแบบโลหะถึงดิน', shape: 'lump', color: 0x5a2c26, metal: .5, rough: .55 },
-  pyrolusite: { n: 'ไพโรลูไซต์ · วาวแบบดิน', shape: 'lump', color: 0x1d1c1c, metal: 0, rough: 1 },
-  quartz:     { n: 'ควอตซ์ · วาวแบบแก้ว', shape: 'hex', color: 0xf3f1ee, glass: .82 },
-  calcite:    { n: 'แคลไซต์ · วาวแบบแก้ว', shape: 'rhomb', color: 0xe9c98a, glass: .45 },
-  fluorite:   { n: 'ฟลูออไรต์ · วาวแบบแก้ว', shape: 'octa', color: 0x8e6cc4, glass: .35 },
-  gypsum:     { n: 'ยิปซัม (อะลาบาสเตอร์) · วาวแบบมุกถึงดิน', shape: 'lump', color: 0xeeeae2, metal: 0, rough: .85 },
+// metal/rough = how the surface reflects light (luster); coat = glassy shine layer
+const M = {
+  galena:     { n: 'กาลีนา',     metal: .85, rough: .32, by: 'Digital Atlas of Ancient Life', lic: 'CC0', src: 'mineral-galena-pbs-627cdc91f20248e7860e9e5363b91147' },
+  quartz:     { n: 'ควอตซ์',     metal: 0,   rough: .12, coat: 1, by: 'University Libraries at Virginia Tech', lic: 'CC BY 4.0', src: 'quartz-cluster-8a863657e61949dc8ad519d868b74a02' },
+  fluorite:   { n: 'ฟลูออไรต์',  metal: 0,   rough: .18, coat: 1, by: 'Digital Atlas of Ancient Life', lic: 'CC0', src: 'mineral-fluorite-5ed87d4487be495aac0a86632eb3880c' },
+  calcite:    { n: 'แคลไซต์',    metal: 0,   rough: .22, coat: .8, by: 'Digital Atlas of Ancient Life (ปรับสี)', lic: 'CC0', src: 'mineral-calcite-blue-858c88b7efd449b8b1f01ab6ae411c6e' },
+  gypsum:     { n: 'ยิปซัม',     metal: 0,   rough: .75, by: 'EDUROCK – Aalto University', lic: 'CC BY 4.0', src: 'gypsum-de785119fe014b5e998a17e0fdcf6850' },
+  hematite:   { n: 'ฮีมาไทต์',   metal: .45, rough: .5,  by: 'EDUROCK – Aalto University', lic: 'CC BY 4.0', src: 'hematite-f87123b191804e4bac73ce34a42e073e' },
+  magnetite:  { n: 'แมกนีไทต์',  metal: .6,  rough: .42, by: 'rockdoc', lic: 'CC BY 4.0', src: 'magnetite-d20fe6274cdd461ea0b4afcd349388d0' },
+  pyrolusite: { n: 'ไพโรลูไซต์', metal: .35, rough: .6,  by: 'EDUROCK – Aalto University (ดัดแปลงจากฮีมาไทต์)', lic: 'CC BY 4.0', src: 'hematite-f87123b191804e4bac73ce34a42e073e', mock: 1 },
 };
-const cv = document.getElementById('view'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
-R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .95;
+const cv = document.getElementById('view');
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+R.outputEncoding = THREE.sRGBEncoding;
+R.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a221e);
-const cam = new THREE.PerspectiveCamera(35, 1, .1, 50); cam.position.set(0, .6, 5.2); cam.lookAt(0, 0, 0);
-// a soft studio environment so metals reflect something
-const pm = new THREE.PMREMGenerator(R), envScene = new THREE.Scene();
-envScene.background = new THREE.Color(0x14100e);
-[[0xffffff, 4, 2, 3], [0xffd9a8, -4, 1, 2], [0x9fc7ff, 0, -3, -3], [0xffffff, 0, 5, 0]].forEach(([c, x, y, z]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1.2, 16, 16), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); envScene.add(m); });
-scene.environment = pm.fromScene(envScene, .04).texture;
-scene.add(new THREE.HemisphereLight(0xfff4e6, 0x3a302a, .55));
-const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 4, 4); scene.add(key);
-const rim = new THREE.DirectionalLight(0x9fc7ff, .8); rim.position.set(-4, 2, -3); scene.add(rim);
-const ground = new THREE.Mesh(new THREE.CircleGeometry(3, 48), new THREE.MeshStandardMaterial({ color: new THREE.Color(0x3b302a).convertSRGBToLinear(), roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -1.05; scene.add(ground);
-// tiny seeded noise so every specimen has its own bumps
-function rng(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-function noise3(x, y, z) { return Math.sin(x * 3.1 + Math.sin(y * 2.3)) * .5 + Math.sin(y * 4.7 + z * 1.9) * .3 + Math.sin(z * 6.3 + x * 2.9) * .2; }
-function bumpy(g, amt, freq) {
-  const p = g.attributes.position, v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = noise3(v.x * freq, v.y * freq, v.z * freq); v.multiplyScalar(1 + n * amt); p.setXYZ(i, v.x, v.y, v.z); }
-  g.computeVertexNormals(); return g;
+const cam = new THREE.PerspectiveCamera(35, 1, .05, 50);
+// soft studio reflections so metallic and glassy luster show
+const pm = new THREE.PMREMGenerator(R), es = new THREE.Scene();
+es.background = new THREE.Color(0x15110f);
+[[0, 6, 2, 6, 0xffffff], [-6, 2, 3, 3, 0xffe3c4], [6, 1, -2, 2.5, 0xc8dcff]].forEach(([x, y, z, s, c]) => {
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
+  p.position.set(x, y, z); p.lookAt(0, 0, 0); es.add(p);
+});
+scene.environment = pm.fromScene(es, .04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 5, 4); scene.add(key);
+scene.add(new THREE.HemisphereLight(0xfff1e0, 0x3b302a, .55));
+
+const loader = new THREE.GLTFLoader(), cache = {};
+let obj = null, yaw = .6, pitch = .35, dist = 3.3, auto = true, idle = 0, cur = '';
+function load(k) {
+  if (!cache[k]) cache[k] = new Promise((ok, no) => loader.load(`models/${k}.glb`, g => ok(g.scene), undefined, no));
+  return cache[k];
 }
-function build(k) {
-  const M = MIN[k], grp = new THREE.Group(), r = rng(k.length * 977 + 13), col = new THREE.Color(M.color).convertSRGBToLinear();
-  const mat = M.glass
-    ? new THREE.MeshPhysicalMaterial({ color: col, envMapIntensity: .8, roughness: .08, metalness: 0, transmission: M.glass, thickness: 1.2, ior: 1.55, clearcoat: 1, transparent: true, flatShading: true })
-    : new THREE.MeshStandardMaterial({ color: col, envMapIntensity: M.metal > .5 ? 1.2 : .5, roughness: M.rough, metalness: M.metal, flatShading: M.metal > .5 });
-  const add = (g, x, y, z, rx, ry, s) => { const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.scale.setScalar(s); grp.add(m); };
-  if (M.shape === 'cubes') { for (let i = 0; i < 9; i++) add(new THREE.BoxGeometry(1, 1, 1), (r() - .5) * 1.3, (r() - .5) * .9, (r() - .5) * 1, 0, (r() - .5) * .3, .45 + r() * .45); }
-  else if (M.shape === 'hex') { for (let i = 0; i < 6; i++) { const g = new THREE.CylinderGeometry(.22, .25, 1.6, 6); const tip = new THREE.ConeGeometry(.22, .45, 6); tip.translate(0, 1.02, 0); const gg = new THREE.Group(); [g, tip].forEach((x) => gg.add(new THREE.Mesh(x, mat))); gg.position.set((r() - .5) * .9, -.4 + r() * .2, (r() - .5) * .7); gg.rotation.set((r() - .5) * .9, r() * 3, (r() - .5) * .9); gg.scale.setScalar(.7 + r() * .5); grp.add(gg); } add(bumpy(new THREE.IcosahedronGeometry(.8, 3), .25, 2), 0, -.75, 0, 0, 0, 1); }
-  else if (M.shape === 'octa') { for (let i = 0; i < 4; i++) add(new THREE.OctahedronGeometry(.7, 0), (r() - .5) * 1.4, (r() - .5) * .6, (r() - .5) * .8, r() * .6, r() * 3, .6 + r() * .5); }
-  else if (M.shape === 'rhomb') { const g = new THREE.BoxGeometry(1.6, 1.1, 1.1); g.applyMatrix4(new THREE.Matrix4().makeShear(.35, 0, .25, 0, 0, 0)); add(g, 0, 0, 0, .2, .5, 1); add(g.clone(), .7, -.35, .4, .4, 1.1, .5); }
-  else { const g = bumpy(new THREE.IcosahedronGeometry(1, 5), .22, 1.6); g.scale(1.35, .85, 1); add(g, 0, 0, 0, 0, 0, 1); }
-  grp.userData.k = k; return grp;
+async function show(k) {
+  cur = k; const m = M[k];
+  document.getElementById('load').style.display = 'flex';
+  document.getElementById('t3d').textContent = 'โมเดล 3D · ' + m.n;
+  document.getElementById('ph').src = `exam_img/${k}.jpg`;
+  document.getElementById('tag').style.display = m.mock ? 'block' : 'none';
+  document.getElementById('cr').innerHTML = `โมเดลโดย ${m.by} · ${m.lic} · <a href="https://sketchfab.com/3d-models/${m.src}" target="_blank" rel="noopener">ต้นฉบับ</a>`;
+  [...document.getElementById('bar').children].forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  const base = await load(k); if (cur !== k) return;
+  if (obj) scene.remove(obj);
+  obj = base.clone(true);
+  obj.traverse(o => {
+    if (!o.isMesh) return;
+    const map = o.material.map;
+    o.material = new THREE.MeshPhysicalMaterial({
+      map, metalness: m.metal, roughness: m.rough,
+      clearcoat: m.coat || 0, clearcoatRoughness: .08,
+      envMapIntensity: m.metal > .3 ? 1.1 : .6,
+    });
+  });
+  // centre and fit to a common size
+  const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+  const sc = 2 / Math.max(s.x, s.y, s.z);
+  obj.scale.setScalar(sc); obj.position.copy(c).multiplyScalar(-sc);
+  const g = new THREE.Group(); g.add(obj);
+  if (m.mock) { g.scale.x = -1; g.rotation.set(1.2, 0, .5); }
+  obj = g; scene.add(obj); dist = 3.3;
+  document.getElementById('load').style.display = 'none';
 }
-let cur = null, rotY = 0, rotX = .25, vel = .004, dragging = false, lx = 0, ly = 0;
-function show(k) {
-  if (cur) scene.remove(cur); cur = build(k); scene.add(cur);
-  document.getElementById('photo').src = `exam_img/${k}.jpg`; document.getElementById('info').textContent = MIN[k].n;
-  document.querySelectorAll('#btns button').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
+function size() {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
 }
-document.getElementById('btns').innerHTML = Object.keys(MIN).map((k) => `<button data-k="${k}">${MIN[k].n.split(' ·')[0]}</button>`).join('');
-document.querySelectorAll('#btns button').forEach((b) => b.onclick = () => show(b.dataset.k));
-cv.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener('pointermove', (e) => { if (!dragging) return; const dx = e.clientX - lx, dy = e.clientY - ly; rotY += dx * .01; rotX = Math.max(-1, Math.min(1.2, rotX + dy * .01)); vel = dx * .002; lx = e.clientX; ly = e.clientY; });
-cv.addEventListener('pointerup', () => { dragging = false; if (Math.abs(vel) < .002) vel = .004; });
-function size() { const w = cv.clientWidth, h = cv.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-addEventListener('resize', size); size(); show('galena');
-(function loop() { if (!dragging) rotY += vel; if (cur) { cur.rotation.y = rotY; cur.rotation.x = rotX; } R.render(scene, cam); requestAnimationFrame(loop); })();
+addEventListener('resize', size); size();
+// drag to rotate, pinch / wheel to zoom
+const pts = new Map(); let pinch = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); auto = false; });
+cv.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  const [x, y] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 1) { yaw -= (e.clientX - x) * .008; pitch = Math.max(-1.3, Math.min(1.3, pitch + (e.clientY - y) * .008)); }
+  else { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) dist = Math.max(2, Math.min(8, dist * pinch / d)); pinch = d; }
+  idle = 0;
+});
+const up = e => { pts.delete(e.pointerId); pinch = 0; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(2, Math.min(8, dist * (1 + e.deltaY * .001))); }, { passive: false });
+let last = performance.now();
+(function loop(t) {
+  const dt = (t - last) / 1000; last = t;
+  if (!auto && (idle += dt) > 3) auto = true;
+  if (auto) yaw += dt * .35;
+  cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
+  cam.lookAt(0, 0, 0);
+  R.render(scene, cam);
+  requestAnimationFrame(loop);
+})(last);
+const bar = document.getElementById('bar');
+Object.keys(M).forEach(k => {
+  const b = document.createElement('button'); b.textContent = M[k].n; b.dataset.k = k; b.onclick = () => show(k); bar.appendChild(b);
+});
+show('galena');
 </script>
 </body>
 </html>
