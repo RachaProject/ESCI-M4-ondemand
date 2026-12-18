@@ -17,7 +17,10 @@
   #load { position: absolute; inset: 40px 0 0; display: flex; align-items: center; justify-content: center; color: #cdbfb4; pointer-events: none; }
   .photo { display: flex; align-items: center; justify-content: center; height: 62vh; }
   .photo img { max-width: 100%; max-height: 100%; object-fit: contain; }
-  .tag { position: absolute; right: 10px; bottom: 34px; background: #0008; padding: 3px 8px; border-radius: 6px; font-size: 12px; display: none; }
+  .tag { position: absolute; right: 10px; background: #0008; padding: 3px 8px; border-radius: 6px; font-size: 12px; display: none; }
+  .cl { position: absolute; left: 10px; right: 10px; bottom: 34px; font-size: 14px; line-height: 1.4; pointer-events: none; }
+  .cl b { color: #e9a55b; }
+  .tag { bottom: auto; top: 40px; }
   .credit { padding: 6px 12px 10px; font-size: 12px; color: #a89a8f; }
   .credit a { color: #e9a55b; }
   @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } #view, .photo { height: 46vh; } }
@@ -32,6 +35,7 @@
     <canvas id="view"></canvas>
     <div id="load">กำลังโหลด…</div>
     <div class="tag" id="tag">ภาพจำลอง</div>
+    <div class="cl" id="cl"></div>
     <div class="credit" id="cr"></div>
   </div>
   <div class="box">
@@ -44,14 +48,14 @@
 <script>
 // metal/rough = how the surface reflects light (luster); coat = glassy shine layer
 const M = {
-  galena:     { n: 'กาลีนา',     metal: .95, rough: .22, tint: 0xb9c3d2, by: 'Digital Atlas of Ancient Life (ปรับสี)', lic: 'CC0', src: 'mineral-galena-pbs-627cdc91f20248e7860e9e5363b91147' },
-  quartz:     { n: 'ควอตซ์',     metal: 0,   rough: .12, coat: 1, by: 'University Libraries at Virginia Tech', lic: 'CC BY 4.0', src: 'quartz-cluster-8a863657e61949dc8ad519d868b74a02' },
-  fluorite:   { n: 'ฟลูออไรต์',  metal: 0,   rough: .18, coat: 1, by: 'Digital Atlas of Ancient Life', lic: 'CC0', src: 'mineral-fluorite-5ed87d4487be495aac0a86632eb3880c' },
-  calcite:    { n: 'แคลไซต์',    metal: 0,   rough: .22, coat: .8, by: 'Digital Atlas of Ancient Life (ปรับสี)', lic: 'CC0', src: 'mineral-calcite-blue-858c88b7efd449b8b1f01ab6ae411c6e' },
-  gypsum:     { n: 'ยิปซัม',     metal: 0,   rough: .75, by: 'EDUROCK – Aalto University', lic: 'CC BY 4.0', src: 'gypsum-de785119fe014b5e998a17e0fdcf6850' },
-  hematite:   { n: 'ฮีมาไทต์',   metal: .45, rough: .5,  by: 'EDUROCK – Aalto University', lic: 'CC BY 4.0', src: 'hematite-f87123b191804e4bac73ce34a42e073e' },
-  magnetite:  { n: 'แมกนีไทต์',  metal: .6,  rough: .42, by: 'rockdoc', lic: 'CC BY 4.0', src: 'magnetite-d20fe6274cdd461ea0b4afcd349388d0' },
-  pyrolusite: { n: 'ไพโรลูไซต์', metal: .35, rough: .6,  by: 'EDUROCK – Aalto University (ดัดแปลงจากฮีมาไทต์)', lic: 'CC BY 4.0', src: 'hematite-f87123b191804e4bac73ce34a42e073e', mock: 1 },
+  galena:     { n: 'กาลีนา', cl: ['cube', 'แนวแตกเรียบสมบูรณ์ 3 แนว ตั้งฉากกัน → แตกเป็นก้อนลูกบาศก์'],     metal: .95, rough: .22, tint: 0xb9c3d2, by: 'Digital Atlas of Ancient Life (ปรับสี)', lic: 'CC0', src: 'mineral-galena-pbs-627cdc91f20248e7860e9e5363b91147' },
+  quartz:     { n: 'ควอตซ์', cl: [null, 'ไม่มีแนวแตกเรียบ · รอยแตกเว้าโค้งแบบก้นหอย (คล้ายแก้วแตก)'],     metal: 0,   rough: .12, coat: 1, by: 'University Libraries at Virginia Tech', lic: 'CC BY 4.0', src: 'quartz-cluster-8a863657e61949dc8ad519d868b74a02' },
+  fluorite:   { n: 'ฟลูออไรต์', cl: ['octa', 'แนวแตกเรียบสมบูรณ์ 4 แนว → แตกเป็นทรงแปดหน้า'],  metal: 0,   rough: .18, coat: 1, by: 'Digital Atlas of Ancient Life', lic: 'CC0', src: 'mineral-fluorite-5ed87d4487be495aac0a86632eb3880c' },
+  calcite:    { n: 'แคลไซต์', cl: ['rhomb', 'แนวแตกเรียบสมบูรณ์ 3 แนว ไม่ตั้งฉากกัน → แตกเป็นทรงรอมบ์ (ทรงสี่เหลี่ยมด้านขนานเบ้)'],    metal: 0,   rough: .22, coat: .8, by: 'Digital Atlas of Ancient Life (ปรับสี)', lic: 'CC0', src: 'mineral-calcite-blue-858c88b7efd449b8b1f01ab6ae411c6e' },
+  gypsum:     { n: 'ยิปซัม', cl: ['sheet', 'แนวแตกเรียบสมบูรณ์ 1 แนวเด่น → ลอกออกเป็นแผ่นบางได้'],     metal: 0,   rough: .75, by: 'EDUROCK – Aalto University', lic: 'CC BY 4.0', src: 'gypsum-de785119fe014b5e998a17e0fdcf6850' },
+  hematite:   { n: 'ฮีมาไทต์', cl: [null, 'ไม่มีแนวแตกเรียบ · รอยแตกขรุขระไม่เรียบ'],   metal: .1, rough: .8,  by: 'EDUROCK – Aalto University (ปรับสี)', lic: 'CC BY 4.0', src: 'hematite-f87123b191804e4bac73ce34a42e073e' },
+  magnetite:  { n: 'แมกนีไทต์', cl: [null, 'ไม่มีแนวแตกเรียบ · รอยแตกขรุขระไม่เรียบ'],  metal: .6,  rough: .42, by: 'rockdoc (ปรับสี)', lic: 'CC BY 4.0', src: 'magnetite-d20fe6274cdd461ea0b4afcd349388d0' },
+  pyrolusite: { n: 'ไพโรลูไซต์', cl: [null, 'ไม่มีแนวแตกเรียบให้เห็น (เนื้อมวลรวม) · ผิวร่วน ถูแล้วเปื้อนมือดำ'], metal: .15, rough: .62,  by: 'EDUROCK – Aalto University (ดัดแปลงจากยิปซัม)', lic: 'CC BY 4.0', src: 'gypsum-de785119fe014b5e998a17e0fdcf6850', mock: 1 },
 };
 const cv = document.getElementById('view');
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
@@ -71,8 +75,61 @@ scene.environment = pm.fromScene(es, .04).texture;
 const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 5, 4); scene.add(key);
 scene.add(new THREE.HemisphereLight(0xfff1e0, 0x3b302a, .55));
 
+
+// cleavage inset: idealised shape, each colour = one cleavage direction
+const iscene = new THREE.Scene(); iscene.background = new THREE.Color(0x352b26);
+const icam = new THREE.PerspectiveCamera(30, 1, .1, 20); icam.position.set(2.6, 2, 3.4); icam.lookAt(0, 0, 0);
+iscene.add(new THREE.HemisphereLight(0xffffff, 0x554433, .55));
+const idl = new THREE.DirectionalLight(0xffffff, .55); idl.position.set(2, 3, 2); iscene.add(idl);
+const CC = [0xe9a55b, 0x6fb7e9, 0x8fd18a, 0xe97a8f];
+let iobj = null;
+function faceColored(geo, dirs) {
+  geo = geo.toNonIndexed(); geo.computeVertexNormals();
+  const n = geo.attributes.normal, col = [];
+  for (let i = 0; i < n.count; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(n, i);
+    let best = 0, bd = -1;
+    dirs.forEach((d, j) => { const a = Math.abs(v.dot(d)); if (a > bd) { bd = a; best = j; } });
+    const c = new THREE.Color(CC[best]).convertSRGBToLinear(); col.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return geo;
+}
+function makeCleave(kind) {
+  const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, flatShading: true });
+  const edge = geo => new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xffffff }));
+  const V = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
+  let geo;
+  if (kind === 'cube') geo = faceColored(new THREE.BoxGeometry(1.3, 1.3, 1.3), [V(1,0,0), V(0,1,0), V(0,0,1)]);
+  if (kind === 'rhomb') {
+    geo = new THREE.BoxGeometry(1.2, 1.2, 1.2);
+    geo.applyMatrix4(new THREE.Matrix4().makeShear(0, 0, .45, 0, .45, 0));
+    geo.computeVertexNormals();
+    const b = new THREE.BoxGeometry(1, 1, 1); b.applyMatrix4(new THREE.Matrix4().makeShear(0, 0, .45, 0, .45, 0)); b.computeVertexNormals();
+    const nn = b.attributes.normal, d = [0, 8, 16].map(i => new THREE.Vector3().fromBufferAttribute(nn, i));
+    geo = faceColored(geo, d);
+  }
+  if (kind === 'octa') geo = faceColored(new THREE.OctahedronGeometry(1, 0), [V(1,1,1), V(-1,1,1), V(1,-1,1), V(1,1,-1)]);
+  if (kind === 'sheet') {
+    for (let i = 0; i < 5; i++) {
+      const s = new THREE.BoxGeometry(1.5 - i * .04, .1, 1.1 - i * .03);
+      const m = new THREE.Mesh(faceColored(s, [V(0,1,0), V(1,0,0), V(0,0,1)]), mat);
+      m.position.y = -.4 + i * .19 + (i === 4 ? .12 : 0); m.rotation.y = i === 4 ? .15 : 0;
+      g.add(m, edge(s)); g.children[g.children.length - 1].position.copy(m.position); g.children[g.children.length - 1].rotation.copy(m.rotation);
+    }
+    return g;
+  }
+  g.add(new THREE.Mesh(geo, mat), edge(geo));
+  return g;
+}
+function setCleave(m) {
+  if (iobj) iscene.remove(iobj);
+  iobj = m.cl[0] ? makeCleave(m.cl[0]) : null;
+  if (iobj) iscene.add(iobj);
+  document.getElementById('cl').innerHTML = (m.cl[0] ? '<b>แนวแตกเรียบ</b> (สีต่างกัน = คนละแนว): ' : '<b>แนวแตกเรียบ:</b> ') + m.cl[1];
+}
 const loader = new THREE.GLTFLoader(), cache = {};
-let obj = null, yaw = .6, pitch = .35, dist = 3.3, auto = true, idle = 0, cur = '';
+let obj = null, yaw = .6, pitch = .35, dist = 3.8, auto = true, idle = 0, cur = '';
 function load(k) {
   if (!cache[k]) cache[k] = new Promise((ok, no) => loader.load(`models/${k}.glb`, g => ok(g.scene), undefined, no));
   return cache[k];
@@ -82,6 +139,7 @@ async function show(k) {
   document.getElementById('load').style.display = 'flex';
   document.getElementById('t3d').textContent = 'โมเดล 3D · ' + m.n;
   document.getElementById('ph').src = `exam_img/${k}.jpg`;
+  setCleave(m);
   document.getElementById('tag').style.display = m.mock ? 'block' : 'none';
   document.getElementById('cr').innerHTML = `โมเดลโดย ${m.by} · ${m.lic} · <a href="https://sketchfab.com/3d-models/${m.src}" target="_blank" rel="noopener">ต้นฉบับ</a>`;
   [...document.getElementById('bar').children].forEach(b => b.classList.toggle('on', b.dataset.k === k));
@@ -103,7 +161,7 @@ async function show(k) {
   obj.scale.setScalar(sc); obj.position.copy(c).multiplyScalar(-sc);
   const g = new THREE.Group(); g.add(obj);
   if (m.mock) { g.scale.x = -1; g.rotation.set(1.2, 0, .5); }
-  obj = g; scene.add(obj); dist = 3.3;
+  obj = g; scene.add(obj); dist = 3.8;
   document.getElementById('load').style.display = 'none';
 }
 function size() {
@@ -131,7 +189,12 @@ let last = performance.now();
   if (auto) yaw += dt * .35;
   cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
   cam.lookAt(0, 0, 0);
-  R.render(scene, cam);
+  R.setScissorTest(false); R.setViewport(0, 0, cv.clientWidth, cv.clientHeight); R.render(scene, cam);
+  if (iobj) {
+    const sz = Math.min(cv.clientWidth, cv.clientHeight) * .34, y = 56;
+    iobj.rotation.y += dt * .6;
+    R.setScissorTest(true); R.setScissor(10, y, sz, sz); R.setViewport(10, y, sz, sz); R.render(iscene, icam); R.setScissorTest(false);
+  }
   requestAnimationFrame(loop);
 })(last);
 const bar = document.getElementById('bar');
