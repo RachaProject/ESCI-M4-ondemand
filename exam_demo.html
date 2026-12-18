@@ -219,10 +219,16 @@ function leave(why) {
   if (!$('#warn')) document.body.insertAdjacentHTML('beforeend', `<div id="warn"><b>⚠️ ตรวจพบการ${why}</b><p>เตือนครั้งเดียว ถ้าออกอีกครั้งระบบจะส่งผลสอบทันที<br>ฐานที่ยังไม่ทำได้ 0 คะแนน</p><button onclick="if (splitView()) this.textContent='ยังเปิดจอคู่อยู่ ทำให้เต็มจอก่อน'; else this.parentNode.remove();">เข้าใจแล้ว สอบต่อ</button></div>`);
 }
 let away = false, splitAway = false;
-const gone = () => { if (!running || away) return; away = true; leave('ออกจากหน้าสอบ'); }, back = () => { if (!document.hidden && document.hasFocus()) away = false; };
+// hidden page counts at once; a lost focus only if it lasts 1 s with no touch on the page (LINE on iPhone loses focus on taps)
+let lastTouch = 0, awayCheck = 0, focusOK = true;
+const gone = () => { if (!running || away) return; away = true; clearTimeout(awayCheck); awayCheck = 0; leave('ออกจากหน้าสอบ'); },
+  maybeGone = () => { if (!running || away || awayCheck) return; if (Date.now() - lastTouch < 700) { focusOK = false; return; } awayCheck = setTimeout(() => { awayCheck = 0; if (document.hidden || (focusOK && !document.hasFocus() && Date.now() - lastTouch > 1000)) gone(); }, 1000); },
+  back = () => { if (!document.hidden && document.hasFocus()) { away = false; clearTimeout(awayCheck); awayCheck = 0; } };
+['pointerdown', 'touchstart', 'mousedown'].forEach((ev) => document.addEventListener(ev, () => { lastTouch = Date.now(); clearTimeout(awayCheck); awayCheck = 0; if (running && !document.hidden && !document.hasFocus()) focusOK = false; }, true));
 document.addEventListener('visibilitychange', () => { if (document.hidden) gone(); else back(); });
-addEventListener('blur', gone); addEventListener('focus', back);
-setInterval(() => { if (!running) return; if (splitView()) { if (!splitAway) { splitAway = true; leave('เปิดจอคู่ (split screen)'); } } else splitAway = false; if (document.hidden || !document.hasFocus()) gone(); else back(); }, 300);
+addEventListener('pagehide', gone); addEventListener('focus', back);
+addEventListener('blur', () => { if (Date.now() - lastTouch < 700) { focusOK = false; return; } maybeGone(); });
+setInterval(() => { if (!running) return; if (splitView()) { if (!splitAway) { splitAway = true; leave('เปิดจอคู่ (split screen)'); } } else splitAway = false; if (document.hidden) gone(); else if (focusOK && !document.hasFocus()) maybeGone(); else back(); }, 300);
 ['copy', 'cut', 'contextmenu'].forEach((ev) => document.addEventListener(ev, (e) => { if (running) e.preventDefault(); }));
 $('#main').innerHTML = `<div class="card"><h2 style="font-family:Kanit;margin-top:0">ทดลองสอบแล็บกริ๊ง 20 ฐาน · 20 คะแนน</h2>
   <p>แล็บแร่ 8 ฐาน (ลงมือทดสอบเอง) · เนื้อหาแร่ 4 ฐาน · บทเรียนออนดีมานด์ 8 ฐาน (ด่านละ 1)</p>

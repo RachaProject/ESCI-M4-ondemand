@@ -235,15 +235,28 @@ function leftQuiz(why) {   // 1st time: warning, 2nd time: submit now
 }
 // a short peek counts too: app switcher, notification shade, Control Center, another app over the page.
 // One leave = from losing focus until focus comes back, however many events fire in between.
-function goneAway() { if (!inQuiz || away) return; away = true; leftQuiz('ออกจากหน้าแบบทดสอบ'); }
-function back() { if (!document.hidden && document.hasFocus()) away = false; }
-document.addEventListener('visibilitychange', () => { if (document.hidden) goneAway(); else back(); });
-addEventListener('blur', goneAway); addEventListener('pagehide', goneAway); addEventListener('focus', back);
-let pollOK = true;   // some in-app browsers never report focus: then rely on the events only
+// A hidden page counts at once. A lost focus counts only if it lasts 1 s with no touch on the page:
+// some phone in-app browsers (LINE on iPhone) report a lost focus when an answer is tapped.
+let lastTouch = 0, awayCheck = 0;
+function gone() { if (!inQuiz || away) return; away = true; clearTimeout(awayCheck); awayCheck = 0; leftQuiz('ออกจากหน้าแบบทดสอบ'); }
+function goneAway() {
+  if (!inQuiz || away || awayCheck) return;
+  if (Date.now() - lastTouch < 700) { pollOK = false; return; }   // lost focus right after a tap on the page: the browser's focus flag is wrong
+  awayCheck = setTimeout(() => { awayCheck = 0; if (document.hidden || (pollOK && !document.hasFocus() && Date.now() - lastTouch > 1000)) gone(); }, 1000);
+}
+function back() { if (!document.hidden && document.hasFocus()) { away = false; clearTimeout(awayCheck); awayCheck = 0; } }
+['pointerdown', 'touchstart', 'mousedown'].forEach((ev) => document.addEventListener(ev, () => {
+  lastTouch = Date.now(); clearTimeout(awayCheck); awayCheck = 0;
+  if (inQuiz && !document.hidden && !document.hasFocus()) pollOK = false;   // touched while "unfocused": this browser's focus flag is wrong
+}, true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) gone(); else back(); });
+addEventListener('pagehide', gone); addEventListener('focus', back);
+addEventListener('blur', () => { if (Date.now() - lastTouch < 700) { pollOK = false; return; } goneAway(); });   // focus lost right after a tap: not a leave
+let pollOK = true;   // some in-app browsers never report focus, or report it wrongly: then rely on the page being hidden
 setInterval(() => {
   if (!inQuiz) return;
   if (splitView()) { if (!splitAway) { splitAway = true; leftQuiz('เปิดจอคู่ (split screen)'); } } else splitAway = false;
-  if (!pollOK) return; if (document.hidden || !document.hasFocus()) goneAway(); else back();
+  if (document.hidden) gone(); else if (pollOK && !document.hasFocus()) goneAway(); else back();
 }, 300);
 function splitView() {   // the device's orientation, not the window's shape: a split half of a landscape tablet is a tall narrow window
   const o = screen.orientation && screen.orientation.type, land = o ? o.indexOf('landscape') === 0 : (typeof window.orientation === 'number' ? Math.abs(window.orientation) === 90 : innerWidth > innerHeight);
