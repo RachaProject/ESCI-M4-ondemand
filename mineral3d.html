@@ -44,7 +44,7 @@
 <script>
 // metal/rough = how the surface reflects light (luster); coat = glassy shine layer
 const M = {
-  galena:     { n: 'กาลีนา',     metal: .85, rough: .32, by: 'Digital Atlas of Ancient Life', lic: 'CC0', src: 'mineral-galena-pbs-627cdc91f20248e7860e9e5363b91147' },
+  galena:     { n: 'กาลีนา',     metal: .95, rough: .22, tint: 0xb9c3d2, by: 'Digital Atlas of Ancient Life (ปรับสี)', lic: 'CC0', src: 'mineral-galena-pbs-627cdc91f20248e7860e9e5363b91147' },
   quartz:     { n: 'ควอตซ์',     metal: 0,   rough: .12, coat: 1, by: 'University Libraries at Virginia Tech', lic: 'CC BY 4.0', src: 'quartz-cluster-8a863657e61949dc8ad519d868b74a02' },
   fluorite:   { n: 'ฟลูออไรต์',  metal: 0,   rough: .18, coat: 1, by: 'Digital Atlas of Ancient Life', lic: 'CC0', src: 'mineral-fluorite-5ed87d4487be495aac0a86632eb3880c' },
   calcite:    { n: 'แคลไซต์',    metal: 0,   rough: .22, coat: .8, by: 'Digital Atlas of Ancient Life (ปรับสี)', lic: 'CC0', src: 'mineral-calcite-blue-858c88b7efd449b8b1f01ab6ae411c6e' },
@@ -93,7 +93,7 @@ async function show(k) {
     const map = o.material.map;
     o.material = new THREE.MeshPhysicalMaterial({
       map, metalness: m.metal, roughness: m.rough,
-      clearcoat: m.coat || 0, clearcoatRoughness: .08,
+      color: m.tint || 0xffffff, clearcoat: m.coat || 0, clearcoatRoughness: .08,
       envMapIntensity: m.metal > .3 ? 1.1 : .6,
     });
   });
