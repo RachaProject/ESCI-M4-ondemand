@@ -54,7 +54,7 @@ window.addEventListener('pageshow', hideLoad);
   <div id="msg"></div>
 </div>
 <div id="app" class="hide">
-<header><a href="index.html" id="homeA" style="color:#ffd27a;text-decoration:none">← หน้าหลัก</a><h1>ติดตามความคืบหน้า · วิทยาศาสตร์โลก ม.4</h1>
+<header><a href="index.html" id="homeA" style="color:#ffd27a;text-decoration:none">← หน้าหลัก</a><h1>ติดตามความคืบหน้า · ดาราศาสตร์ ม.4</h1>
   <button class="ghost" id="refresh">↻ รีเฟรช</button>
   <button id="nag" style="background:#06c755">📋 คัดลอกข้อความทวงงาน</button>
   <button class="ghost" id="csv">⬇ CSV</button>
@@ -137,7 +137,7 @@ function nagText() {
   const ppl = D.people.filter((p) => p.cls !== 'ทดสอบ' && (!c || p.cls === c));
   const owe = ppl.map((p) => ({ p, ns: D.lessons.filter((l, i) => !(p.L[i] && p.L[i].pass)).map((l) => l.n) })).filter((x) => x.ns.length);
   const today = new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
-  let t = `📢 ทวงงานวิทยาศาสตร์โลก ${c || 'ม.4 ทุกห้อง'} (${today})\n`;
+  let t = `📢 ทวงงานดาราศาสตร์ ${c || 'ม.4 ทุกห้อง'} (${today})\n`;
   t += days > 0 ? `⏰ เลยกำหนดส่งมา ${days} วัน ตอนนี้หักแล้วด่านละ ${Math.min(5, days)} คะแนน และหักเพิ่มวันละ 1 คะแนนต่อด่านที่ค้าง (สูงสุด 5)\n` : `⏰ กำหนดส่ง 17 ธ.ค. เลยกำหนดหักวันละ 1 คะแนนต่อด่านที่ค้าง (สูงสุด 5)\n`;
   if (!owe.length) return t + '\n✅ ส่งครบทุกคนแล้ว เก่งมาก! 🎉';
   t += `\nยังค้าง ${owe.length} คน:\n`;

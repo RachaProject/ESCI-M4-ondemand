@@ -1,4 +1,4 @@
-/* บทเรียนออนดีมานด์ วิทยาศาสตร์โลก ม.4 · ติดตั้งครั้งเดียวใน Google Sheet ของครู
+/* บทเรียนออนดีมานด์ ดาราศาสตร์ ม.4 · ติดตั้งครั้งเดียวใน Google Sheet ของครู
    1) เปิด Google Sheet ใหม่ > ส่วนขยาย > Apps Script
    2) วางโค้ดนี้ในไฟล์ Code.gs แทนของเดิม
    3) กด + (Add a file) > HTML สร้างไฟล์ชื่อ index แล้ววางเนื้อหา index.html (หน้าหลัก)
@@ -53,7 +53,7 @@ function doGet(e) {
   }
   const ctx = { home: home, course: COURSE.map((c) => ({ n: c.n, unit: c.unit, id: c.id, title: c.title, ready: hasFile_('lesson' + c.n) })) };
   const html = file_('index').replace('<head>', '<head><script>window.__CTX = ' + JSON.stringify(ctx) + ';</script>');
-  return page_(html, 'วิทยาศาสตร์โลก ม.4');
+  return page_(html, 'ดาราศาสตร์ ม.4');
 }
 /* ส่งช้า: ด่านที่ยังไม่ผ่านเมื่อเลยกำหนดส่ง หักวันละ 10% ของคะแนนด่าน (1 คะแนน) สูงสุด 50% (5 คะแนน)
    หยุดหักวันที่ทำด่านนั้นผ่าน แก้วันกำหนดส่งได้ที่ DUE (ใส่วันถัดจากวันกำหนดส่ง เวลา 00:00) */
