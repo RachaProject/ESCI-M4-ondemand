@@ -56,6 +56,7 @@ window.addEventListener('pageshow', hideLoad);
 <div id="app" class="hide">
 <header><a href="index.html" id="homeA" style="color:#ffd27a;text-decoration:none">← หน้าหลัก</a><h1>ติดตามความคืบหน้า · วิทยาศาสตร์โลก ม.4</h1>
   <button class="ghost" id="refresh">↻ รีเฟรช</button>
+  <button id="nag" style="background:#06c755">📣 ทวงงานลง LINE</button>
   <button class="ghost" id="csv">⬇ CSV</button>
   <button class="ghost" id="reset">ล้างผลผู้ทดสอบ</button>
 </header>
@@ -128,6 +129,31 @@ document.addEventListener('click', (e) => {
   run().withSuccessHandler(() => { $('#upd').textContent = `รีเซ็ตรหัสผ่านของ ${b.dataset.nm} แล้ว ให้นักเรียนตั้งรหัสใหม่ตอนเข้าครั้งถัดไป`; load(); })
     .withFailureHandler((err) => { b.disabled = false; $('#upd').textContent = String(err.message || err); }).resetPassword(KEY, b.dataset.sid);
 });
+/* ทวงงาน: build a LINE message of who still owes which lessons (current class filter), copy it and open LINE share */
+const SITE_URL = 'https://rachaproject.github.io/ESCI-M4-ondemand/', DUE_END = Date.parse('2026-12-18T00:00:00+07:00');
+function ranges(ns) { const out = []; for (let i = 0; i < ns.length; i++) { let j = i; while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++; out.push(i === j ? `${ns[i]}` : `${ns[i]}–${ns[j]}`); i = j; } return out.join(', '); }
+function nagText() {
+  const c = $('#cls').value, days = Date.now() < DUE_END ? 0 : Math.ceil((Date.now() - DUE_END) / 864e5);
+  const ppl = D.people.filter((p) => p.cls !== 'ทดสอบ' && (!c || p.cls === c));
+  const owe = ppl.map((p) => ({ p, ns: D.lessons.filter((l, i) => !(p.L[i] && p.L[i].pass)).map((l) => l.n) })).filter((x) => x.ns.length);
+  const today = new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+  let t = `📢 ทวงงานวิทยาศาสตร์โลก ${c || 'ม.4 ทุกห้อง'} (${today})\n`;
+  t += days > 0 ? `⏰ เลยกำหนดส่งมา ${days} วัน ตอนนี้หักแล้วด่านละ ${Math.min(5, days)} คะแนน และหักเพิ่มวันละ 1 คะแนนต่อด่านที่ค้าง (สูงสุด 5)\n` : `⏰ กำหนดส่ง 17 ธ.ค. เลยกำหนดหักวันละ 1 คะแนนต่อด่านที่ค้าง (สูงสุด 5)\n`;
+  if (!owe.length) return t + '\n✅ ส่งครบทุกคนแล้ว เก่งมาก! 🎉';
+  t += `\nยังค้าง ${owe.length} คน:\n`;
+  let cur = '';
+  owe.forEach(({ p, ns }) => {
+    if (!c && p.cls !== cur) { cur = p.cls; t += `\n[${cur}]\n`; }
+    t += `• ${p.no}. ${p.name} — ${ns.length === D.lessons.length ? 'ยังไม่เริ่มเลย' : 'ด่าน ' + ranges(ns)}\n`;
+  });
+  return t + `\nรีบทำวันนี้เพื่อหยุดการหักคะแนน 👉 ${SITE_URL}`;
+}
+$('#nag').onclick = () => {
+  const t = nagText();
+  try { navigator.clipboard.writeText(t); } catch (e) {}
+  $('#upd').textContent = 'คัดลอกข้อความทวงงานแล้ว · กำลังเปิด LINE…';
+  window.open('https://line.me/R/share?text=' + encodeURIComponent(t), '_blank');
+};
 function csv() {
   const head = ['ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน'].concat(D.lessons.map((l) => 'ด่าน ' + l.n), ['ผ่าน', 'คะแนนเก็บ', 'เต็ม', 'ร้อยละ', 'เต็ม 20']);
   const lines = [head].concat(rows().map((p) => [p.cls, p.no, p.name, p.sid].concat(p.L.map((x) => x ? x.first : ''), [p.passed, p.got, p.full, p.pct, (p.pct * 0.2).toFixed(1)])));
