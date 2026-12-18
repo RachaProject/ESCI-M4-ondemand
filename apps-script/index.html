@@ -29,6 +29,7 @@ button{font-family:inherit;font-size:22px;border:0;border-radius:16px;padding:14
 .tbtn{margin-left:auto;color:#ffd27a;border:1px solid #ffd27a;border-radius:10px;padding:4px 10px;text-decoration:none;font-size:15px;white-space:nowrap}
 .lateAlert{margin:12px auto 0;max-width:1100px;background:#c62828;color:#fff;font-size:18px;line-height:1.5;padding:12px 16px;border-radius:14px;text-align:center;animation:lateBlink 1s steps(1,end) infinite}
 .lateAlert.hide{display:none}
+.lateAlert .nw{white-space:nowrap}.lateAlert .l1{font-size:17px}.lateAlert .l2{font-size:30px;font-weight:800;margin-top:4px;white-space:nowrap;letter-spacing:.5px}
 @keyframes lateBlink{50%{background:#ff1744;box-shadow:0 0 0 4px #ffcdd2}}
 @media (prefers-reduced-motion:reduce){.lateAlert{animation:none}}
 </style></head>
@@ -54,7 +55,7 @@ window.addEventListener('pageshow', hideLoad);
 <header><span style="font-size:32px">🪨</span><div><b>วิทยาศาสตร์โลก ม.4</b><div class="note" style="color:#cfc9d8">ดูคลิป → เล่นเกม → ด่านเช็กความเข้าใจ · ผ่านแล้วปลดล็อกด่านถัดไป</div></div>
   <a id="tlink" class="tbtn" href="#">👩‍🏫 ครู</a>
   <div class="me hide" id="meBox"><span id="meName"></span><a id="switch">ออกจากระบบ</a></div></header>
-<div id="lateAlert" class="lateAlert">⚠️ <b>มาตรการหักคะแนน!</b> <span id="lateWhen"></span> ด่านที่ยังค้างจะถูก<b>หักวันละ 10%</b> (1 คะแนนต่อด่าน) สูงสุด 50% จนกว่าจะทำผ่าน · <b>รีบทำให้ครบ!</b></div>
+<div id="lateAlert" class="lateAlert"><div class="l1">⚠️ <b>มาตรการหักคะแนน!</b> <span id="lateWhen" class="nw"></span> <span class="nw">ด่านที่ยังค้าง<b>หักวันละ 10%</b></span> <span class="nw">(1 คะแนนต่อด่าน) สูงสุด 50%</span></div><div class="l2">🔥 รีบทำให้ครบวันนี้!</div></div>
 <main>
 <section id="who" class="card hide">
   <h2>เข้าสู่ระบบ</h2>
@@ -146,7 +147,7 @@ function load() {
   if (run()) run().withSuccessHandler(render).withFailureHandler((e) => { hideLoad(); if (String(e && e.message).includes('SESSION')) { try { localStorage.removeItem('esci_sess'); } catch (x) {} me = sess = null; askWho(); $('#wmsg').textContent = 'กรุณาเข้าสู่ระบบอีกครั้ง'; } else $('#msg').textContent = 'โหลดไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'; }).myProgress(me.sid, sess.token);
   else render({});
 }
-$('#lateWhen').textContent = Date.now() < Date.parse('2026-12-18T00:00:00+07:00') ? 'เลยกำหนดส่ง 17 ธ.ค. 2569 ตั้งแต่ 18 ธ.ค. เป็นต้นไป' : 'เลยกำหนดส่ง 17 ธ.ค. 2569 แล้ว ตอนนี้';
+$('#lateWhen').textContent = Date.now() < Date.parse('2026-12-18T00:00:00+07:00') ? 'ตั้งแต่ 18 ธ.ค. 2569' : 'เลยกำหนดส่ง 17 ธ.ค. แล้ว';
 $('#tlink').href = window.__CTX ? `${CTX.home}?page=teacher` : 'teacher.html';
 load();
 </script>
