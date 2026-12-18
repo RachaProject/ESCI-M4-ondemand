@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>แร่ 3D จากการสแกนจริง</title>
+<style>
+  body { margin: 0; font-family: system-ui, "Sarabun", sans-serif; background: #1d1815; color: #f3ece6; }
+  header { padding: 12px 16px; font-size: 18px; font-weight: 700; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 12px; }
+  .bar button { border: 0; border-radius: 999px; padding: 8px 14px; font-size: 15px; background: #3a302a; color: #f3ece6; }
+  .bar button.on { background: #e9a55b; color: #1d1815; font-weight: 700; }
+  .wrap { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; padding: 0 16px 16px; }
+  .box { background: #2a221e; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+  .box h3 { margin: 0; padding: 8px 12px; font-size: 14px; color: #cdbfb4; font-weight: 600; }
+  iframe { border: 0; width: 100%; height: 62vh; background: #111; }
+  .photo { flex: 1; display: flex; align-items: center; justify-content: center; }
+  .photo img { max-width: 100%; max-height: 62vh; object-fit: contain; }
+  .credit { padding: 6px 12px 10px; font-size: 12px; color: #a89a8f; }
+  .credit a { color: #e9a55b; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } iframe { height: 50vh; } }
+</style>
+</head>
+<body>
+<header>แร่ 3D จากการสแกนก้อนแร่จริง · ลากนิ้วหมุน · ถ่างนิ้วซูม</header>
+<div class="bar" id="bar"></div>
+<div class="wrap">
+  <div class="box">
+    <h3 id="t3d">โมเดลสแกนจริง</h3>
+    <iframe id="v" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen></iframe>
+    <div class="credit" id="cr"></div>
+  </div>
+  <div class="box">
+    <h3>รูปแร่จริงของโรงเรียน</h3>
+    <div class="photo"><img id="ph" alt=""></div>
+  </div>
+</div>
+<script>
+const M = [
+  ['galena',     'กาลีนา',     'd866f493efab47ea89387672c5582a97', 'Museum of Mineralogy and Petrography, UAIC'],
+  ['quartz',     'ควอตซ์',     '6c66c331fabc4a6a9e1547c64948909b', 'Museum of Mineralogy and Petrography, UAIC'],
+  ['fluorite',   'ฟลูออไรต์',  '5ed87d4487be495aac0a86632eb3880c', 'Digital Atlas of Ancient Life (CC0)'],
+  ['calcite',    'แคลไซต์',    '858c88b7efd449b8b1f01ab6ae411c6e', 'Digital Atlas of Ancient Life'],
+  ['gypsum',     'ยิปซัม',     'de785119fe014b5e998a17e0fdcf6850', 'EDUROCK – Aalto University'],
+  ['hematite',   'ฮีมาไทต์',   'f87123b191804e4bac73ce34a42e073e', 'Sketchfab'],
+  ['magnetite',  'แมกนีไทต์',  'd10f1e55221c440b97b6267c702f185d', 'Museum of Mineralogy and Petrography, UAIC'],
+  ['pyrolusite', 'ไพโรลูไซต์', '3ed144f838cb4f2c8cb0f1fee34df050', 'Museum of Mineralogy and Petrography, UAIC'],
+];
+const bar = document.getElementById('bar');
+function show(i) {
+  const [k, n, id, who] = M[i];
+  document.getElementById('v').src =
+    `https://sketchfab.com/models/${id}/embed?autostart=1&preload=1&ui_theme=dark&ui_infos=0&ui_watermark=0&ui_hint=0&ui_help=0&ui_settings=0&ui_vr=0&ui_ar=0&ui_inspector=0&ui_annotations=0`;
+  document.getElementById('t3d').textContent = 'โมเดลสแกนจริง · ' + n;
+  document.getElementById('ph').src = `exam_img/${k}.jpg`;
+  document.getElementById('cr').innerHTML =
+    `โมเดลโดย ${who} · <a href="https://sketchfab.com/3d-models/${id}" target="_blank" rel="noopener">ดูต้นฉบับบน Sketchfab</a>`;
+  [...bar.children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+M.forEach((m, i) => {
+  const b = document.createElement('button');
+  b.textContent = m[1];
+  b.onclick = () => show(i);
+  bar.appendChild(b);
+});
+show(0);
+</script>
+</body>
+</html>
