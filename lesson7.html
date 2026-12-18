@@ -235,7 +235,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 function showQuiz() {
   CUR = shuf(QS).map((q) => { const ord = shuf(q.o.map((_, j) => j)); return { q: q.q, o: ord.map((j) => q.o[j]), a: ord.indexOf(q.a) }; });
-  QI = 0; PICK = CUR.map(() => -1); QT = []; LEAVES = 0; TIMEOUTS = 0; AUTO = false; inQuiz = true;
+  pollOK = document.hasFocus(); away = false; QI = 0; PICK = CUR.map(() => -1); QT = []; LEAVES = 0; TIMEOUTS = 0; AUTO = false; inQuiz = true;
   $('#send').classList.add('hide'); $('#qmsg').textContent = ''; $('#again').classList.add('hide'); $('#qs').classList.add('noCopy');
   showQ();
 }
@@ -281,7 +281,15 @@ function leftQuiz(why) {   // 1st time: warning, 2nd time: submit now
   if (LEAVES >= 2) { AUTO = true; grade(); return; }
   if (!document.getElementById('leaveWarn')) document.body.insertAdjacentHTML('beforeend', `<div id="leaveWarn"><b>⚠️ ตรวจพบการ${why}</b><p>นี่คือการเตือนครั้งเดียว<br>ถ้าออกจากหน้าแบบทดสอบหรือเปิดจอคู่อีกครั้ง<br>ระบบจะ<b>ส่งคำตอบทันที</b> ข้อที่เหลือนับเป็นผิด</p><button onclick="this.parentNode.remove()">เข้าใจแล้ว ทำต่อ</button></div>`);
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) leftQuiz('ออกจากหน้าแบบทดสอบ'); });
+// a short peek counts too: app switcher, notification shade, Control Center, another app over the page.
+// One leave = from losing focus until focus comes back, however many events fire in between.
+let away = false;
+function goneAway() { if (!inQuiz || away) return; away = true; leftQuiz('ออกจากหน้าแบบทดสอบ'); }
+function back() { if (!document.hidden && document.hasFocus()) away = false; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) goneAway(); else back(); });
+addEventListener('blur', goneAway); addEventListener('pagehide', goneAway); addEventListener('focus', back);
+let pollOK = true;   // some in-app browsers never report focus: then rely on the events only
+setInterval(() => { if (!inQuiz || !pollOK) return; if (document.hidden || !document.hasFocus()) goneAway(); else back(); }, 300);
 function splitView() { const land = innerWidth > innerHeight, full = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height); return innerWidth < full * 0.7; }
 let wasSplit = splitView();
 addEventListener('resize', () => { const s = splitView(); if (s && !wasSplit) leftQuiz('เปิดจอคู่ (split screen)'); wasSplit = s; });
