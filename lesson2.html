@@ -202,13 +202,15 @@ function grade() {
   report({ game: right, gameMax: ROCKS.length, quiz: sc, quizMax: max, tries: quizTries, pass, leaves: LEAVES, timeouts: TIMEOUTS, auto: AUTO, qtimes: QT.join(' ') });
 }
 function blockSplit() {
+  $('#send').classList.add('hide');
   $('#qs').innerHTML = '<div style="background:#c62828;color:#fff;border-radius:14px;padding:18px;text-align:center;font-size:20px"><b>⚠️ ปิดจอคู่ (split screen) ก่อนเริ่มทำแบบทดสอบ</b><br>ให้หน้านี้เต็มจอ แล้วกดปุ่มด้านล่าง<br><button id="splitRetry" style="margin-top:12px;background:#fff;color:#c62828">เต็มจอแล้ว เริ่มทำ</button></div>';
   $('#splitRetry').onclick = showQuiz;
 }
+let lastLeave = 0;
 function leftQuiz(why) {   // 1st time: warning, 2nd time: submit now
-  if (!inQuiz) return; LEAVES++;
+  if (!inQuiz || Date.now() - lastLeave < 3000) return; lastLeave = Date.now(); LEAVES++;
   if (LEAVES >= 2) { AUTO = true; grade(); return; }
-  if (!document.getElementById('leaveWarn')) document.body.insertAdjacentHTML('beforeend', `<div id="leaveWarn"><b>⚠️ ตรวจพบการ${why}</b><p>นี่คือการเตือนครั้งเดียว<br>ถ้าออกจากหน้าแบบทดสอบหรือเปิดจอคู่อีกครั้ง<br>ระบบจะ<b>ส่งคำตอบทันที</b> ข้อที่เหลือนับเป็นผิด</p><button onclick="this.parentNode.remove()">เข้าใจแล้ว ทำต่อ</button></div>`);
+  if (!document.getElementById('leaveWarn')) document.body.insertAdjacentHTML('beforeend', `<div id="leaveWarn"><b>⚠️ ตรวจพบการ${why}</b><p>นี่คือการเตือนครั้งเดียว<br>ถ้าออกจากหน้าแบบทดสอบหรือเปิดจอคู่อีกครั้ง<br>ระบบจะ<b>ส่งคำตอบทันที</b> ข้อที่เหลือนับเป็นผิด</p><button onclick="if (splitView()) { this.textContent = 'ยังเปิดจอคู่อยู่ ทำให้เต็มจอก่อน'; } else this.parentNode.remove();">เข้าใจแล้ว ทำต่อ</button></div>`);
 }
 // a short peek counts too: app switcher, notification shade, Control Center, another app over the page.
 // One leave = from losing focus until focus comes back, however many events fire in between.
@@ -250,7 +252,7 @@ $('#go').onclick = () => {
   $('#who').classList.add('hide'); $('#game').classList.remove('hide'); startGame();
 };
 $('#toQuiz').onclick = () => { $('#game').classList.add('hide'); $('#quiz').classList.remove('hide'); showQuiz(); scrollTo(0, 0); };
-$('#send').onclick = grade;
+$('#send').classList.add('hide'); $('#send').onclick = () => {};
 $('#again').onclick = () => { showQuiz(); scrollTo(0, 0); };
 
 /* Opened from the course page (window.__CTX from the teacher's Apps Script): the name is known, show the video, then the game. */
