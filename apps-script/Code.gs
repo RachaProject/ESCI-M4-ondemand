@@ -55,15 +55,25 @@ function doGet(e) {
   const html = file_('index').replace('<head>', '<head><script>window.__CTX = ' + JSON.stringify(ctx) + ';</script>');
   return page_(html, 'วิทยาศาสตร์โลก ม.4');
 }
+/* ส่งช้า: ด่านที่ยังไม่ผ่านเมื่อเลยกำหนดส่ง หักวันละ 10% ของคะแนนด่าน (1 คะแนน) สูงสุด 50% (5 คะแนน)
+   หยุดหักวันที่ทำด่านนั้นผ่าน แก้วันกำหนดส่งได้ที่ DUE (ใส่วันถัดจากวันกำหนดส่ง เวลา 00:00) */
+const DUE = new Date('2026-12-18T00:00:00+07:00');   // กำหนดส่ง 17 ธ.ค. 2569
+const DUE_TEXT = '17 ธ.ค. 2569', LATE_PER_DAY = 1, LATE_CAP = 5;
+function lateDays_(t) { const w = t ? new Date(t) : new Date(); return w < DUE ? 0 : (Math.ceil((w - DUE) / 864e5) || 1); }
+function latePen_(passAt) { return Math.min(LATE_CAP, lateDays_(passAt) * LATE_PER_DAY); }
+function score_(c) {   // fail penalty (from the 3rd fail) + late penalty, never below 0
+  c.late = latePen_(c.pass ? c.passAt : null); c.failPen = Math.max(0, c.fails - 2);
+  c.pen = c.failPen + c.late; c.net = Math.max(0, c.first - c.pen);
+}
 function getProgress_(cls, no) {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('ผลการเรียน'), out = {};
   if (!sh || sh.getLastRow() < 2) return out;
   for (const r of sh.getDataRange().getValues().slice(1)) {
     if (String(r[3]) !== String(cls) || Number(r[4]) !== Number(no)) continue;
     const c = out[r[1]] || (out[r[1]] = { pass: false, best: 0, max: Number(r[8]), tries: 0, fails: 0, first: Number(r[7]) });
-    c.tries++; if (r[10] !== 'ผ่าน') c.fails++; c.best = Math.max(c.best, Number(r[7])); if (r[10] === 'ผ่าน') c.pass = true;
+    c.tries++; if (r[10] !== 'ผ่าน') c.fails++; c.best = Math.max(c.best, Number(r[7])); if (r[10] === 'ผ่าน') { if (!c.pass) c.passAt = r[0]; c.pass = true; }
   }
-  for (const k in out) { const c = out[k]; c.pen = Math.max(0, c.fails - 2); c.net = Math.max(0, c.first - c.pen); }   // coursework score, same rule as the teacher summary
+  for (const k in out) score_(out[k]);   // coursework score, same rule as the teacher summary
   return out;
 }
 function saveResult(d) {   // the student comes from the token, never from what the page says
@@ -125,7 +135,10 @@ function doPost(e) {
   catch (err) { out = { ok: false, error: String((err && err.message) || err) }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
-function myProgress(sid, token) { const me = who_(sid, token); if (!me) throw new Error('SESSION'); return getProgress_(me.cls, me.no); }
+function myProgress(sid, token) {
+  const me = who_(sid, token); if (!me) throw new Error('SESSION');
+  const p = getProgress_(me.cls, me.no); p._late = { due: DUE_TEXT, days: lateDays_(), perDay: LATE_PER_DAY, cap: LATE_CAP }; return p;
+}
 /* รายชื่อนักเรียน: แท็บ "รายชื่อ" (ห้อง, เลขที่, ชื่อ-นามสกุล, รหัสนักเรียน) ครูวาง/แก้ในแท็บนั้นเอง ไม่ต้องใส่ในโค้ด */
 const ROSTER = /*ROSTER*/[];
 function rosterSheet_(ss) {
@@ -157,7 +170,7 @@ function collect_(ss) {   // every roster student (and anyone who sent a result)
     const p = who[key] || (who[key] = { cls: String(r[3]), no: Number(r[4]), name: r[2], last: '', L: {} });
     if (!p.name) p.name = r[2]; if (!p.last || r[0] > p.last) p.last = r[0];
     const c = p.L[r[1]] || (p.L[r[1]] = { pass: false, best: 0, max: Number(r[8]), tries: 0, fails: 0, first: Number(r[7]) });   // rows are in time order: the first row is the first attempt
-    c.tries++; if (r[10] !== 'ผ่าน') c.fails++; c.best = Math.max(c.best, Number(r[7])); if (r[10] === 'ผ่าน') c.pass = true;
+    c.tries++; if (r[10] !== 'ผ่าน') c.fails++; c.best = Math.max(c.best, Number(r[7])); if (r[10] === 'ผ่าน') { if (!c.pass) c.passAt = r[0]; c.pass = true; }
   }
   // coursework score = the first attempt of each lesson (retries only unlock the next lesson); each lesson's max comes from the data
   const maxOf = {}; for (const r of rows) maxOf[r[1]] = Number(r[8]) || maxOf[r[1]] || 0;
@@ -165,7 +178,7 @@ function collect_(ss) {   // every roster student (and anyone who sent a result)
   const k = (p) => (p.cls === TEST_CLASS ? '\uffff' : '') + p.cls;   // test users last
   const people = Object.values(who).sort((a, b) => k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : a.no - b.no);
   // penalty: from the 3rd failed attempt on, 1 point off per failed attempt (never below 0)
-  people.forEach((p) => { for (const l in p.L) { const c = p.L[l]; c.pen = Math.max(0, c.fails - 2); c.net = Math.max(0, c.first - c.pen); } });
+  people.forEach((p) => { for (const l in p.L) score_(p.L[l]); });
   people.forEach((p) => {
     p.got = LESSONS.reduce((a, l) => a + (p.L[l] ? p.L[l].net : 0), 0); p.full = full;
     p.passed = LESSONS.filter((l) => p.L[l] && p.L[l].pass).length; p.pct = full ? Math.round(p.got * 1000 / full) / 10 : 0;
@@ -192,7 +205,7 @@ function getDashboard(key) {
     lessons: COURSE.map((c) => ({ n: c.n, id: c.id, title: c.title })),
     people: people.map((p) => ({ cls: p.cls, no: p.no, name: p.name, sid: p.sid || '', hasPw: !!hasPw[p.sid], got: p.got, full: p.full, pct: p.pct, passed: p.passed,
       last: p.last ? Utilities.formatDate(new Date(p.last), tz, 'd/M HH:mm') : '',
-      L: LESSONS.map((l) => p.L[l] ? { pass: p.L[l].pass, first: p.L[l].net, raw: p.L[l].first, pen: p.L[l].pen, fails: p.L[l].fails, best: p.L[l].best, max: p.L[l].max, tries: p.L[l].tries } : null) })),
+      L: LESSONS.map((l) => p.L[l] ? { pass: p.L[l].pass, first: p.L[l].net, raw: p.L[l].first, pen: p.L[l].pen, late: p.L[l].late, fails: p.L[l].fails, best: p.L[l].best, max: p.L[l].max, tries: p.L[l].tries } : null) })),
   };
 }
 function resetPassword(key, sid) {
