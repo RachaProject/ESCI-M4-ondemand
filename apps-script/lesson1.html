@@ -136,12 +136,41 @@ function startGame() {
   });
 }
 function shuf(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-let CUR = [];   // this attempt's questions: order and choices shuffled every time
+/* แบบทดสอบ: ทีละข้อ ข้อละ QTIME วินาที ย้อนกลับไม่ได้ + กันโกง (ออกจากหน้า/จอคู่ เตือน 1 ครั้ง ครั้งที่ 2 ส่งทันที, ห้ามคัดลอก)
+   ทุกครั้งบันทึก: จำนวนครั้งที่ออกจากหน้า, ข้อที่หมดเวลา, ส่งอัตโนมัติไหม, เวลาที่ใช้ต่อข้อ (วินาที) เพื่อเอามาปรับเกณฑ์ */
+const QTIME = 45;
+let CUR = [], QI = 0, PICK = [], QT = [], qTimer = null, qStart = 0, LEAVES = 0, TIMEOUTS = 0, AUTO = false, inQuiz = false;
+document.head.insertAdjacentHTML('beforeend', `<style>
+.qbar{display:flex;justify-content:space-between;font-weight:700;font-size:18px;margin-bottom:6px}
+#qclock{font-variant-numeric:tabular-nums}#qclock.hot{color:#c62828}
+.qtrack{height:8px;background:#e7e1d6;border-radius:8px;overflow:hidden;margin-bottom:12px}#qfill{display:block;height:100%;width:100%;background:#c96a3a;transition:width .25s linear}
+.noCopy,.noCopy *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#leaveWarn{position:fixed;inset:0;background:rgba(198,40,40,.96);color:#fff;z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:22px;line-height:1.5}
+#leaveWarn b{font-size:30px}#leaveWarn button{margin-top:18px;background:#fff;color:#c62828;font-size:20px}
+</style>`);
 function showQuiz() {
   CUR = shuf(QS).map((q) => { const ord = shuf(q.o.map((_, j) => j)); return { q: q.q, o: ord.map((j) => q.o[j]), a: ord.indexOf(q.a) }; });
-  $('#qs').innerHTML = CUR.map((q, i) => `<div class="q"><p>${i + 1}. ${q.q}</p>` + q.o.map((o, j) => `<button class="opt" data-q="${i}" data-o="${j}">${'กขคง'[j]}. ${o}</button>`).join('') + `</div>`).join('');
-  document.querySelectorAll('.opt').forEach((b) => b.onclick = () => { if ($('#send').disabled) return; document.querySelectorAll(`.opt[data-q="${b.dataset.q}"]`).forEach((x) => x.classList.remove('pick')); b.classList.add('pick'); });
-  $('#send').disabled = false; $('#qmsg').textContent = ''; $('#again').classList.add('hide');
+  QI = 0; PICK = CUR.map(() => -1); QT = []; LEAVES = 0; TIMEOUTS = 0; AUTO = false; inQuiz = true;
+  $('#send').classList.add('hide'); $('#qmsg').textContent = ''; $('#again').classList.add('hide'); $('#qs').classList.add('noCopy');
+  showQ();
+}
+function showQ() {
+  const q = CUR[QI];
+  $('#qs').innerHTML = `<div class="qbar"><span>ข้อ ${QI + 1} / ${CUR.length}</span><span id="qclock">⏱ ${QTIME}</span></div><div class="qtrack"><i id="qfill"></i></div>` +
+    `<div class="q"><p>${q.q}</p>` + q.o.map((o, j) => `<button class="opt" data-o="${j}">${'กขคง'[j]}. ${o}</button>`).join('') + `</div>` +
+    `<p class="note">ข้อละ ${QTIME} วินาที · เลือกแล้วไปข้อต่อไปทันที ย้อนกลับไม่ได้ · ห้ามออกจากหน้านี้หรือเปิดจอคู่</p>`;
+  document.querySelectorAll('#qs .opt').forEach((b) => b.onclick = () => answer(+b.dataset.o));
+  qStart = Date.now(); clearInterval(qTimer);
+  qTimer = setInterval(() => {
+    const left = QTIME - (Date.now() - qStart) / 1000, c = $('#qclock'); if (!c) return;
+    c.textContent = '⏱ ' + Math.max(0, Math.ceil(left)); c.classList.toggle('hot', left < 10); $('#qfill').style.width = Math.max(0, left / QTIME * 100) + '%';
+    if (left <= 0) { TIMEOUTS++; answer(-1); }
+  }, 250);
+}
+function answer(o) {
+  if (!inQuiz) return; clearInterval(qTimer);
+  PICK[QI] = o; QT[QI] = Math.round((Date.now() - qStart) / 100) / 10; QI++;
+  if (QI < CUR.length) showQ(); else grade();
 }
 function failNote(sc) {   // penalty rule: from the 3rd failed attempt on, 1 coursework point is taken off for each failed attempt
   const f = ((window.__CTX && window.__CTX.fails) || 0) + (++window.__fails || (window.__fails = 1));
@@ -150,15 +179,28 @@ function failNote(sc) {   // penalty rule: from the 3rd failed attempt on, 1 cou
   return '';
 }
 function grade() {
-  const picks = CUR.map((q, i) => { const p = document.querySelector(`.opt.pick[data-q="${i}"]`); return p ? +p.dataset.o : -1; });
-  if (picks.includes(-1)) { $('#qmsg').textContent = 'ยังตอบไม่ครบทุกข้อ'; return; }
-  let sc = 0; CUR.forEach((q, i) => { const ok = picks[i] === q.a; sc += ok; document.querySelector(`.opt[data-q="${i}"][data-o="${picks[i]}"]`).classList.add(ok ? 'right' : 'wrong'); });   // the right answer is not revealed
-  quizTries++; $('#send').disabled = true;
-  const max = CUR.length, pass = sc >= Math.ceil(max / 2);
+  inQuiz = false; clearInterval(qTimer); $('#qs').classList.remove('noCopy');
+  if (QI < CUR.length) QT[QI] = Math.round((Date.now() - qStart) / 100) / 10;   // sent early: unanswered questions count as wrong
+  for (let i = 0; i < CUR.length; i++) if (QT[i] == null) QT[i] = 0;
+  let sc = 0; CUR.forEach((q, i) => { if (PICK[i] === q.a) sc++; });
+  quizTries++;
+  const max = CUR.length, pass = sc >= Math.ceil(max / 2), done = QT.filter((t, i) => i < QI || AUTO).length || 1;
+  const avg = Math.round(QT.reduce((a, t) => a + t, 0) / done * 10) / 10;
+  $('#qs').innerHTML = `<p class="note">ใช้เวลาเฉลี่ย ${avg} วินาทีต่อข้อ${TIMEOUTS ? ` · หมดเวลา ${TIMEOUTS} ข้อ` : ''}${AUTO ? ' · <b style="color:#c62828">⚠️ ระบบส่งคำตอบอัตโนมัติเพราะออกจากหน้าแบบทดสอบครั้งที่ 2</b>' : ''}</p>`;
   $('#qmsg').textContent = pass ? `ผ่านด่าน! ได้ ${sc}/${max} 🎉` : `ได้ ${sc}/${max} ยังไม่ผ่าน (ต้องได้อย่างน้อย ${Math.ceil(max / 2)}) ทบทวนคลิปแล้วลองใหม่ ข้อและตัวเลือกจะสลับใหม่` + failNote(sc);
   if (!pass) $('#again').classList.remove('hide');
-  report({ game: right, gameMax: ROCKS.length, quiz: sc, quizMax: max, tries: quizTries, pass });
+  report({ game: right, gameMax: ROCKS.length, quiz: sc, quizMax: max, tries: quizTries, pass, leaves: LEAVES, timeouts: TIMEOUTS, auto: AUTO, qtimes: QT.join(' ') });
 }
+function leftQuiz(why) {   // 1st time: warning, 2nd time: submit now
+  if (!inQuiz) return; LEAVES++;
+  if (LEAVES >= 2) { AUTO = true; grade(); return; }
+  if (!document.getElementById('leaveWarn')) document.body.insertAdjacentHTML('beforeend', `<div id="leaveWarn"><b>⚠️ ตรวจพบการ${why}</b><p>นี่คือการเตือนครั้งเดียว<br>ถ้าออกจากหน้าแบบทดสอบหรือเปิดจอคู่อีกครั้ง<br>ระบบจะ<b>ส่งคำตอบทันที</b> ข้อที่เหลือนับเป็นผิด</p><button onclick="this.parentNode.remove()">เข้าใจแล้ว ทำต่อ</button></div>`);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) leftQuiz('ออกจากหน้าแบบทดสอบ'); });
+function splitView() { const land = innerWidth > innerHeight, full = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height); return innerWidth < full * 0.7; }
+let wasSplit = splitView();
+addEventListener('resize', () => { const s = splitView(); if (s && !wasSplit) leftQuiz('เปิดจอคู่ (split screen)'); wasSplit = s; });
+['copy', 'cut', 'contextmenu'].forEach((ev) => document.addEventListener(ev, (e) => { if (inQuiz) e.preventDefault(); }));
 function report(r) {
   const row = Object.assign({ lesson: LESSON, name: me.name, cls: me.cls, no: me.no, time: new Date().toISOString() }, r, window.__CTX ? { sid: window.__CTX.sid, token: window.__CTX.token } : {});
   try { localStorage.setItem('l1_result', JSON.stringify(row)); } catch (e) {}

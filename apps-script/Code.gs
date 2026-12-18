@@ -158,7 +158,10 @@ function record_(d) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sh = ss.getSheetByName('ผลการเรียน') || ss.insertSheet('ผลการเรียน');
     if (sh.getLastRow() === 0) sh.appendRow(['เวลา', 'ด่าน', 'ชื่อ', 'ห้อง', 'เลขที่', 'คะแนนเกม', 'เต็ม', 'คะแนนด่านเช็ก', 'เต็ม', 'ครั้งที่ทำ', 'ผ่าน']);
-    sh.appendRow([new Date(), d.lesson, d.name, d.cls, String(d.no), d.game, d.gameMax, d.quiz, d.quizMax, d.tries, d.pass ? 'ผ่าน' : 'ยังไม่ผ่าน']);
+    const EXTRA = ['ออกจากหน้า', 'หมดเวลา (ข้อ)', 'ส่งอัตโนมัติ', 'เวลาต่อข้อ (วินาที)'];   // anti-cheat log, kept for tuning
+    if (sh.getLastColumn() < 15) sh.getRange(1, 12, 1, 4).setValues([EXTRA]);
+    sh.appendRow([new Date(), d.lesson, d.name, d.cls, String(d.no), d.game, d.gameMax, d.quiz, d.quizMax, d.tries, d.pass ? 'ผ่าน' : 'ยังไม่ผ่าน',
+      Number(d.leaves) || 0, Number(d.timeouts) || 0, d.auto ? 'ใช่' : '', String(d.qtimes || '')]);
     summarize_(ss);
   } finally { lock.releaseLock(); }
 }
@@ -171,6 +174,8 @@ function collect_(ss) {   // every roster student (and anyone who sent a result)
     if (!p.name) p.name = r[2]; if (!p.last || r[0] > p.last) p.last = r[0];
     const c = p.L[r[1]] || (p.L[r[1]] = { pass: false, best: 0, max: Number(r[8]), tries: 0, fails: 0, first: Number(r[7]) });   // rows are in time order: the first row is the first attempt
     c.tries++; if (r[10] !== 'ผ่าน') c.fails++; c.best = Math.max(c.best, Number(r[7])); if (r[10] === 'ผ่าน') { if (!c.pass) c.passAt = r[0]; c.pass = true; }
+    c.leaves = (c.leaves || 0) + (Number(r[11]) || 0); if (r[13] === 'ใช่') c.autos = (c.autos || 0) + 1;
+    if (c.tries === 1 && r[14]) { const t = String(r[14]).split(' ').map(Number); c.avgT = Math.round(t.reduce((x, y) => x + y, 0) / t.length * 10) / 10; }
   }
   // coursework score = the first attempt of each lesson (retries only unlock the next lesson); each lesson's max comes from the data
   const maxOf = {}; for (const r of rows) maxOf[r[1]] = Number(r[8]) || maxOf[r[1]] || 0;
@@ -205,7 +210,7 @@ function getDashboard(key) {
     lessons: COURSE.map((c) => ({ n: c.n, id: c.id, title: c.title })),
     people: people.map((p) => ({ cls: p.cls, no: p.no, name: p.name, sid: p.sid || '', hasPw: !!hasPw[p.sid], got: p.got, full: p.full, pct: p.pct, passed: p.passed,
       last: p.last ? Utilities.formatDate(new Date(p.last), tz, 'd/M HH:mm') : '',
-      L: LESSONS.map((l) => p.L[l] ? { pass: p.L[l].pass, first: p.L[l].net, raw: p.L[l].first, pen: p.L[l].pen, late: p.L[l].late, fails: p.L[l].fails, best: p.L[l].best, max: p.L[l].max, tries: p.L[l].tries } : null) })),
+      L: LESSONS.map((l) => p.L[l] ? { pass: p.L[l].pass, first: p.L[l].net, raw: p.L[l].first, pen: p.L[l].pen, late: p.L[l].late, leaves: p.L[l].leaves || 0, autos: p.L[l].autos || 0, avgT: p.L[l].avgT, fails: p.L[l].fails, best: p.L[l].best, max: p.L[l].max, tries: p.L[l].tries } : null) })),
   };
 }
 function resetPassword(key, sid) {
