@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ทดลองสอบแล็บกริ๊ง (ตัวอย่าง 5 ฐาน)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500&family=Sarabun:wght@400;600&display=swap');
+*{box-sizing:border-box}body{margin:0;font-family:Sarabun,sans-serif;background:#eef2ee;color:#2b2420;font-size:17px}
+header{background:#2b2420;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px}
+header h1{font-family:Kanit;font-size:19px;margin:0;color:#ffd27a;flex:1}
+#clock{font-family:Kanit;font-size:22px;font-variant-numeric:tabular-nums}#clock.hot{color:#ff6b6b}
+.track{height:6px;background:#4a403a}#fill{height:6px;background:#ffd27a;width:100%;transition:width .25s linear}
+main{max-width:980px;margin:14px auto;padding:0 12px}
+.card{background:#fffdf7;border:2px solid #cfd8cf;border-radius:16px;padding:16px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px}
+@media(max-width:700px){.top{grid-template-columns:1fr}}
+.photo{width:100%;border-radius:12px;aspect-ratio:4/3;object-fit:cover;background:#ddd}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+button{font:inherit;font-family:Kanit;border:0;border-radius:12px;padding:10px 12px;background:#c96a3a;color:#fff;cursor:pointer}
+button.tool{background:#fff;color:#2b2420;border:2px solid #cfd8cf;text-align:left}button.tool:active{background:#f3eee6}
+button.opt{background:#fff;color:#2b2420;border:2px solid #cfd8cf;width:100%;text-align:left;margin:4px 0}
+button.opt.pick{border-color:#c96a3a;background:#fdf0e6}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0}td{border-bottom:1px solid #e7e1d6;padding:5px 6px}td:first-child{color:#7a6d60;width:40%}
+.res{min-height:44px;background:#f3eee6;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:16px}
+.hide{display:none}.note{color:#7a6d60;font-size:14px}
+.slots{display:flex;flex-direction:column;gap:6px;margin:10px 0}.slot{border:2px dashed #b9ae9e;border-radius:10px;padding:8px;min-height:44px;display:flex;gap:8px;align-items:center}
+.slot b{min-width:120px;color:#7a6d60;font-weight:400}.chip{background:#2b2420;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip.sel{outline:3px solid #ffd27a}
+#warn{position:fixed;inset:0;background:rgba(198,40,40,.96);color:#fff;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:21px}
+#warn button{background:#fff;color:#c62828;margin-top:14px}
+.big{font-family:Kanit;font-size:40px;color:#c96a3a}
+.noCopy,.noCopy *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+</style>
+</head>
+<body class="noCopy">
+<header><h1>🔔 แล็บกริ๊ง ดาราศาสตร์ ม.4 · ทดลอง</h1><span id="step"></span><span id="clock"></span></header>
+<div class="track"><div id="fill"></div></div>
+<main id="main"></main>
+<script>
+/* ตัวอย่างเกมสอบแล็บกริ๊ง 5 ฐาน (ไม่ส่งคะแนน): ฐานละเวลาจำกัด หมดเวลามีเสียงกริ๊งแล้วข้ามเอง ย้อนไม่ได้
+   กันโกงแบบเดียวกับแบบทดสอบท้ายด่าน: ออกจากหน้า/จอคู่ เตือนครั้งแรก ครั้งที่ 2 ส่งทันที */
+const $ = (s) => document.querySelector(s);
+// mineral properties used by the virtual tools (hardness on Mohs; glass ~5.5, nail ~5.5, coin ~3.5, fingernail ~2.5)
+const M = {
+  galena:   { name: 'กาลีนา', img: 'exam_img/galena.jpg', streak: 'เทาดำ', hard: 2.5, luster: 'วาวแบบโลหะ', magnet: false, acid: false, weight: 'หนักกว่ามาก (ประมาณ 2.8 เท่า)' },
+  fluorite: { name: 'ฟลูออไรต์', img: 'exam_img/fluorite.jpg', streak: 'ขาว', hard: 4, luster: 'วาวแบบแก้ว', magnet: false, acid: false, weight: 'หนักกว่าเล็กน้อย' },
+  hematite: { name: 'ฮีมาไทต์', img: 'exam_img/hematite.jpg', streak: 'น้ำตาลแดง', hard: 6, luster: 'วาวแบบโลหะถึงแบบดิน', magnet: false, acid: false, weight: 'หนักกว่ามาก (ประมาณ 2 เท่า)' },
+};
+const scratch = (h, tool) => h > tool ? 'ไม่เป็นรอย' : 'เป็นรอย';
+const TOOLS = [
+  ['🧱 ขีดบนกระเบื้อง', (m) => `สีผงที่ได้: <b>${m.streak}</b>`, 'สีผง'],
+  ['💅 ขีดด้วยเล็บ', (m) => `แร่ <b>${scratch(m.hard, 2.5)}</b>`, 'เล็บ'],
+  ['🪙 ขีดด้วยเหรียญ', (m) => `แร่ <b>${scratch(m.hard, 3.5)}</b>`, 'เหรียญ'],
+  ['🔩 ขีดด้วยตะปู', (m) => `แร่ <b>${scratch(m.hard, 5.5)}</b>`, 'ตะปู'],
+  ['🪟 เอาแร่ขีดกระจก', (m) => m.hard > 5.5 ? 'กระจก <b>เป็นรอย</b>' : 'กระจก <b>ไม่เป็นรอย</b>', 'ขีดกระจก'],
+  ['🧲 แม่เหล็ก', (m) => m.magnet ? 'แม่เหล็ก <b>ดูด</b>' : 'แม่เหล็ก <b>ไม่ดูด</b>', 'แม่เหล็ก'],
+  ['🍋 หยดกรดมะนาว', (m) => m.acid ? '<b>มีฟองฟู่</b>' : '<b>ไม่มีฟอง</b>', 'กรด'],
+  ['⚖️ ชั่งเทียบควอตซ์ขนาดเท่ากัน', (m) => `แร่นี้ <b>${m.weight}</b>`, 'น้ำหนัก'],
+];
+const ST = [
+  { kind: 'lab', min: 'galena', t: 90, opts: ['กาลีนา', 'แมกนีไทต์', 'ฮีมาไทต์', 'ไพโรลูไซต์'] },
+  { kind: 'lab', min: 'fluorite', t: 90, opts: ['ควอตซ์', 'ฟลูออไรต์', 'แคลไซต์', 'แบไรต์'] },
+  { kind: 'sg', t: 90, q: 'ชั่งแร่ได้ <b>78 กรัม</b> ใส่กระบอกตวงที่มีน้ำ 50 mL ระดับน้ำขึ้นเป็น <b>60 mL</b><br>ความถ่วงจำเพาะของแร่นี้เท่ากับเท่าใด', opts: ['7.8', '1.3', '2.8', '0.78'], a: 0, img: null },
+  { kind: 'mc', t: 60, q: 'แร่ 2 ก้อนสีขาวขุ่นคล้ายกัน ก้อนหนึ่งเป็นแคลไซต์ อีกก้อนเป็นควอตซ์ การทดสอบใด<b>แยกได้ชัดที่สุด</b>', opts: ['เอาแร่ขีดกระจก ควอตซ์ขีดกระจกเป็นรอย แคลไซต์ไม่เป็น', 'ดูสีผง', 'ใช้แม่เหล็ก', 'ดูความวาว'], a: 0 },
+  { kind: 'order', t: 75, q: 'ด่าน 7 การกลั่นน้ำมันดิบ: แตะผลิตภัณฑ์ แล้วแตะชั้นของหอกลั่นที่ได้ผลิตภัณฑ์นั้น',
+    slots: ['ชั้นบนสุด (เย็นสุด)', 'ชั้นบน', 'ชั้นกลาง', 'ชั้นล่างสุด (ร้อนสุด)'], items: ['แก๊สหุงต้ม (LPG)', 'น้ำมันเบนซิน', 'น้ำมันดีเซล', 'ยางมะตอย'] },
+];
+let I = -1, score = 0, max = 0, timer = null, t0 = 0, picked = -1, LEAVES = 0, running = false, lastLeave = 0, log = {};
+function ding() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 1320; o.type = 'triangle'; g.gain.setValueAtTime(.4, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + 1.2); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 1.2); } catch (e) {} }
+function start() {
+  if (splitView()) { $('#main').innerHTML = '<div class="card" style="background:#c62828;color:#fff;text-align:center"><b>⚠️ ปิดจอคู่ก่อนเริ่มสอบ</b><br>ให้หน้านี้เต็มจอ แล้วกดเริ่ม<br><button onclick="start()" style="background:#fff;color:#c62828;margin-top:10px">เต็มจอแล้ว เริ่ม</button></div>'; return; }
+  running = true; lastLeave = Date.now(); next();
+}
+function next() {
+  clearInterval(timer); I++;
+  if (I >= ST.length) return finish();
+  const s = ST[I]; picked = -1; log = {}; $('#step').textContent = `ฐาน ${I + 1}/${ST.length}`;
+  let h = '';
+  if (s.kind === 'lab') {
+    const m = M[s.min];
+    h = `<div class="card"><div class="top"><div><img class="photo" src="${m.img}" alt="แร่ปริศนา"><p class="note">แร่ปริศนา · แตะเครื่องมือเพื่อทดสอบ ทดสอบซ้ำได้ เวลาเดินตลอด</p></div><div>
+      <div class="tools">${TOOLS.map((t, i) => `<button class="tool" data-t="${i}">${t[0]}</button>`).join('')}</div>
+      <div class="res" id="res">ผลการทดสอบจะขึ้นที่นี่</div>
+      <table id="tab">${TOOLS.map((t) => `<tr><td>${t[2]}</td><td data-k="${t[2]}">–</td></tr>`).join('')}</table></div></div>
+      <p><b>แร่นี้คือแร่อะไร</b></p>${s.opts.map((o, i) => `<button class="opt" data-o="${i}">${'กขคง'[i]}. ${o}</button>`).join('')}
+      <button id="ok" style="margin-top:8px">ส่งคำตอบฐานนี้ →</button></div>`;
+  } else if (s.kind === 'order') {
+    h = `<div class="card"><p>${s.q}</p><div class="chips" id="chips">${shuf(s.items).map((x) => `<span class="chip" data-v="${x}">${x}</span>`).join('')}</div>
+      <div class="slots">${s.slots.map((x, i) => `<div class="slot" data-s="${i}"><b>${x}</b><span></span></div>`).join('')}</div>
+      <button id="ok">ส่งคำตอบฐานนี้ →</button></div>`;
+  } else {
+    h = `<div class="card"><p style="font-size:19px">${s.q}</p>${s.opts.map((o, i) => `<button class="opt" data-o="${i}">${'กขคง'[i]}. ${o}</button>`).join('')}
+      <button id="ok" style="margin-top:8px">ส่งคำตอบฐานนี้ →</button></div>`;
+  }
+  $('#main').innerHTML = h;
+  document.querySelectorAll('.tool').forEach((b) => b.onclick = () => { const t = TOOLS[+b.dataset.t], r = t[1](M[s.min]); $('#res').innerHTML = r; document.querySelector(`td[data-k="${t[2]}"]`).innerHTML = r.replace(/^.*?<b>/, '<b>'); });
+  document.querySelectorAll('.opt').forEach((b) => b.onclick = () => { document.querySelectorAll('.opt').forEach((x) => x.classList.remove('pick')); b.classList.add('pick'); picked = +b.dataset.o; });
+  let sel = null;
+  document.querySelectorAll('.chip').forEach((c) => c.onclick = () => { document.querySelectorAll('.chip').forEach((x) => x.classList.remove('sel')); c.classList.add('sel'); sel = c; });
+  document.querySelectorAll('.slot').forEach((sl) => sl.onclick = () => { if (!sel) return; const sp = sl.querySelector('span'); if (sp.firstChild) $('#chips').appendChild(sp.firstChild); sp.appendChild(sel); sel.classList.remove('sel'); sel = null; });
+  $('#ok').onclick = () => grade(false);
+  t0 = Date.now();
+  timer = setInterval(() => { const left = s.t - (Date.now() - t0) / 1000; $('#clock').textContent = '⏱ ' + Math.max(0, Math.ceil(left)); $('#clock').classList.toggle('hot', left < 15); $('#fill').style.width = Math.max(0, left / s.t * 100) + '%'; if (left <= 0) grade(true); }, 250);
+}
+function grade(timeUp) {
+  clearInterval(timer); const s = ST[I];
+  if (s.kind === 'lab') { max += 1; if (picked >= 0 && s.opts[picked] === M[s.min].name) score += 1; }
+  else if (s.kind === 'order') { max += 1; let ok = 0; document.querySelectorAll('.slot').forEach((sl, i) => { const c = sl.querySelector('.chip'); if (c && c.dataset.v === s.items[i]) ok++; }); score += ok / s.items.length; }
+  else { max += 1; if (picked === s.a) score += 1; }
+  if (timeUp) ding();
+  next();
+}
+function finish() {
+  running = false; clearInterval(timer); $('#clock').textContent = ''; $('#step').textContent = ''; $('#fill').style.width = '0';
+  $('#main').innerHTML = `<div class="card" style="text-align:center"><p>จบการทดลองสอบ</p><div class="big">${Math.round(score * 10) / 10} / ${max}</div>
+    <p class="note">ตัวอย่างนี้ไม่บันทึกคะแนน${LEAVES ? ` · ออกจากหน้า ${LEAVES} ครั้ง` : ''}${submittedEarly ? ' · <b style="color:#c62828">ส่งอัตโนมัติเพราะออกจากหน้าครั้งที่ 2</b>' : ''}</p>
+    <button onclick="location.reload()">ลองใหม่</button></div>`;
+}
+let submittedEarly = false;
+function shuf(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function splitView() {
+  const o = screen.orientation && screen.orientation.type, land = o ? o.indexOf('landscape') === 0 : (typeof window.orientation === 'number' ? Math.abs(window.orientation) === 90 : innerWidth > innerHeight);
+  return innerWidth < (land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height)) * 0.7;
+}
+function left(why) {   // same rule as the lesson quizzes: warn once, the 2nd leave ends the exam (stations not done = 0)
+  if (!running || Date.now() - lastLeave < 3000) return; lastLeave = Date.now(); LEAVES++;
+  if (LEAVES >= 2) { submittedEarly = true; clearInterval(timer); for (let k = I; k < ST.length; k++) max += 1; I = ST.length; finish(); return; }
+  if (!$('#warn')) document.body.insertAdjacentHTML('beforeend', `<div id="warn"><b>⚠️ ตรวจพบการ${why}</b><p>เตือนครั้งเดียว ถ้าออกอีกครั้งระบบจะส่งผลสอบทันที<br>ฐานที่ยังไม่ทำได้ 0 คะแนน</p><button onclick="if (splitView()) this.textContent='ยังเปิดจอคู่อยู่ ทำให้เต็มจอก่อน'; else this.parentNode.remove();">เข้าใจแล้ว สอบต่อ</button></div>`);
+}
+let away = false, splitAway = false;
+function gone() { if (!running || away) return; away = true; left('ออกจากหน้าสอบ'); }
+function back() { if (!document.hidden && document.hasFocus()) away = false; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) gone(); else back(); });
+addEventListener('blur', gone); addEventListener('focus', back);
+setInterval(() => { if (!running) return; if (splitView()) { if (!splitAway) { splitAway = true; left('เปิดจอคู่ (split screen)'); } } else splitAway = false; if (document.hidden || !document.hasFocus()) gone(); else back(); }, 300);
+['copy', 'cut', 'contextmenu'].forEach((ev) => document.addEventListener(ev, (e) => { if (running) e.preventDefault(); }));
+$('#main').innerHTML = `<div class="card"><h2 style="font-family:Kanit;margin-top:0">ทดลองสอบแล็บกริ๊ง 5 ฐาน</h2>
+  <p>ตัวอย่างนี้มี 2 ฐานแล็บแร่ · 1 ฐานความถ่วงจำเพาะ · 1 ฐานเนื้อหาแร่ · 1 ฐานจากบทเรียนออนดีมานด์</p>
+  <p class="note">ฐานละ 60–90 วินาที หมดเวลามีเสียงกริ๊งแล้วไปฐานต่อไปเอง ย้อนกลับไม่ได้ · ออกจากหน้าหรือเปิดจอคู่: ครั้งแรกเตือน ครั้งที่ 2 ส่งผลทันที · ตัวอย่างนี้ไม่บันทึกคะแนน</p>
+  <button onclick="start()">เริ่มทดลองสอบ</button></div>`;
+</script>
+</body>
+</html>
