@@ -2,7 +2,14 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="app/labgring.webmanifest">
+<meta name="theme-color" content="#0d0f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="แล็บกริ๊ง">
+<link rel="apple-touch-icon" href="app/icon-180.png">
 <title>แล็บกริ๊ง · ห้องสอบจำลอง (ทดลอง)</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -59,7 +66,9 @@
   #closeup { width: 260px; height: 190px; border-radius: 8px; display: block; background: #222; }
   #toast { position: fixed; left: 50%; top: 290px; transform: translateX(-50%); background: #000c; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 18px; z-index: 7; display: none; text-align: center; max-width: 520px; }
   /* overlays */
-  .ov { position: fixed; inset: 0; background: #07090cf2; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .ov { position: fixed; inset: 0; background: #07090cf2; z-index: 20; display: flex; align-items: safe center; justify-content: center; padding: 20px; overflow-y: auto; }
+  .tip { background: #1f2a35; border-radius: 10px; padding: 8px 12px; margin-top: 10px; font-size: 15px; }
+  #sheetBtn { display: none; border: 0; background: #f4efe2; color: #2a2218; font: inherit; font-size: 14px; border-radius: 999px; padding: 6px 12px; }
   .card { background: #151a20; border-radius: 16px; padding: 22px 26px; max-width: 620px; width: 100%; line-height: 1.6; }
   .card h1 { margin: 0 0 8px; color: #f6b04a; font-size: 26px; }
   .card button.big { border: 0; background: #f6b04a; color: #1a1206; font: inherit; font-weight: 700; font-size: 20px; border-radius: 12px; padding: 12px 26px; margin-top: 12px; }
@@ -70,6 +79,30 @@
   #rot { display: none; }
   @media (orientation: portrait) and (max-width: 900px) { #rot { display: flex; } }
   .hide { display: none !important; }
+  /* phones (landscape): smaller bars, the answer sheet opens from a button */
+  #top { padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
+  #left { left: max(14px, env(safe-area-inset-left)); }
+  @media (max-height: 560px) {
+    #top { height: 44px; gap: 10px; }
+    #clock { font-size: 26px; } #clock small { display: none; }
+    #deskNo { font-size: 14px; } #deskNo b { font-size: 18px; } #dprog { display: none; }
+    .pill { font-size: 12px; padding: 4px 8px; }
+    #hintBtn { font-size: 12px; padding: 5px 10px; }
+    #sheetBtn { display: inline-block; }
+    #left { top: 50px; bottom: 80px; width: 230px; padding: 8px 10px; }
+    #left h2 { font-size: 16px; margin: 4px 0 2px; } #left .q { font-size: 14px; margin: 4px 0; } #left .how { font-size: 12px; }
+    #choices { gap: 5px; margin-top: 6px; } #choices button { font-size: 13px; padding: 6px 8px; }
+    #ready { font-size: 12px; padding: 6px; margin-top: 6px; }
+    #sheet { display: none; top: 50px; bottom: 80px; right: max(10px, env(safe-area-inset-right)); width: 150px; z-index: 8; }
+    #sheet.open { display: block; }
+    #tray { height: 74px; padding: 4px 8px; padding-left: max(8px, env(safe-area-inset-left)); }
+    .grp small { font-size: 10px; } .tool { width: 58px; font-size: 10px; } .tool .ic { font-size: 22px; } .tool small { display: none; }
+    #inspect { top: 50px; padding: 6px; gap: 6px; }
+    #closeup { width: 190px; height: 139px; } #fbar { height: 120px; } #force { width: 34px; }
+    #toast { top: 200px; font-size: 14px; }
+    .card { padding: 14px 16px; font-size: 14px; } .card h1 { font-size: 20px; } .card button.big { font-size: 16px; padding: 8px 18px; }
+    .card .opts button { font-size: 14px; padding: 7px 10px; } table.res { font-size: 13px; }
+  }
 </style>
 </head>
 <body>
@@ -80,6 +113,7 @@
   <div id="deskNo">โต๊ะ <b id="dn">–</b> <span class="nw" id="dprog"></span></div>
   <div class="grow"></div>
   <span class="pill" id="pg">🥽 แว่นตา</span><span class="pill" id="pv">🧤 ถุงมือ</span>
+  <button id="sheetBtn">📝 กระดาษคำตอบ</button>
   <button id="hintBtn">💡 คำใบ้ (เหลือ 3)</button>
 </div>
 
@@ -111,6 +145,8 @@
     <li>เลือกคำตอบทางซ้าย คำตอบจะลงกระดาษคำตอบทางขวา แก้ได้จนกว่าจะกริ๊ง</li>
     <li>คำใบ้ใช้ได้รวม 3 ครั้ง หักครั้งละ 0.5 คะแนน</li>
   </ul>
+  <div class="tip hide" id="iosTip">📱 <b>iPhone / iPad ให้เปิดเต็มจอก่อน:</b> แตะปุ่มแชร์ <span class="nw">(สี่เหลี่ยมมีลูกศรขึ้น)</span> → <b class="nw">เพิ่มไปยังหน้าจอโฮม</b> แล้วเปิดจากไอคอน "แล็บกริ๊ง" บนหน้าจอโฮม</div>
+  <div class="tip hide" id="andTip">📱 อยากได้ไอคอนเปิดเต็มจอ: เมนู ⋮ ของ Chrome → <b class="nw">เพิ่มลงในหน้าจอหลัก</b></div>
   <button class="big" id="startBtn">เริ่มสอบ</button>
 </div></div>
 <div class="ov hide" id="emOv"><div class="card">
@@ -519,12 +555,21 @@ $('#hintBtn').onclick = () => {
 let confirmHint = false;
 $('#ready').onclick = () => { $('#ready').disabled = true; $('#ready').textContent = 'รอเสียงกริ๊ง…'; };
 $('#startBtn').onclick = startExam;
+$('#sheetBtn').onclick = () => { $('#sheet').classList.toggle('open'); size(); };
+// install as an app: iPhone/iPad cannot go full screen from a web page, a Home Screen icon can
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+if (!standalone) { if (isIOS) show('iosTip'); else if (/Android/.test(navigator.userAgent)) show('andTip'); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 // test hook: jump the clock (used by automated checks only)
 window.__skip = () => { timeLeft = 0; };
 window.__pt = (i) => { const o = cur.objs ? cur.objs[i] : deskObjs.children.filter((x) => x.isMesh)[i]; const v = o.position.clone().add(new THREE.Vector3(0, .03, 0)).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
 
 // ---------- loop ----------
-function size() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, -(334 - 184) / 2, 0, w, h); cam.updateProjectionMatrix(); }   // shift the desk into the gap between the panels
+function size() {   // shift the desk into the gap between the side panels
+  const w = innerWidth, h = innerHeight, L = $('#left').getBoundingClientRect().right, sh = $('#sheet'), Rr = getComputedStyle(sh).display === 'none' ? w : sh.getBoundingClientRect().left;
+  R.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, -(L - (w - Rr)) / 2, 0, w, h); cam.updateProjectionMatrix();
+}
 addEventListener('resize', size); size();
 let last = performance.now(), lastSec = 99;
 function loop(now) {
