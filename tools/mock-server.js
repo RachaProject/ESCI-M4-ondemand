@@ -1,0 +1,17 @@
+const fs=require('fs'),vm=require('vm'),crypto=require('crypto'),http=require('http'),path=require('path');
+function Sheet(){this.v=[];}
+Sheet.prototype={appendRow(r){this.v.push(r)},getLastRow(){return this.v.length},getLastColumn(){return Math.max(0,...this.v.map(r=>r.length))},getDataRange(){const s=this;return{getValues:()=>{const w=s.getLastColumn();return s.v.map(r=>{const x=r.slice();while(x.length<w)x.push('');return x})}}},
+ getRange(r,c,n,m){const s=this;if(typeof r==='string')return{setNumberFormat(){}};return{setValues(a){for(let i=0;i<a.length;i++){const row=s.v[r-1+i]||(s.v[r-1+i]=[]);a[i].forEach((v,k)=>row[c-1+k]=v)}},setFontWeight(){}}},deleteRow(i){this.v.splice(i-1,1)},clearContents(){this.v=[]},setFrozenRows(){},setFrozenColumns(){},hideSheet(){}};
+const sheets={};const ss={getSheetByName:n=>sheets[n]||null,insertSheet:n=>(sheets[n]=new Sheet())};const props={};
+const ctx={SpreadsheetApp:{getActiveSpreadsheet:()=>ss},LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},Session:{getScriptTimeZone:()=>'Asia/Bangkok'},
+ PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>props[k]=v})},
+ ContentService:{MimeType:{JSON:1},createTextOutput:(t)=>({t,setMimeType(){return this}})},
+ Utilities:{formatDate:()=>'x',getUuid:()=>crypto.randomUUID(),DigestAlgorithm:{SHA_256:1},Charset:{UTF_8:1},computeDigest:(a,s)=>[...crypto.createHash('sha256').update(s).digest()].map(b=>b>127?b-256:b)},console};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'..','apps-script','Code.gs'),'utf8')+';this.doPost=doPost;this.sheets=null',ctx);
+const D=path.join(__dirname,'..');
+http.createServer((q,r)=>{ if(q.method==='POST'){let b='';q.on('data',d=>b+=d);q.on('end',()=>{const o=ctx.doPost({postData:{contents:b}});r.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});r.end(o.t)});return;}
+ if(q.url==='/dump'){r.end(JSON.stringify(sheets['ผลการเรียน']?sheets['ผลการเรียน'].v:[]));return;}
+ let p=decodeURIComponent(q.url.split('?')[0]); if(p==='/')p='/index.html'; const f=path.join(D,p);
+ if(p==='/config.js'){r.writeHead(200,{'Content-Type':'text/javascript'});r.end(fs.readFileSync(f,'utf8').replace(/api: '[^']*'/,"api: 'http://localhost:8765/api'"));return;}
+ fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return;} r.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'text/javascript':'video/mp4'});r.end(d);});
+}).listen(8765,()=>console.log('up'));
