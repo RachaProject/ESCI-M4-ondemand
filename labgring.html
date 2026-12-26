@@ -14,92 +14,79 @@
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f12; color: #eef1f4; font-family: "Sarabun", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f12; color: #eef1f4; font-family: "Sarabun", system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .nw { white-space: nowrap; }
   #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-  /* top bar */
-  #top { position: fixed; left: 0; right: 0; top: 0; height: 64px; background: #050607e6; display: flex; align-items: center; gap: 22px; padding: 0 18px; z-index: 5; }
-  #clock { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
-  #clock small { display: block; font-size: 12px; font-weight: 400; color: #9aa3ad; }
+  #top { position: fixed; left: 0; right: 0; top: 0; height: 58px; background: linear-gradient(#050607f0, #05060700); display: flex; align-items: center; gap: 14px; padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); z-index: 5; pointer-events: none; }
+  #top > * { pointer-events: auto; }
+  #clock { font-size: 38px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; text-shadow: 0 2px 6px #000; }
   #clock.warn { color: #ff6b5b; }
-  #deskNo { font-size: 18px; } #deskNo b { color: #f6b04a; font-size: 24px; }
+  #deskNo { font-size: 17px; text-shadow: 0 2px 6px #000; } #deskNo b { color: #f6b04a; font-size: 22px; }
   .grow { flex: 1; }
-  .pill { background: #1b2026; border-radius: 999px; padding: 6px 12px; font-size: 15px; }
-  .pill.on { background: #1f4a2e; color: #9ff0b5; }
-  #hintBtn { border: 0; background: #2a2416; color: #f6d27a; font: inherit; font-size: 15px; border-radius: 999px; padding: 8px 14px; }
-  /* left panel */
-  #left { position: fixed; left: 14px; top: 76px; width: 320px; bottom: 132px; background: #0b0d10d9; border-radius: 14px; padding: 14px 16px; overflow-y: auto; z-index: 4; }
-  #left .step { display: inline-block; background: #f6b04a; color: #1a1206; font-weight: 700; border-radius: 6px; padding: 2px 10px; font-size: 14px; }
-  #left h2 { color: #f6b04a; font-size: 22px; margin: 10px 0 4px; }
-  #left .q { font-size: 17px; line-height: 1.5; margin: 8px 0; }
-  #left .how { border-left: 3px solid #f6b04a; padding-left: 10px; color: #dfe4e9; font-size: 15px; line-height: 1.5; }
-  #choices { display: grid; gap: 8px; margin-top: 12px; }
-  #choices button { text-align: left; border: 2px solid #2c333b; background: #151a20; color: #eef1f4; font: inherit; font-size: 16px; border-radius: 10px; padding: 10px 12px; }
+  .pill { background: #1b2026d0; border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+  .pill.on { background: #1f4a2ed0; color: #9ff0b5; }
+  .tbtn { border: 0; background: #1b2026d0; color: #eef1f4; font: inherit; font-size: 14px; border-radius: 999px; padding: 7px 13px; }
+  #hintBtn { background: #2a2416d0; color: #f6d27a; }
+  #sheetBtn { background: #f4efe2; color: #2a2218; }
+  #qcard { position: fixed; left: max(14px, env(safe-area-inset-left)); top: 66px; width: 300px; background: #0b0d10cc; border-radius: 14px; padding: 12px 14px; z-index: 4; max-height: calc(100% - 66px - 124px); overflow-y: auto; backdrop-filter: blur(6px); }
+  #qcard .step { display: inline-block; background: #f6b04a; color: #1a1206; font-weight: 700; border-radius: 6px; padding: 1px 9px; font-size: 13px; }
+  #qcard h2 { color: #f6b04a; font-size: 20px; margin: 8px 0 2px; }
+  #qcard .q { font-size: 16px; line-height: 1.45; margin: 6px 0; }
+  #qcard .how { border-left: 3px solid #f6b04a; padding-left: 9px; color: #d6dce2; font-size: 14px; line-height: 1.45; }
+  #choices { display: grid; gap: 7px; margin-top: 10px; }
+  #choices button { text-align: left; border: 2px solid #2c333b; background: #151a20e6; color: #eef1f4; font: inherit; font-size: 15px; border-radius: 10px; padding: 8px 11px; }
   #choices button.sel { border-color: #f6b04a; background: #2a2010; }
   #choices button:disabled { opacity: .55; }
-  #ready { margin-top: 12px; width: 100%; border: 0; border-radius: 10px; padding: 10px; font: inherit; font-size: 15px; background: #22303b; color: #cfe3f2; }
-  /* answer sheet */
-  #sheet { position: fixed; right: 14px; top: 76px; width: 170px; bottom: 132px; background: #f4efe2; color: #2a2218; border-radius: 6px; padding: 10px 12px; z-index: 4; overflow-y: auto; box-shadow: 0 6px 20px #0008; }
+  #ready { margin-top: 10px; width: 100%; border: 0; border-radius: 10px; padding: 8px; font: inherit; font-size: 14px; background: #22303b; color: #cfe3f2; }
+  #fold { float: right; border: 0; background: none; color: #9aa3ad; font: inherit; font-size: 13px; }
+  #qcard.folded .body { display: none; }
+  #sheet { position: fixed; right: max(14px, env(safe-area-inset-right)); top: 66px; width: 168px; max-height: calc(100% - 66px - 124px); background: #f4efe2; color: #2a2218; border-radius: 6px; padding: 10px 12px; z-index: 6; overflow-y: auto; box-shadow: 0 6px 20px #0008; display: none; }
+  #sheet.open { display: block; }
   #sheet h3 { margin: 0 0 6px; font-size: 15px; text-align: center; border-bottom: 1px solid #b9ad94; padding-bottom: 4px; }
   #sheet .row { display: flex; gap: 6px; font-size: 14px; padding: 2px 4px; border-bottom: 1px dashed #d4c9b0; }
   #sheet .row b { width: 22px; text-align: right; color: #7a6b52; }
-  #sheet .row span { flex: 1; font-family: "Comic Sans MS", "Sarabun", cursive; color: #1d3f8a; }
+  #sheet .row span { flex: 1; color: #1d3f8a; }
   #sheet .row.cur { background: #fff6c8; }
-  #sheet .row.lock span { color: #5a5a5a; }
-  /* tool tray */
-  #tray { position: fixed; left: 0; right: 0; bottom: 0; height: 120px; background: #08090bf0; display: flex; align-items: stretch; gap: 4px; padding: 8px 12px; z-index: 5; overflow-x: auto; }
+  #tray { position: fixed; left: 0; right: 0; bottom: 0; height: 116px; background: linear-gradient(#08090b00, #08090bf2 22%); display: flex; align-items: stretch; gap: 4px; padding: 18px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); z-index: 5; overflow-x: auto; }
   .grp { display: flex; flex-direction: column; }
-  .grp small { color: #7f8892; font-size: 12px; padding-left: 4px; }
+  .grp small { color: #8f98a2; font-size: 11px; padding-left: 4px; }
   .grp .tools { display: flex; gap: 4px; flex: 1; }
-  .tool { width: 84px; border: 2px solid transparent; background: #12161b; color: #dfe4e9; border-radius: 10px; font: inherit; font-size: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.15; padding: 4px; }
-  .tool .ic { font-size: 30px; }
+  .tool { width: 80px; border: 2px solid transparent; background: #12161bd8; color: #dfe4e9; border-radius: 10px; font: inherit; font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.1; padding: 2px; }
+  .tool img { width: 52px; height: 52px; }
   .tool.hold { border-color: #f6b04a; background: #2a2010; }
   .tool.worn { border-color: #3fbf6a; }
-  .sep { width: 1px; background: #262c33; margin: 6px 6px; }
-  /* close-up and force boxes */
-  #inspect { position: fixed; left: 50%; top: 80px; transform: translateX(-50%); display: none; gap: 10px; background: #0b0d10ee; border-radius: 12px; padding: 10px; z-index: 6; pointer-events: none; }
-  #inspect .lab { font-size: 13px; color: #9aa3ad; margin-bottom: 4px; }
-  #force { width: 46px; display: flex; flex-direction: column; align-items: center; }
-  #fbar { position: relative; width: 22px; height: 170px; background: #1c2127; border-radius: 6px; overflow: hidden; }
+  .sep { width: 1px; background: #262c33; margin: 6px 5px; }
+  #force { position: fixed; display: none; z-index: 7; pointer-events: none; background: #0b0d10e0; border-radius: 10px; padding: 6px 8px; font-size: 11px; color: #cfd6dd; width: 74px; text-align: center; }
+  #fbar { position: relative; width: 20px; height: 120px; margin: 4px auto; background: #1c2127; border-radius: 6px; overflow: hidden; }
   #fbar .z { position: absolute; left: 0; right: 0; }
   #ffill { position: absolute; left: 3px; right: 3px; bottom: 3px; background: #eef1f4; border-radius: 3px; }
-  #closeup { width: 260px; height: 190px; border-radius: 8px; display: block; background: #222; }
-  #toast { position: fixed; left: 50%; top: 290px; transform: translateX(-50%); background: #000c; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 18px; z-index: 7; display: none; text-align: center; max-width: 520px; }
-  /* overlays */
+  #toast { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); background: #000c; color: #fff; padding: 8px 16px; border-radius: 10px; font-size: 16px; z-index: 7; display: none; text-align: center; max-width: 480px; }
+  #goggleFrame { position: fixed; inset: 0; pointer-events: none; z-index: 3; display: none; background: radial-gradient(ellipse 62% 70% at 30% 50%, transparent 80%, #0a1a2666 88%, #05090daa 100%), radial-gradient(ellipse 62% 70% at 70% 50%, transparent 80%, #0a1a2666 88%, #05090daa 100%); background-blend-mode: multiply; }
+  #splash { position: fixed; inset: 0; pointer-events: none; z-index: 9; opacity: 0; background: radial-gradient(circle at 50% 70%, #e8f6ff99, transparent 60%); transition: opacity .2s; }
   .ov { position: fixed; inset: 0; background: #07090cf2; z-index: 20; display: flex; align-items: safe center; justify-content: center; padding: 20px; overflow-y: auto; }
-  .tip { background: #1f2a35; border-radius: 10px; padding: 8px 12px; margin-top: 10px; font-size: 15px; }
-  #sheetBtn { display: none; border: 0; background: #f4efe2; color: #2a2218; font: inherit; font-size: 14px; border-radius: 999px; padding: 6px 12px; }
-  .card { background: #151a20; border-radius: 16px; padding: 22px 26px; max-width: 620px; width: 100%; line-height: 1.6; }
+  .card { background: #151a20; border-radius: 16px; padding: 22px 26px; max-width: 640px; width: 100%; line-height: 1.6; }
   .card h1 { margin: 0 0 8px; color: #f6b04a; font-size: 26px; }
   .card button.big { border: 0; background: #f6b04a; color: #1a1206; font: inherit; font-weight: 700; font-size: 20px; border-radius: 12px; padding: 12px 26px; margin-top: 12px; }
   .card .opts { display: grid; gap: 8px; margin-top: 10px; }
   .card .opts button { text-align: left; border: 2px solid #2c333b; background: #0f1317; color: #eef1f4; font: inherit; font-size: 17px; border-radius: 10px; padding: 10px 12px; }
+  .tip { background: #1f2a35; border-radius: 10px; padding: 8px 12px; margin-top: 10px; font-size: 15px; }
   table.res { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 15px; }
   table.res td, table.res th { border-bottom: 1px solid #2c333b; padding: 6px; text-align: left; }
   #rot { display: none; }
   @media (orientation: portrait) and (max-width: 900px) { #rot { display: flex; } }
   .hide { display: none !important; }
-  /* phones (landscape): smaller bars, the answer sheet opens from a button */
-  #top { padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
-  #left { left: max(14px, env(safe-area-inset-left)); }
   @media (max-height: 560px) {
-    #top { height: 44px; gap: 10px; }
-    #clock { font-size: 26px; } #clock small { display: none; }
-    #deskNo { font-size: 14px; } #deskNo b { font-size: 18px; } #dprog { display: none; }
-    .pill { font-size: 12px; padding: 4px 8px; }
-    #hintBtn { font-size: 12px; padding: 5px 10px; }
-    #sheetBtn { display: inline-block; }
-    #left { top: 50px; bottom: 80px; width: 230px; padding: 8px 10px; }
-    #left h2 { font-size: 16px; margin: 4px 0 2px; } #left .q { font-size: 14px; margin: 4px 0; } #left .how { font-size: 12px; }
-    #choices { gap: 5px; margin-top: 6px; } #choices button { font-size: 13px; padding: 6px 8px; }
-    #ready { font-size: 12px; padding: 6px; margin-top: 6px; }
-    #sheet { display: none; top: 50px; bottom: 80px; right: max(10px, env(safe-area-inset-right)); width: 150px; z-index: 8; }
-    #sheet.open { display: block; }
-    #tray { height: 74px; padding: 4px 8px; padding-left: max(8px, env(safe-area-inset-left)); }
-    .grp small { font-size: 10px; } .tool { width: 58px; font-size: 10px; } .tool .ic { font-size: 22px; } .tool small { display: none; }
-    #inspect { top: 50px; padding: 6px; gap: 6px; }
-    #closeup { width: 190px; height: 139px; } #fbar { height: 120px; } #force { width: 34px; }
-    #toast { top: 200px; font-size: 14px; }
+    #top { height: 44px; gap: 8px; }
+    #clock { font-size: 26px; } #deskNo { font-size: 13px; } #deskNo b { font-size: 17px; } #dprog { display: none; }
+    .pill, .tbtn { font-size: 12px; padding: 4px 9px; }
+    #qcard { top: 48px; width: 220px; padding: 7px 9px; max-height: calc(100% - 48px - 80px); }
+    #qcard h2 { font-size: 15px; margin: 3px 0 1px; } #qcard .q { font-size: 13px; margin: 3px 0; } #qcard .how { font-size: 11px; }
+    #choices { gap: 4px; margin-top: 5px; } #choices button { font-size: 12px; padding: 5px 8px; }
+    #ready { font-size: 11px; padding: 5px; margin-top: 5px; }
+    #sheet { top: 48px; width: 140px; max-height: calc(100% - 48px - 80px); }
+    #tray { height: 78px; padding-top: 10px; padding-bottom: 4px; }
+    .grp small { font-size: 9px; } .tool { width: 56px; font-size: 9px; } .tool img { width: 34px; height: 34px; }
+    #fbar { height: 80px; } #force { width: 60px; }
     .card { padding: 14px 16px; font-size: 14px; } .card h1 { font-size: 20px; } .card button.big { font-size: 16px; padding: 8px 18px; }
     .card .opts button { font-size: 14px; padding: 7px 10px; } table.res { font-size: 13px; }
   }
@@ -107,121 +94,119 @@
 </head>
 <body>
 <canvas id="view"></canvas>
+<div id="goggleFrame"></div>
+<div id="splash"></div>
 
 <div id="top">
-  <div id="clock">1:30<small>เวลาที่เหลือของโต๊ะนี้</small></div>
+  <div id="clock">1:30</div>
   <div id="deskNo">โต๊ะ <b id="dn">–</b> <span class="nw" id="dprog"></span></div>
   <div class="grow"></div>
   <span class="pill" id="pg">🥽 แว่นตา</span><span class="pill" id="pv">🧤 ถุงมือ</span>
-  <button id="sheetBtn">📝 กระดาษคำตอบ</button>
-  <button id="hintBtn">💡 คำใบ้ (เหลือ 3)</button>
+  <button class="tbtn" id="camBtn">🎥 มุมกล้อง</button>
+  <button class="tbtn" id="sheetBtn">📝 กระดาษคำตอบ</button>
+  <button class="tbtn" id="hintBtn">💡 คำใบ้ (3)</button>
 </div>
 
-<div id="left">
-  <span class="step" id="stepTag">โต๊ะ –</span>
-  <h2 id="dTitle"></h2>
-  <div class="q" id="dQ"></div>
-  <div class="how" id="dHow"></div>
-  <div id="choices"></div>
-  <button id="ready">พร้อมแล้ว · รอเสียงกริ๊ง</button>
+<div id="qcard">
+  <button id="fold">ย่อ ▲</button><span class="step" id="stepTag">โต๊ะ –</span>
+  <div class="body">
+    <h2 id="dTitle"></h2>
+    <div class="q" id="dQ"></div>
+    <div class="how" id="dHow"></div>
+    <div id="choices"></div>
+    <button id="ready">พร้อมแล้ว · รอเสียงกริ๊ง</button>
+  </div>
 </div>
 
 <div id="sheet"><h3>กระดาษคำตอบ</h3><div id="rows"></div></div>
-
 <div id="tray"></div>
-
-<div id="inspect">
-  <div id="force"><div class="lab">แรง</div><div id="fbar"><div class="z" style="top:0;height:15%;background:#5a1d1d"></div><div class="z" style="top:15%;height:50%;background:#1d4a2c"></div><div id="ffill"></div></div></div>
-  <div><div class="lab" id="cuLab">ภาพขยายผิวแร่</div><canvas id="closeup" width="520" height="380"></canvas></div>
-</div>
+<div id="force">แรงกด<div id="fbar"><div class="z" style="top:0;height:15%;background:#5a1d1d"></div><div class="z" style="top:15%;height:50%;background:#1d4a2c"></div><div id="ffill"></div></div><span id="fz">เบา</span></div>
 <div id="toast"></div>
 
 <div class="ov" id="startOv"><div class="card">
   <h1>🔔 แล็บกริ๊ง · ห้องสอบจำลอง</h1>
-  <div><b>โหมดทดลอง (รอบที่ 1)</b> มี 3 โต๊ะให้ลอง: โต๊ะ 1 ความแข็ง · โต๊ะ 4 แร่คาร์บอเนต · โต๊ะ 13 ขนาดผลึก ยังไม่บันทึกคะแนน</div>
+  <div><b>โหมดทดลอง</b> มี 3 โต๊ะให้ลอง: โต๊ะ 1 ความแข็ง · โต๊ะ 4 แร่คาร์บอเนต · โต๊ะ 13 ขนาดผลึก · ยังไม่บันทึกคะแนน</div>
   <ul>
     <li>โต๊ะละ <b>90 วินาที</b> หมดเวลามีเสียง <b>กริ๊ง!</b> แล้วเดินไปโต๊ะถัดไปเอง ย้อนกลับไม่ได้</li>
-    <li>แตะเครื่องมือที่โต๊ะด้านล่างเพื่อหยิบ แล้วแตะหรือ <b>กดค้างบนแร่แล้วลากถู</b> ยิ่งกดค้างนาน แรงยิ่งมาก</li>
-    <li>เลือกคำตอบทางซ้าย คำตอบจะลงกระดาษคำตอบทางขวา แก้ได้จนกว่าจะกริ๊ง</li>
-    <li>คำใบ้ใช้ได้รวม 3 ครั้ง หักครั้งละ 0.5 คะแนน</li>
+    <li>แตะเครื่องมือที่โต๊ะด้านล่างเพื่อหยิบขึ้นมาถือ แล้วใช้นิ้วพาเครื่องมือไปทดสอบกับแร่เอง <b>ระบบไม่บอกผล ต้องสังเกตเอง</b></li>
+    <li>ขูด: <b>กดค้างให้แรงพอ แล้วลากถู</b> · ไม่ถือเครื่องมือ: ลากที่แร่เพื่อหมุนดู ลากที่โต๊ะเพื่อมองรอบ ๆ · 🎥 มุมกล้อง ซูมเข้าก้อนล่าสุด</li>
+    <li>เลือกคำตอบในการ์ดซ้ายบน คำตอบลงกระดาษคำตอบ แก้ได้จนกว่าจะกริ๊ง · คำใบ้ใช้ได้รวม 3 ครั้ง หักครั้งละ 0.5</li>
   </ul>
-  <div class="tip hide" id="iosTip">📱 <b>iPhone / iPad ให้เปิดเต็มจอก่อน:</b> แตะปุ่มแชร์ <span class="nw">(สี่เหลี่ยมมีลูกศรขึ้น)</span> → <b class="nw">เพิ่มไปยังหน้าจอโฮม</b> แล้วเปิดจากไอคอน "แล็บกริ๊ง" บนหน้าจอโฮม</div>
+  <div class="tip hide" id="iosTip">📱 <b>iPhone / iPad ให้เปิดเต็มจอก่อน:</b> แตะปุ่มแชร์ <span class="nw">(สี่เหลี่ยมมีลูกศรขึ้น)</span> → <b class="nw">เพิ่มไปยังหน้าจอโฮม</b> แล้วเปิดจากไอคอน "แล็บกริ๊ง"</div>
   <div class="tip hide" id="andTip">📱 อยากได้ไอคอนเปิดเต็มจอ: เมนู ⋮ ของ Chrome → <b class="nw">เพิ่มลงในหน้าจอหลัก</b></div>
-  <button class="big" id="startBtn">เริ่มสอบ</button>
+  <button class="big" id="startBtn">กำลังโหลด…</button>
 </div></div>
-<div class="ov hide" id="emOv"><div class="card">
-  <h1>⚠️ กรดกระเด็นโดนมือ!</h1>
-  <div>ต้องทำอะไรเป็นอย่างแรก (เวลายังเดินอยู่)</div>
-  <div class="opts" id="emOpts"></div>
-</div></div>
-<div class="ov hide" id="hintOv"><div class="card"><h1>💡 คำใบ้</h1><div id="hintTxt"></div><button class="big" onclick="hide('hintOv')">เข้าใจแล้ว</button></div></div>
+<div class="ov hide" id="emOv"><div class="card"><h1>⚠️ กรดกระเด็นโดนมือ!</h1><div>ต้องทำอะไรเป็นอย่างแรก (เวลายังเดินอยู่)</div><div class="opts" id="emOpts"></div></div></div>
+<div class="ov hide" id="hintOv"><div class="card"><h1>💡 คำใบ้</h1><div id="hintTxt"></div><button class="big" id="hintOk">เข้าใจแล้ว</button></div></div>
 <div class="ov hide" id="endOv"><div class="card" id="endCard"></div></div>
 <div class="ov" id="rot"><div class="card"><h1>หมุนจอเป็นแนวนอน</h1>ห้องสอบใช้จอแนวนอน</div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/DecalGeometry.js"></script>
 <script>
 'use strict';
 const $ = (s) => document.querySelector(s);
 const show = (id) => $('#' + id).classList.remove('hide'), hide = (id) => $('#' + id).classList.add('hide');
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const DESK_TIME = 90, N_DESK = 20, FORCE_MS = window.__FORCE_MS || 1500;   // hold this long for full force
+const DESK_TIME = 90, N_DESK = 20, FORCE_MS = window.__FORCE_MS || 1500, TOP = .825;
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const lin = (h) => new THREE.Color(h).convertSRGBToLinear();
 
-// ---------- minerals: real hardness, looks of the scanned models ----------
+// ---------- minerals (real hardness; looks of the scanned models) ----------
 const MIN = {
-  galena:     { n: 'กาลีนา', h: 2.5, metal: .95, rough: .22, tint: 0xb9c3d2, cu: '#8d939b' },
-  quartz:     { n: 'ควอตซ์', h: 7, metal: 0, rough: .12, coat: 1, cu: '#e4e9ec' },
-  fluorite:   { n: 'ฟลูออไรต์', h: 4, metal: 0, rough: .18, coat: 1, cu: '#9b7fd0' },
-  calcite:    { n: 'แคลไซต์', h: 3, metal: 0, rough: .22, coat: .8, cu: '#e6c98f', carb: 1 },
-  gypsum:     { n: 'ยิปซัม', h: 2, metal: 0, rough: .75, cu: '#ece7dd' },
-  hematite:   { n: 'ฮีมาไทต์', h: 5.5, metal: .1, rough: .8, cu: '#8e4a36' },
-  magnetite:  { n: 'แมกนีไทต์', h: 6, metal: .6, rough: .42, cu: '#3a2f2f', mag: 1 },
-  pyrolusite: { n: 'ไพโรลูไซต์', h: 2, metal: .15, rough: .62, cu: '#2b2b2e' },
+  galena:     { h: 2.5, metal: .95, rough: .22, tint: 0xb9c3d2 },
+  quartz:     { h: 7, metal: 0, rough: .12, coat: 1 },
+  fluorite:   { h: 4, metal: 0, rough: .18, coat: 1 },
+  calcite:    { h: 3, metal: 0, rough: .22, coat: .8, carb: 1 },
+  gypsum:     { h: 2, metal: 0, rough: .75 },
+  hematite:   { h: 5.5, metal: .1, rough: .8 },
+  magnetite:  { h: 6, metal: .6, rough: .42, mag: 1 },
+  pyrolusite: { h: 2, metal: .15, rough: .62 },
 };
-// ---------- tools on every desk (decoys included) ----------
+// tools: every desk has all of them (decoys included); hover = how high the tip floats above the surface
 const TOOLS = [
-  { g: 'ขูดหาความแข็ง', k: 'nail', ic: '💅', n: 'เล็บ', sub: '2.5', h: 2.5, scr: 1 },
-  { g: 'ขูดหาความแข็ง', k: 'coin', ic: '🪙', n: 'เหรียญทองแดง', sub: '3.5', h: 3.5, scr: 1 },
-  { g: 'ขูดหาความแข็ง', k: 'steel', ic: '🔩', n: 'ตะปูเหล็ก', sub: '5.5', h: 5.5, scr: 1 },
-  { g: 'ขูดหาความแข็ง', k: 'cloth', ic: '🧽', n: 'ผ้าเช็ด' },
-  { g: 'ส่องดู', k: 'lens', ic: '🔍', n: 'แว่นขยาย' },
-  { g: 'สารเคมี', k: 'acid', ic: '🧪', n: 'กรดมะนาว' },
-  { g: 'สารเคมี', k: 'water', ic: '💧', n: 'น้ำกลั่น' },
-  { g: 'อื่น ๆ', k: 'magnet', ic: '🧲', n: 'แม่เหล็ก' },
-  { g: 'ความปลอดภัย', k: 'goggles', ic: '🥽', n: 'แว่นตา', wear: 1 },
-  { g: 'ความปลอดภัย', k: 'gloves', ic: '🧤', n: 'ถุงมือ', wear: 1 },
+  { g: 'ขูดหาความแข็ง', k: 'nail', n: 'เล็บ', h: 2.5, scr: 1, hover: .006 },
+  { g: 'ขูดหาความแข็ง', k: 'coin', n: 'เหรียญทองแดง', h: 3.5, scr: 1, hover: .006 },
+  { g: 'ขูดหาความแข็ง', k: 'steel', n: 'ตะปูเหล็ก', h: 5.5, scr: 1, hover: .006 },
+  { g: 'ขูดหาความแข็ง', k: 'cloth', n: 'ผ้าเช็ด', hover: .004 },
+  { g: 'ส่องดู', k: 'lens', n: 'แว่นขยาย', hover: .065 },
+  { g: 'สารเคมี', k: 'acid', n: 'กรดมะนาว', hover: .045 },
+  { g: 'สารเคมี', k: 'water', n: 'น้ำกลั่น', hover: .045 },
+  { g: 'อื่น ๆ', k: 'magnet', n: 'แม่เหล็ก', hover: .012 },
+  { g: 'ความปลอดภัย', k: 'goggles', n: 'แว่นตา', wear: 1 },
+  { g: 'ความปลอดภัย', k: 'gloves', n: 'ถุงมือ', wear: 1 },
 ];
+const toolDef = (k) => TOOLS.find((t) => t.k === k);
 
-// ---------- desks (round 1: 1, 4, 13; others come later) ----------
+// ---------- desks (this round: 1, 4, 13) ----------
 const DESKS = {
   1: {
-    title: 'แร่ก้อนนี้แข็งเท่าไหร่', how: 'หยิบเครื่องมือขูด แล้วกดค้างบนแร่และลากถู ดูรอยในภาพขยาย',
-    hint: 'เทียบกับเครื่องมือ: เล็บ 2.5 · เหรียญ 3.5 · ตะปู 5.5 ถ้าเครื่องมือขูดแร่เป็นร่อง แปลว่าแร่อ่อนกว่าเครื่องมือนั้น ผงที่ติดอยู่อาจหลอกตา ให้เช็ดก่อนดู',
+    title: 'แร่ก้อนนี้แข็งเท่าไหร่', how: 'หยิบเครื่องมือขูด กดค้างบนแร่ให้แรงพอ แล้วลากถู สังเกตรอยบนผิวแร่เอง',
+    hint: 'เทียบกับเครื่องมือ: เล็บ 2.5 · เหรียญ 3.5 · ตะปู 5.5 ถ้าเครื่องมือขูดแร่เป็นร่องได้ แปลว่าแร่อ่อนกว่าเครื่องมือนั้น เครื่องมือที่อ่อนกว่าแร่จะทิ้งผงไว้ ให้เช็ดผงออกก่อนดู',
     setup() {
       const k = pick(['gypsum', 'calcite', 'fluorite']);
-      return { mins: [{ k, label: '?' }], q: 'แร่ก้อนนี้มีความแข็งอยู่ในช่วงใด (มาตราโมส์)',
-        opts: ['น้อยกว่า 2.5', '2.5 – 3.5', '3.5 – 5.5', 'มากกว่า 5.5'],
-        ans: MIN[k].h < 2.5 ? 0 : MIN[k].h < 3.5 ? 1 : MIN[k].h < 5.5 ? 2 : 3 };
+      return { mins: [{ k, label: '' }], q: 'แร่ก้อนนี้มีความแข็งอยู่ในช่วงใด (มาตราโมส์)',
+        opts: ['น้อยกว่า 2.5', '2.5 – 3.5', '3.5 – 5.5', 'มากกว่า 5.5'], ans: MIN[k].h < 2.5 ? 0 : MIN[k].h < 3.5 ? 1 : MIN[k].h < 5.5 ? 2 : 3 };
     },
   },
   4: {
-    title: 'ก้อนไหนเป็นแร่คาร์บอเนต', how: 'ทดสอบแร่ทั้ง 4 ก้อน ดูผลในภาพขยาย ระวังเรื่องความปลอดภัยเมื่อใช้สารเคมี',
+    title: 'ก้อนไหนเป็นแร่คาร์บอเนต', how: 'ทดสอบแร่ทั้ง 4 ก้อน สังเกตผลบนผิวแร่เอง ระวังเรื่องความปลอดภัยเมื่อใช้สารเคมี',
     hint: 'แร่คาร์บอเนตทำปฏิกิริยากับกรด เกิดฟองแก๊สคาร์บอนไดออกไซด์ อย่าลืมใส่แว่นตาและถุงมือก่อนใช้กรด',
     safety: 1, emergency: 1,
     setup() {
-      const ks = shuffle(['calcite', 'quartz', 'gypsum', 'fluorite']), L = 'ABCD';
-      return { mins: ks.map((k, i) => ({ k, label: L[i] })), q: 'แร่ก้อนใดเป็นแร่คาร์บอเนต',
-        opts: ['ก้อน A', 'ก้อน B', 'ก้อน C', 'ก้อน D'], ans: ks.indexOf('calcite') };
+      const ks = shuffle(['calcite', 'quartz', 'gypsum', 'fluorite']);
+      return { mins: ks.map((k, i) => ({ k, label: 'ABCD'[i] })), q: 'แร่ก้อนใดเป็นแร่คาร์บอเนต', opts: ['ก้อน A', 'ก้อน B', 'ก้อน C', 'ก้อน D'], ans: ks.indexOf('calcite') };
     },
   },
   13: {
-    title: 'หินก้อนไหนเย็นตัวช้ากว่า', how: 'หยิบแว่นขยายแล้วแตะหินแต่ละก้อน เทียบขนาดผลึกกับไม้บรรทัด (1 ช่อง = 1 ซม.)',
-    hint: 'แมกมาที่เย็นตัวช้า ผลึกมีเวลาโตจึงมีขนาดใหญ่ เย็นตัวเร็วผลึกจะเล็กมาก',
+    title: 'หินก้อนไหนเย็นตัวช้ากว่า', how: 'หยิบแว่นขยายแล้วส่องหินทั้ง 2 ก้อน เทียบขนาดผลึกกับไม้บรรทัด (ขีดเล็ก = 1 มม.)',
+    hint: 'แมกมาที่เย็นตัวช้า ผลึกมีเวลาโต จึงมีขนาดใหญ่ เย็นตัวเร็วผลึกจะเล็กมาก',
     setup() {
-      const slow = pick([0, 1]);
-      return { rocks: [slow === 0 ? 'granite' : 'rhyolite', slow === 1 ? 'granite' : 'rhyolite'], q: 'หินก้อนใดเย็นตัวช้ากว่า เพราะอะไร',
-        opts: ['หิน A เพราะผลึกใหญ่', 'หิน A เพราะผลึกเล็ก', 'หิน B เพราะผลึกใหญ่', 'หิน B เพราะผลึกเล็ก'], ans: slow === 0 ? 0 : 2 };
+      const slowA = Math.random() < .5;
+      return { rocks: slowA ? ['granite', 'rhyolite'] : ['rhyolite', 'granite'], q: 'หินก้อนใดเย็นตัวช้ากว่า เพราะอะไร',
+        opts: ['หิน A เพราะผลึกใหญ่', 'หิน A เพราะผลึกเล็ก', 'หิน B เพราะผลึกใหญ่', 'หิน B เพราะผลึกเล็ก'], ans: slowA ? 0 : 2 };
     },
   },
 };
@@ -229,118 +214,169 @@ const READY = Object.keys(DESKS).map(Number);
 
 // ---------- sound ----------
 let AC = null;
-function audio() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); return AC; }
+function audio() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; }
 function bell() {
   const a = audio(), t = a.currentTime;
-  [[1318, .5], [2637, .25], [3951, .12]].forEach(([f, v]) => {
-    const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; o.type = 'sine';
-    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + 2.2); o.connect(g).connect(a.destination); o.start(t); o.stop(t + 2.3);
-  });
+  [[1318, .5], [2637, .25], [3951, .12]].forEach(([f, v]) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + 2.2); o.connect(g).connect(a.destination); o.start(t); o.stop(t + 2.3); });
 }
-function tick() { const a = audio(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .08); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .1); }
-function fizz(sec) {
-  const a = audio(), n = a.sampleRate * sec, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
+function tick() { const a = audio(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.1, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .08); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .1); }
+function noise(sec, hp, vol) {
+  const a = audio(), n = Math.floor(a.sampleRate * sec), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < .3 ? 1 : .2) * (1 - i / n);
-  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'highpass'; f.frequency.value = 3000; g.gain.value = .25;
-  s.buffer = b; s.connect(f).connect(g).connect(a.destination); s.start();
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'highpass'; f.frequency.value = hp; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(a.destination); s.start();
 }
+let scrapeT = 0;
+function scrape() { const now = performance.now(); if (now - scrapeT < 90) return; scrapeT = now; noise(.08, 1800, .12); }
+function clink() { const a = audio(), o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = 1900; g.gain.setValueAtTime(.15, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .15); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .16); }
 
-// ---------- 3D room ----------
+// ---------- renderer, room, desks ----------
 const cv = $('#view');
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
 R.setPixelRatio(Math.min(devicePixelRatio, 2));
-R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .95;
+const MAXANI = R.capabilities.getMaxAnisotropy();
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1a1d22);
-const cam = new THREE.PerspectiveCamera(48, 1, .02, 60);
+const cam = new THREE.PerspectiveCamera(50, 1, .01, 60);
 const pm = new THREE.PMREMGenerator(R), es = new THREE.Scene(); es.background = new THREE.Color(0x202326);
-[[0, 6, 1, 8, 0xffffff], [-6, 2, 3, 3, 0xffe8cc], [6, 2, -2, 3, 0xd6e6ff]].forEach(([x, y, z, s, c]) => {
-  const p = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); p.position.set(x, y, z); p.lookAt(0, 0, 0); es.add(p);
-});
+[[0, 6, 1, 8, 0xffffff], [-6, 2, 3, 3, 0xffe8cc], [6, 2, -2, 3, 0xd6e6ff]].forEach(([x, y, z, s, c]) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); p.position.set(x, y, z); p.lookAt(0, 0, 0); es.add(p); });
 scene.environment = pm.fromScene(es, .04).texture;
-scene.add(new THREE.HemisphereLight(0xfff4e6, 0x2a2520, .55));
-const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(2, 6, 3); scene.add(sun);
-const lin = (h) => new THREE.Color(h).convertSRGBToLinear();
-const W = 14, D = 10;   // room size (m)
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(W + 2, D + 2), new THREE.MeshStandardMaterial({ color: lin(0x6f6a62), roughness: .9 }));
-floor.rotation.x = -Math.PI / 2; scene.add(floor);
+scene.add(new THREE.HemisphereLight(0xfff4e6, 0x2a2520, .5));
+const lamp = new THREE.DirectionalLight(0xffffff, .95); lamp.position.set(1, 4, 2); scene.add(lamp); scene.add(lamp.target);
+const W = 14, D = 10;
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(W + 2, D + 2), new THREE.MeshStandardMaterial({ color: lin(0x6f6a62), roughness: .9 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
 const wallM = new THREE.MeshStandardMaterial({ color: lin(0xdcd6cb), roughness: 1 });
-[[0, -D / 2 - .4, 0], [0, D / 2 + .4, Math.PI], [-W / 2 - .4, 0, Math.PI / 2], [W / 2 + .4, 0, -Math.PI / 2]].forEach(([x, z, r]) => {
-  const w = new THREE.Mesh(new THREE.PlaneGeometry(W + 2, 3.2), wallM); w.position.set(x, 1.6, z); w.rotation.y = r; scene.add(w);
-});
-function labelTex(text, w = 256, h = 128, bg = '#f6b04a', fg = '#1a1206', size = 64) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
-  g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = `700 ${size}px Sarabun, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 4);
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
-}
-// 20 desks round the room walls, 5 per side, numbered clockwise
+[[0, -D / 2 - .4, 0], [0, D / 2 + .4, Math.PI], [-W / 2 - .4, 0, Math.PI / 2], [W / 2 + .4, 0, -Math.PI / 2]].forEach(([x, z, r]) => { const w = new THREE.Mesh(new THREE.PlaneGeometry(W + 2, 3.2), wallM); w.position.set(x, 1.6, z); w.rotation.y = r; scene.add(w); });
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = MAXANI; return t; }
+function labelTex(text, bg = '#f6b04a', fg = '#1a1206', w = 256, h = 128, size = 64) { return canvasTex(w, h, (g) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = `700 ${size}px Sarabun, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 4); }); }
+const topTex = canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#5f6973'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '90,80,70'},${Math.random() * .06})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); } });
+const topM = new THREE.MeshStandardMaterial({ map: topTex, roughness: .7 }), legM = new THREE.MeshStandardMaterial({ color: lin(0x9aa0a6), metalness: .7, roughness: .4 });
 const DESKPOS = [];
-const topM = new THREE.MeshStandardMaterial({ color: lin(0x2e3a44), roughness: .55 }), legM = new THREE.MeshStandardMaterial({ color: lin(0x9aa0a6), metalness: .7, roughness: .4 });
 for (let i = 0; i < N_DESK; i++) {
-  const side = Math.floor(i / 5), j = i % 5;
-  let x, z, ry;
+  const side = Math.floor(i / 5), j = i % 5; let x, z, ry;
   if (side === 0) { x = -W / 2 + 2 + j * (W - 4) / 4; z = -D / 2 + .7; ry = 0; }
   else if (side === 1) { x = W / 2 - .7; z = -D / 2 + 2 + j * (D - 4) / 4; ry = -Math.PI / 2; }
   else if (side === 2) { x = W / 2 - 2 - j * (W - 4) / 4; z = D / 2 - .7; ry = Math.PI; }
   else { x = -W / 2 + .7; z = D / 2 - 2 - j * (D - 4) / 4; ry = Math.PI / 2; }
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry;
-  const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, .05, .8), topM); top.position.y = .8; g.add(top);
-  [[-.7, -.35], [.7, -.35], [-.7, .35], [.7, .35]].forEach(([a, b]) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .78), legM); l.position.set(a, .39, b); g.add(l); });
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(.3, .15, .02), new THREE.MeshBasicMaterial({ map: labelTex('โต๊ะ ' + (i + 1)) }));
-  plate.position.set(0, .9, -.33); plate.rotation.x = -.35; g.add(plate);
-  const big = new THREE.Mesh(new THREE.PlaneGeometry(.5, .25), new THREE.MeshBasicMaterial({ map: labelTex(String(i + 1), 256, 128, '#20262d', '#f6b04a', 90) }));
-  big.position.set(0, 1.55, -.45); g.add(big);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.2, .04, .7), topM); top.position.y = TOP - .02; g.add(top);
+  [[-.55, -.3], [.55, -.3], [-.55, .3], [.55, .3]].forEach(([a, b]) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, TOP - .04), legM); l.position.set(a, (TOP - .04) / 2, b); g.add(l); });
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(.12, .06), new THREE.MeshBasicMaterial({ map: labelTex('โต๊ะ ' + (i + 1)) }));
+  plate.position.set(-.34, TOP + .001, -.2); plate.rotation.x = -Math.PI / 2; g.add(plate);
+  const big = new THREE.Mesh(new THREE.PlaneGeometry(.4, .2), new THREE.MeshBasicMaterial({ map: labelTex(String(i + 1), '#20262d', '#f6b04a', 256, 128, 90) })); big.position.set(0, 1.5, -.38); g.add(big);
   scene.add(g);
-  const inward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
-  DESKPOS.push({ g, center: new THREE.Vector3(x, .83, z), eye: new THREE.Vector3(x, 1.42, z).addScaledVector(inward, .78) });
+  DESKPOS.push({ g, ry, center: V3(x, TOP, z), inward: V3(0, 0, 1).applyAxisAngle(V3(0, 1, 0), ry) });
 }
 scene.updateMatrixWorld(true);
-let camFrom = null, camTo = null, camT = 1, look = new THREE.Vector3(), lookFrom = new THREE.Vector3(), lookTo = new THREE.Vector3(), zoomed = false;
-function goDesk(i, instant) {
-  const d = DESKPOS[i];
-  camFrom = cam.position.clone(); lookFrom.copy(look);
-  camTo = d.eye.clone(); lookTo.copy(d.center);
-  if (zoomed) camTo.lerp(d.center, .3);
-  camT = instant ? 1 : 0;
+const toWorld = (d, x, z, y = TOP) => { const v = V3(x, y, z).applyMatrix4(d.g.matrixWorld); v.y = y; return v; };
+
+// ---------- camera: eyes of a student standing at the desk ----------
+let curDesk = null, camT = 1, camDur = 1.4, camFrom = V3(0, 0, 0), camTo = V3(0, 0, 0), lookFrom = V3(0, 0, 0), lookTo = V3(0, 0, 0), look = V3(0, 1, -3), yawOff = 0, pitchOff = 0, zoomOn = false, focusPt = null;
+function eyeFor(d) {
+  if (zoomOn && focusPt) return { eye: focusPt.clone().addScaledVector(d.inward, .14).add(V3(0, .17, 0)), at: focusPt.clone() };
+  return { eye: d.center.clone().addScaledVector(d.inward, .36).add(V3(0, .40, 0)), at: d.center.clone().addScaledVector(d.inward, .05) };
+}
+function moveCam(instant, dur = 1.4) {
+  const e = eyeFor(DESKPOS[curDesk]);
+  camFrom.copy(cam.position); lookFrom.copy(look); camTo.copy(e.eye); lookTo.copy(e.at); camDur = dur; camT = instant ? 1 : 0;
   if (instant) { cam.position.copy(camTo); look.copy(lookTo); }
 }
-cam.position.set(0, 1.6, 0); look.set(0, 1, -3);
+function applyOrbit() {   // look around a little from where the student stands
+  if (!yawOff && !pitchOff) return;
+  const off = cam.position.clone().sub(look); off.applyAxisAngle(V3(0, 1, 0), yawOff);
+  const side = V3(0, 1, 0).cross(off).normalize(); off.applyAxisAngle(side, pitchOff); cam.position.copy(look).add(off);
+}
+
+// ---------- tool models (simple shapes are fine for tools; minerals are real scans) ----------
+const metalM = (c, r = .35) => new THREE.MeshStandardMaterial({ color: lin(c), metalness: 1, roughness: r });
+const plainM = (c, r = .6) => new THREE.MeshStandardMaterial({ color: lin(c), roughness: r });
+function bottleLabel(text, bg) { return canvasTex(256, 128, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = '700 54px Sarabun, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 3); }); }
+const lensRT = new THREE.WebGLRenderTarget(512, 512, { encoding: THREE.sRGBEncoding });
+function makeTool(k) {   // tip at the origin, body along +Y
+  const g = new THREE.Group();
+  if (k === 'nail') {   // a fingertip
+    const skin = plainM(0xe0a98a, .55); const f = new THREE.Mesh(new THREE.CylinderGeometry(.008, .0085, .06, 20), skin); f.position.y = .038; g.add(f);
+    const t = new THREE.Mesh(new THREE.SphereGeometry(.008, 20, 14), skin); t.position.y = .008; t.scale.y = 1.1; g.add(t);
+    const n = new THREE.Mesh(new THREE.BoxGeometry(.011, .0016, .014), plainM(0xf4dcd2, .3)); n.position.set(0, .012, .0072); n.rotation.x = .25; g.add(n);
+  } else if (k === 'coin') {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .0018, 36), metalM(0xc07a4a, .3)); c.rotation.z = Math.PI / 2; c.position.y = .012; g.add(c);
+  } else if (k === 'steel') {
+    const s = metalM(0xa8adb3, .3); const b = new THREE.Mesh(new THREE.CylinderGeometry(.0018, .0018, .06, 12), s); b.position.y = .036; g.add(b);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(.0018, .006, 12), s); tip.rotation.x = Math.PI; tip.position.y = .003; g.add(tip);
+    const hd = new THREE.Mesh(new THREE.CylinderGeometry(.0045, .0045, .0015, 20), s); hd.position.y = .067; g.add(hd);
+  } else if (k === 'cloth') {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(.028, .006, .02), plainM(0x4a78b5, 1)); c.position.y = .003; g.add(c);
+    const f = new THREE.Mesh(new THREE.BoxGeometry(.016, .008, .012), plainM(0x3f6aa3, 1)); f.position.y = .009; f.rotation.y = .4; g.add(f);
+  } else if (k === 'lens') {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.03, .0028, 12, 48), plainM(0x202020, .4)); g.add(ring);
+    const glass = new THREE.Mesh(new THREE.CircleGeometry(.0295, 48), new THREE.MeshBasicMaterial({ map: lensRT.texture, toneMapped: false })); g.add(glass);
+    const h = new THREE.Mesh(new THREE.CylinderGeometry(.004, .005, .07, 14), plainM(0x3a2a1c, .5)); h.position.set(0, -.065, 0); g.add(h);
+    g.userData.lens = 1;
+  } else if (k === 'acid' || k === 'water') {
+    const glass = new THREE.MeshPhysicalMaterial({ color: lin(k === 'acid' ? 0xb87a2a : 0xd8ecf5), roughness: .1, metalness: 0, transmission: .5, transparent: true, opacity: .85 });
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, .045, 24), glass); b.position.y = .042; g.add(b);
+    const lb = new THREE.Mesh(new THREE.CylinderGeometry(.0112, .0112, .018, 24, 1, true), new THREE.MeshStandardMaterial({ map: bottleLabel(k === 'acid' ? 'กรด' : 'น้ำกลั่น', k === 'acid' ? '#ffd24a' : '#8fd0ff'), roughness: .7 })); lb.position.y = .042; g.add(lb);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(.0015, .0025, .02, 12), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: .8, transparent: true, opacity: .6, roughness: .05 })); tube.position.y = .01; g.add(tube);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.007, 16, 12), plainM(0x151515, .5)); bulb.position.y = .072; bulb.scale.y = 1.3; g.add(bulb);
+  } else if (k === 'magnet') {
+    const red = plainM(0xc4302b, .45), sil = metalM(0xcfd3d6, .25);
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(.016, .0055, 12, 32, Math.PI), red); arc.position.y = .03; g.add(arc);
+    [-.016, .016].forEach((x) => { const leg = new THREE.Mesh(new THREE.BoxGeometry(.011, .022, .011), red); leg.position.set(x, .019, 0); g.add(leg); const p = new THREE.Mesh(new THREE.BoxGeometry(.0112, .007, .0112), sil); p.position.set(x, .0045, 0); g.add(p); });
+  } else if (k === 'goggles') {
+    const lensM = new THREE.MeshPhysicalMaterial({ color: 0xbfe6ff, transmission: .6, transparent: true, opacity: .7, roughness: .1 });
+    [-.016, .016].forEach((x) => { const e = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, .008, 24), lensM); e.rotation.x = Math.PI / 2; e.position.set(x, .02, 0); g.add(e); });
+    const band = new THREE.Mesh(new THREE.TorusGeometry(.03, .002, 8, 40, Math.PI), plainM(0x2b6cb0)); band.position.y = .02; band.rotation.x = Math.PI / 2; g.add(band);
+  } else if (k === 'gloves') {
+    const m = plainM(0x7fb6e8, .8); const p = new THREE.Mesh(new THREE.BoxGeometry(.026, .03, .009), m); p.position.y = .02; g.add(p);
+    for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.CylinderGeometry(.0028, .0028, .018, 10), m); f.position.set(-.009 + i * .006, .043, 0); g.add(f); }
+    const th = new THREE.Mesh(new THREE.CylinderGeometry(.003, .003, .016, 10), m); th.position.set(.016, .024, 0); th.rotation.z = -.8; g.add(th);
+  }
+  return g;
+}
+// tray pictures: render each tool once
+const THUMB = {};
+(function thumbs() {
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(104, 104); r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping;
+  const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.1)); const dl = new THREE.DirectionalLight(0xffffff, 1.1); dl.position.set(1, 2, 2); s.add(dl); s.add(new THREE.AmbientLight(0xffffff, .3));
+  const c = new THREE.PerspectiveCamera(30, 1, .001, 5);
+  TOOLS.forEach((t) => {
+    const m = makeTool(t.k); if (t.k === 'lens') m.children[1].material = new THREE.MeshPhysicalMaterial({ color: 0xcfe9ff, transparent: true, opacity: .45 });
+    m.rotation.set(.35, .6, -.5); s.add(m);
+    const box = new THREE.Box3().setFromObject(m), ctr = box.getCenter(V3()), sz = box.getSize(V3()).length();
+    c.position.copy(ctr).add(V3(0, 0, sz * 1.45)); c.lookAt(ctr); r.render(s, c); THUMB[t.k] = r.domElement.toDataURL(); s.remove(m);
+  });
+  r.dispose();
+})();
+let hand = null, handKey = null;
+function setHand(k) { if (hand) { scene.remove(hand); hand = null; } handKey = k; if (!k) return; hand = makeTool(k); hand.visible = false; scene.add(hand); }
 
 // ---------- desk objects ----------
 const loader = new THREE.GLTFLoader(), cache = {};
-function model(k) {
-  if (!cache[k]) cache[k] = new Promise((ok, no) => loader.load(`models/${k}.glb`, (g) => ok(g.scene), undefined, no));
-  return cache[k];
-}
+const model = (k) => cache[k] || (cache[k] = new Promise((ok, no) => loader.load(`models/${k}.glb`, (g) => ok(g.scene), undefined, no)));
 let deskObjs = new THREE.Group(); scene.add(deskObjs);
-let pickables = [];
-function sprite(text) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(text, 128, 128, '#ffffff', '#1a1206', 90), depthTest: false }));
-  s.scale.set(.06, .06, 1); s.renderOrder = 5; return s;
-}
-async function placeMinerals(di, mins) {
-  const d = DESKPOS[di], n = mins.length, out = [];
+let pickables = [], items = [];   // items: { group, rest, key?, rock? }
+function cardLabel(text) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.035, .025), new THREE.MeshBasicMaterial({ map: labelTex(text, '#ffffff', '#1a1206', 128, 96, 76) })); m.rotation.x = -Math.PI / 2; return m; }
+async function placeMinerals(d, mins) {
+  const n = mins.length;
   for (let i = 0; i < n; i++) {
-    const m = mins[i], base = await model(m.k), o = base.clone(true), P = MIN[m.k];
-    o.traverse((x) => { if (x.isMesh) { x.material = new THREE.MeshPhysicalMaterial({ map: x.material.map, metalness: P.metal, roughness: P.rough, color: P.tint || 0xffffff, clearcoat: P.coat || 0, clearcoatRoughness: .08, envMapIntensity: P.metal > .3 ? 1.1 : .6 }); x.userData.min = i; } });
-    const box = new THREE.Box3().setFromObject(o), s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-    const sc = (n === 1 ? .2 : .1) / Math.max(s.x, s.y, s.z);
+    const m = mins[i], P = MIN[m.k], base = await model(m.k), o = base.clone(true);
+    o.traverse((x) => { if (x.isMesh) { x.material = new THREE.MeshPhysicalMaterial({ map: x.material.map, metalness: P.metal, roughness: P.rough, color: P.tint || 0xffffff, clearcoat: P.coat || 0, clearcoatRoughness: .08, envMapIntensity: P.metal > .3 ? 1.1 : .6 }); x.userData.item = items.length; pickables.push(x); } });
+    const box = new THREE.Box3().setFromObject(o), s = box.getSize(V3()), c = box.getCenter(V3()), sc = (n === 1 ? .075 : .06) / Math.max(s.x, s.y, s.z);
     o.scale.setScalar(sc); o.position.set(-c.x * sc, -box.min.y * sc, -c.z * sc);
     const g = new THREE.Group(); g.add(o);
-    const lx = n === 1 ? 0 : -.3 + i * (.6 / (n - 1));
-    g.position.copy(new THREE.Vector3(lx, .825, .05).applyMatrix4(d.g.matrixWorld)); g.position.y = .825; g.rotation.y = d.g.rotation.y + Math.random() * 6;
-    if (m.label !== '?') { const sp = sprite(m.label); sp.position.set(0, .2, 0); g.add(sp); }
-    deskObjs.add(g); out.push(g); o.traverse((x) => { if (x.isMesh) pickables.push(x); });
+    const lx = n === 1 ? 0 : -.15 + i * (.3 / (n - 1));
+    g.position.copy(toWorld(d, lx, 0)); g.rotation.y = d.ry + Math.random() * 6;
+    deskObjs.add(g);
+    if (m.label) { const lab = cardLabel(m.label); lab.position.copy(toWorld(d, lx, .055, TOP + .0012)); lab.rotation.z = -d.ry; deskObjs.add(lab); }
+    items.push({ group: g, rest: g.position.clone(), key: m.k });
   }
-  return out;
 }
-// rock slabs for desk 13, drawn so the crystal size difference is unmistakable
+// rock hand samples for desk 13: crystals drawn at true scale (170 px per cm) so a magnifier shows them clearly
 function rockCanvas(kind, w, h, pxPerCm, seed) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
   let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const pal = ['#f2ece4', '#e8a58f', '#2b2827', '#cfc6bd', '#b9b0a7'];
   if (kind === 'granite') {
     g.fillStyle = '#cfc6bd'; g.fillRect(0, 0, w, h);
-    const sz = pxPerCm * .8;   // crystals 0.5-1.3 cm across
+    const pal = ['#f2ece4', '#e8a58f', '#2b2827', '#cfc6bd'], sz = pxPerCm * .8;
     for (let y = -sz; y < h + sz; y += sz * .7) for (let x = -sz; x < w + sz; x += sz * .7) {
       const cx = x + r() * sz * .5, cy = y + r() * sz * .5, rad = sz * (.35 + r() * .45), k = 5 + Math.floor(r() * 3), a0 = r() * 6;
       g.beginPath(); for (let i = 0; i < k; i++) { const a = a0 + i * 6.283 / k, rr = rad * (.7 + r() * .45); g[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
@@ -348,72 +384,103 @@ function rockCanvas(kind, w, h, pxPerCm, seed) {
     }
   } else {
     g.fillStyle = '#c9a99a'; g.fillRect(0, 0, w, h);
-    const gs = Math.max(1, pxPerCm * .025);   // grains about 0.2 mm
+    const gs = Math.max(1, pxPerCm * .025);
     for (let i = 0; i < w * h / (gs * gs * 3); i++) { g.fillStyle = ['#b8978a', '#dcc1b4', '#a8877b', '#e6d3c8'][Math.floor(r() * 4)]; g.fillRect(r() * w, r() * h, gs, gs); }
   }
   return c;
 }
-function placeRocks(di, rocks) {
-  const d = DESKPOS[di];
+function placeRocks(d, rocks) {
   rocks.forEach((kind, i) => {
-    const t = new THREE.CanvasTexture(rockCanvas(kind, 512, 372, 512 / 22, 7 + i * 11)); t.encoding = THREE.sRGBEncoding;
-    const side = new THREE.MeshStandardMaterial({ color: lin(kind === 'granite' ? 0xb8afa6 : 0xb0907f), roughness: .9 });
-    const top = new THREE.MeshStandardMaterial({ map: t, roughness: .75 });
-    const m = new THREE.Mesh(new THREE.BoxGeometry(.22, .04, .16), [side, side, top, side, side, side]);
-    m.position.copy(new THREE.Vector3(i ? .2 : -.2, .845, .05).applyMatrix4(d.g.matrixWorld)); m.position.y = .845; m.rotation.y = d.g.rotation.y;
-    m.userData.min = i; deskObjs.add(m); pickables.push(m);
-    const sp = sprite('AB'[i]); sp.position.copy(m.position).add(new THREE.Vector3(0, .1, 0)); deskObjs.add(sp);
+    const t = new THREE.CanvasTexture(rockCanvas(kind, 2048, 1536, 2048 / 12, 7 + i * 11)); t.encoding = THREE.sRGBEncoding; t.anisotropy = MAXANI;
+    const side = new THREE.MeshStandardMaterial({ color: lin(kind === 'granite' ? 0xb8afa6 : 0xb0907f), roughness: .9 }), top = new THREE.MeshStandardMaterial({ map: t, roughness: .75 });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(.12, .025, .09), [side, side, top, side, side, side]);
+    m.position.copy(toWorld(d, i ? .08 : -.08, -.01, TOP + .0125)); m.rotation.y = d.ry; m.userData.item = items.length;
+    deskObjs.add(m); pickables.push(m); items.push({ group: m, rest: m.position.clone(), rock: kind });
+    const lab = cardLabel('AB'[i]); lab.position.copy(toWorld(d, i ? .08 : -.08, .072, TOP + .0012)); lab.rotation.z = -d.ry; deskObjs.add(lab);
   });
+  const rt = canvasTex(2400, 200, (g, w, h) => {   // steel ruler, 1 mm ticks
+    g.fillStyle = '#e9edf0'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.strokeStyle = '#111';
+    for (let mm = 0; mm <= 240; mm++) { const x = 20 + mm * ((w - 40) / 240), L = mm % 10 === 0 ? 90 : mm % 5 === 0 ? 60 : 36; g.lineWidth = mm % 10 === 0 ? 4 : 2.5; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, L); g.stroke(); if (mm % 10 === 0) { g.font = '600 54px Sarabun, sans-serif'; g.fillText(String(mm / 10), x + 6, 160); } }
+  });
+  const sideM = plainM(0xbfc5ca);
+  const ruler = new THREE.Mesh(new THREE.BoxGeometry(.24, .0015, .02), [sideM, sideM, new THREE.MeshStandardMaterial({ map: rt, metalness: .3, roughness: .4 }), sideM, sideM, sideM]);
+  ruler.position.copy(toWorld(d, 0, .045, TOP + .00075)); ruler.rotation.y = d.ry; deskObjs.add(ruler);
+}
+
+// ---------- marks on the mineral surface (decals) ----------
+const decalTex = {
+  groove: canvasTex(512, 96, (g, w, h) => {   // a scratch: dark broken groove with a bright lip
+    for (let x = 30; x < w - 30; x += 2) { const t = Math.min(1, (x - 30) / 60, (w - 30 - x) / 60), y = h / 2 + Math.sin(x * .05) * 2; g.fillStyle = `rgba(25,18,12,${.85 * t})`; g.fillRect(x, y - 7 - Math.random() * 3, 2, 12 + Math.random() * 4); g.fillStyle = `rgba(255,255,255,${.7 * t})`; g.fillRect(x, y + 7 + Math.random() * 2, 2, 3); }
+  }),
+  copper: canvasTex(512, 96, (g, w, h) => { for (let i = 0; i < 2600; i++) { const x = 30 + Math.random() * (w - 60), t = Math.min(1, (x - 30) / 80, (w - 30 - x) / 80); g.fillStyle = `rgba(${170 + Math.random() * 40},${95 + Math.random() * 30},${50 + Math.random() * 20},${.55 * t})`; g.fillRect(x, h / 2 - 14 + Math.random() * 28, 2 + Math.random() * 4, 2 + Math.random() * 3); } }),
+  steel: canvasTex(512, 96, (g, w, h) => { for (let i = 0; i < 2600; i++) { const x = 30 + Math.random() * (w - 60), t = Math.min(1, (x - 30) / 80, (w - 30 - x) / 80), v = 120 + Math.random() * 60; g.fillStyle = `rgba(${v},${v + 4},${v + 10},${.6 * t})`; g.fillRect(x, h / 2 - 12 + Math.random() * 24, 2 + Math.random() * 4, 2 + Math.random() * 3); } }),
+  wet: canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(40,40,45,.35)'); gr.addColorStop(.75, 'rgba(40,40,45,.28)'); gr.addColorStop(1, 'rgba(40,40,45,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }),
+  foam: canvasTex(256, 256, (g, w, h) => { for (let i = 0; i < 260; i++) { const a = Math.random() * 6.28, rr = Math.random() * 100; g.strokeStyle = `rgba(255,255,255,${.5 + Math.random() * .4})`; g.lineWidth = 2; g.beginPath(); g.arc(w / 2 + Math.cos(a) * rr, h / 2 + Math.sin(a) * rr, 2 + Math.random() * 7, 0, 7); g.stroke(); } }),
+};
+const decalMat = (tex, extra = {}) => new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: .8, ...extra });
+let decals = [];
+function addDecal(mesh, pos, normal, dir, len, wid, kind) {
+  const z = normal.clone().normalize(), x = dir.clone().sub(z.clone().multiplyScalar(dir.dot(z)));
+  if (x.lengthSq() < 1e-8) x.set(1, 0, 0).cross(z); x.normalize();
+  const y = z.clone().cross(x), eul = new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+  const geo = new THREE.DecalGeometry(mesh, pos, eul, V3(len, wid, .02));
+  const mat = kind === 'wet' ? decalMat(decalTex.wet, { roughness: .05 }) : decalMat(decalTex[kind], kind === 'foam' ? { roughness: .6 } : {});
+  const m = new THREE.Mesh(geo, mat); m.renderOrder = 2;
+  const it = items[mesh.userData.item]; it.group.updateMatrixWorld(true); m.applyMatrix4(new THREE.Matrix4().copy(it.group.matrixWorld).invert()); it.group.add(m);   // stays on its mineral
+  decals.push({ m, kind, item: mesh.userData.item, at: pos.clone() });
+}
+
+// ---------- bubbles and drops ----------
+const bubTex = canvasTex(64, 64, (g) => { g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 5; g.beginPath(); g.arc(32, 32, 24, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(32, 32, 22, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(24, 22, 6, 0, 7); g.fill(); });
+const bubbles = [], fizzers = [], drops = [];
+function spawnBubble(f) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubTex, transparent: true, depthWrite: false }));
+  const a = Math.random() * 6.28, r = Math.random() * .007;
+  s.position.copy(f.at).add(V3(Math.cos(a) * r, 0, Math.sin(a) * r)).addScaledVector(f.n, .001);
+  s.userData = { v: .004 + Math.random() * .008, life: 0, max: .4 + Math.random() * .7, n: f.n, size: .0025 + Math.random() * .0035 };
+  s.scale.setScalar(.0005); scene.add(s); bubbles.push(s);
 }
 
 // ---------- exam state ----------
-let order = [], step = 0, cur = null, timeLeft = DESK_TIME, running = false, hintsLeft = 3, worn = { goggles: 0, gloves: 0 }, held = null;
-let sheet = {};   // desk number -> { pick, text }
-let emergencyAt = null, emergencyDone = false;
-const log = [];   // what each student did, for the teacher later
+let order = [], step = 0, cur = null, timeLeft = DESK_TIME, running = false, hintsLeft = 3, worn = { goggles: 0, gloves: 0 };
+let sheet = {}, emergencyAt = null, emergencyDone = false;
+const log = [];
 function startExam() {
   audio();
-  try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } catch (e) {}
+  try { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
   const start = Math.floor(Math.random() * READY.length);
   order = READY.slice(start).concat(READY.slice(0, start));
   emergencyAt = pick(READY.filter((n) => DESKS[n].emergency));
-  hide('startOv'); running = true; step = 0; drawSheet(); enterDesk(true);
+  hide('startOv'); running = true; step = 0; enterDesk(true);
+}
+function clearDesk() {
+  items.forEach((it) => { if (it.group.parent) it.group.parent.remove(it.group); }); deskObjs.clear(); items = []; pickables = []; decals = [];
+  bubbles.forEach((b) => scene.remove(b)); bubbles.length = 0; fizzers.length = 0; drops.forEach((d) => scene.remove(d.m)); drops.length = 0;
 }
 async function enterDesk(instant) {
   const no = order[step], def = DESKS[no];
-  deskObjs.clear(); pickables = []; marks = {}; selMin = -1; held = null; worn = { goggles: 0, gloves: 0 }; drawTray(); drawWorn();
-  cur = { no, def, ...def.setup(), pick: null, flags: {}, used: new Set(), hints: 0 };
-  timeLeft = DESK_TIME; hide2();
-  goDesk(no - 1, instant);
+  clearDesk(); setHand(null); worn = { goggles: 0, gloves: 0 }; drawWorn(); drawTray();
+  cur = { no, def, ...def.setup(), pick: null, flags: {}, used: [], hints: 0 };
+  timeLeft = DESK_TIME; zoomOn = false; focusPt = null; yawOff = 0; pitchOff = 0;
+  curDesk = no - 1; moveCam(instant, 2.2);
+  const d = DESKPOS[curDesk]; lamp.position.copy(d.center).add(V3(.3, 1.2, 0)).addScaledVector(d.inward, .5); lamp.target.position.copy(d.center);
   $('#dn').textContent = no; $('#dprog').textContent = `· ข้อที่ ${step + 1} จาก ${order.length}`;
   $('#stepTag').textContent = 'โต๊ะ ' + no; $('#dTitle').textContent = def.title; $('#dQ').textContent = cur.q; $('#dHow').textContent = def.how;
   $('#choices').innerHTML = cur.opts.map((o, i) => `<button data-i="${i}">${o}</button>`).join('');
   [...$('#choices').children].forEach((b) => b.onclick = () => choose(+b.dataset.i));
-  $('#ready').disabled = false; $('#ready').textContent = 'พร้อมแล้ว · รอเสียงกริ๊ง';
+  $('#ready').disabled = false; $('#ready').textContent = 'พร้อมแล้ว · รอเสียงกริ๊ง'; $('#qcard').classList.remove('folded'); $('#fold').textContent = 'ย่อ ▲';
   drawSheet();
-  if (cur.mins) cur.objs = await placeMinerals(no - 1, cur.mins);
-  if (cur.rocks) placeRocks(no - 1, cur.rocks);
+  if (cur.mins) await placeMinerals(d, cur.mins);
+  if (cur.rocks) placeRocks(d, cur.rocks);
 }
-function choose(i) {
-  if (!running) return;
-  cur.pick = i; [...$('#choices').children].forEach((b, j) => b.classList.toggle('sel', j === i));
-  sheet[cur.no] = { pick: i, text: cur.opts[i] }; drawSheet();
-}
-function drawSheet() {
-  let h = '';
-  for (let n = 1; n <= N_DESK; n++) {
-    const a = sheet[n], isCur = cur && cur.no === n, done = a && a.locked;
-    h += `<div class="row${isCur ? ' cur' : ''}${done ? ' lock' : ''}"><b>${n}</b><span>${a ? a.text : ''}</span></div>`;
-  }
-  $('#rows').innerHTML = h;
-}
+function choose(i) { if (!running || !cur) return; cur.pick = i; [...$('#choices').children].forEach((b, j) => b.classList.toggle('sel', j === i)); sheet[cur.no] = { pick: i, text: cur.opts[i] }; drawSheet(); }
+function drawSheet() { let h = ''; for (let n = 1; n <= N_DESK; n++) { const a = sheet[n], isCur = cur && cur.no === n; h += `<div class="row${isCur ? ' cur' : ''}"><b>${n}</b><span>${a ? a.text : ''}</span></div>`; } $('#rows').innerHTML = h; }
 function endDesk() {
-  bell();
-  const res = { no: cur.no, pick: cur.pick, ans: cur.ans, ok: cur.pick === cur.ans, flags: cur.flags, used: [...cur.used], hints: cur.hints, opts: cur.opts, timeUsed: DESK_TIME - Math.max(0, timeLeft) };
+  bell(); press = null; $('#force').style.display = 'none';
+  log.push({ no: cur.no, pick: cur.pick, ans: cur.ans, ok: cur.pick === cur.ans, flags: cur.flags, used: cur.used, hints: cur.hints, opts: cur.opts, timeUsed: Math.round(DESK_TIME - Math.max(0, timeLeft)) });
   if (!sheet[cur.no]) sheet[cur.no] = { pick: null, text: '–' };
-  sheet[cur.no].locked = true; log.push(res);
   [...$('#choices').children].forEach((b) => b.disabled = true);
-  step++;
+  step++; cur = null;
   if (step >= order.length) { running = false; setTimeout(finish, 900); return; }
   setTimeout(() => enterDesk(false), 700);
 }
@@ -423,12 +490,10 @@ function finish() {
     let s = r.ok ? 1 : 0; const notes = [];
     if (r.flags.unsafe) { s -= .5; notes.push('ใช้กรดโดยไม่ใส่อุปกรณ์ป้องกัน −0.5'); }
     if (r.flags.emWrong) { s -= .5; notes.push('รับมือกรดกระเด็นไม่ถูก −0.5'); }
-    s = Math.max(0, s) - r.hints * .5; total += s;
-    if (r.hints) notes.push(`ใช้คำใบ้ ${r.hints} ครั้ง −${r.hints * .5}`);
+    s = Math.max(0, s) - r.hints * .5; total += s; if (r.hints) notes.push(`ใช้คำใบ้ ${r.hints} ครั้ง −${r.hints * .5}`);
     return `<tr><td>โต๊ะ ${r.no}</td><td>${r.ok ? '✅' : '❌'} ${r.pick == null ? 'ไม่ได้ตอบ' : r.opts[r.pick]}</td><td>${r.opts[r.ans]}</td><td>${s}</td></tr>` + (notes.length ? `<tr><td></td><td colspan="3" style="color:#f6b04a;font-size:13px">${notes.join(' · ')}</td></tr>` : '');
   }).join('');
-  $('#endCard').innerHTML = `<h1>🔔 หมดเวลาสอบ</h1><div style="font-size:30px"><b>${total}</b> / ${log.length} คะแนน</div><div style="color:#9aa3ad">(โหมดทดลอง แสดงเฉลยให้ดูทันที · สอบจริงเฉลยจะขึ้นหลังครูกดเปิด)</div>
-    <table class="res"><tr><th>โต๊ะ</th><th>คำตอบ</th><th>เฉลย</th><th>คะแนน</th></tr>${rows}</table><button class="big" onclick="location.reload()">ลองอีกครั้ง</button>`;
+  $('#endCard').innerHTML = `<h1>🔔 หมดเวลาสอบ</h1><div style="font-size:30px"><b>${total}</b> / ${log.length} คะแนน</div><div style="color:#9aa3ad">(โหมดทดลอง แสดงเฉลยทันที · สอบจริงเฉลยขึ้นหลังครูกดเปิด)</div><table class="res"><tr><th>โต๊ะ</th><th>คำตอบ</th><th>เฉลย</th><th>คะแนน</th></tr>${rows}</table><button class="big" onclick="location.reload()">ลองอีกครั้ง</button>`;
   show('endOv'); console.log('exam log', JSON.stringify(log));
 }
 
@@ -437,164 +502,194 @@ function drawTray() {
   let h = '', g0 = null;
   TOOLS.forEach((t) => {
     if (t.g !== g0) { if (g0) h += '</div></div><div class="sep"></div>'; h += `<div class="grp"><small>${t.g}</small><div class="tools">`; g0 = t.g; }
-    h += `<button class="tool${held === t.k ? ' hold' : ''}${worn[t.k] ? ' worn' : ''}" data-k="${t.k}"><span class="ic">${t.ic}</span><span>${t.n}</span>${t.sub ? `<small style="color:#f6b04a">${t.sub}</small>` : ''}</button>`;
+    h += `<button class="tool${handKey === t.k ? ' hold' : ''}${worn[t.k] ? ' worn' : ''}" data-k="${t.k}"><img src="${THUMB[t.k]}" alt=""><span>${t.n}</span></button>`;
   });
   $('#tray').innerHTML = h + '</div></div>';
   $('#tray').querySelectorAll('.tool').forEach((b) => b.onclick = () => takeTool(b.dataset.k));
 }
 function takeTool(k) {
-  if (!running) return;
-  const t = TOOLS.find((x) => x.k === k);
-  if (t.wear) { worn[k] = worn[k] ? 0 : 1; cur.used.add(k + (worn[k] ? '+on' : '+off')); drawWorn(); drawTray(); toast(worn[k] ? `ใส่${t.n}แล้ว` : `ถอด${t.n}แล้ว`); return; }
-  held = held === k ? null : k; drawTray();
-  if (held) toast(`หยิบ${t.n} · ${t.scr ? 'กดค้างบนแร่แล้วลากถู' : 'แตะที่แร่หรือหิน'}`);
+  if (!running || !cur) return;
+  const t = toolDef(k); cur.used.push(k);
+  if (t.wear) { worn[k] = worn[k] ? 0 : 1; drawWorn(); drawTray(); return; }
+  setHand(handKey === k ? null : k); drawTray();
 }
-function drawWorn() { $('#pg').classList.toggle('on', !!worn.goggles); $('#pv').classList.toggle('on', !!worn.gloves); }
+function drawWorn() { $('#pg').classList.toggle('on', !!worn.goggles); $('#pv').classList.toggle('on', !!worn.gloves); $('#goggleFrame').style.display = worn.goggles ? 'block' : 'none'; }
 let toastT = 0;
 function toast(t, ms = 1800) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => e.style.display = 'none', ms); }
 
-// ---------- close-up of the surface ----------
-let marks = {}, selMin = -1, fizzUntil = 0, wetSpot = {}, cuMode = 'min', cuRock = null;
-const cu = $('#closeup'), cg = cu.getContext('2d');
-function showInspect(withForce) { $('#inspect').style.display = 'flex'; $('#force').style.display = withForce ? 'flex' : 'none'; }
-function hide2() { $('#inspect').style.display = 'none'; }
-function drawCloseup(now) {
-  if ($('#inspect').style.display === 'none') return;
-  const w = cu.width, h = cu.height;
-  if (cuMode === 'rock') { cg.drawImage(cuRock, 0, 0); return; }
-  if (selMin < 0 || !cur || !cur.mins) return;
-  const m = cur.mins[selMin], P = MIN[m.k];
-  cg.fillStyle = P.cu; cg.fillRect(0, 0, w, h);
-  let s = 3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;   // fixed surface texture
-  for (let i = 0; i < 140; i++) { cg.fillStyle = `rgba(${r() < .5 ? '255,255,255' : '0,0,0'},${.04 + r() * .06})`; cg.beginPath(); cg.ellipse(r() * w, r() * h, 6 + r() * 30, 3 + r() * 12, r() * 3, 0, 7); cg.fill(); }
-  if (wetSpot[selMin]) { cg.fillStyle = 'rgba(160,200,230,.28)'; cg.beginPath(); cg.ellipse(w * .55, h * .5, 70, 46, .3, 0, 7); cg.fill(); }
-  (marks[selMin] || []).forEach((k) => {
-    cg.save(); cg.translate(k.x, k.y); cg.rotate(k.a);
-    if (k.kind === 'groove') {   // a real scratch: dark groove with a bright lip
-      cg.strokeStyle = 'rgba(0,0,0,.7)'; cg.lineWidth = 8; cg.beginPath(); cg.moveTo(-90, 0); cg.lineTo(90, 2); cg.stroke();
-      cg.strokeStyle = 'rgba(255,255,255,.7)'; cg.lineWidth = 3; cg.beginPath(); cg.moveTo(-90, 6); cg.lineTo(90, 8); cg.stroke();
-    } else {   // powder left by a softer tool: a soft smear that wipes off
-      cg.strokeStyle = k.col; cg.globalAlpha = .75; cg.lineWidth = 11; cg.lineCap = 'round'; cg.filter = 'blur(2px)'; cg.beginPath(); cg.moveTo(-90, 0); cg.lineTo(90, 2); cg.stroke();
-    }
-    cg.restore();
-  });
-  if (now < fizzUntil && wetSpot[selMin] === 'acid' && P.carb) {   // CO2 bubbles
-    for (let i = 0; i < 40; i++) { const t = (now / 900 + i * .137) % 1, x = w * .55 + Math.sin(i * 7.1) * 60, y = h * .5 + Math.cos(i * 3.3) * 34 - t * 30; const rr = 4 + (i % 4) * 2.5 * (1 - t * .5); cg.fillStyle = `rgba(255,255,255,${.75 - t * .6})`; cg.strokeStyle = `rgba(60,70,80,${.9 - t * .7})`; cg.lineWidth = 2; cg.beginPath(); cg.arc(x, y, rr, 0, 7); cg.fill(); cg.stroke(); }
+// ---------- pointer: the tool follows the finger; nothing tells the result, the student looks ----------
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), deskPlane = new THREE.Plane(V3(0, 1, 0), -TOP);
+let press = null, aim = null, ptr = { x: 0, y: 0 };
+function hitAt(cx, cy) {
+  const r = cv.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam);
+  const h = ray.intersectObjects(pickables, false)[0];
+  if (h) { const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : V3(0, 1, 0); return { p: h.point, n, obj: h.object, item: h.object.userData.item }; }
+  const p = V3(); if (ray.ray.intersectPlane(deskPlane, p)) return { p, n: V3(0, 1, 0), obj: null, item: -1 };
+  return null;
+}
+function placeHand(hit, down) {
+  if (!hand || !hit) return;
+  const t = toolDef(handKey), hov = down && t.scr ? 0 : t.hover;
+  hand.visible = true;
+  if (hand.userData.lens) { hand.position.copy(hit.p).add(V3(0, t.hover, 0)); hand.lookAt(cam.position); return; }   // the lens faces the eye like a real magnifier
+  const tip = hit.p.clone().addScaledVector(hit.n, hov); hand.position.copy(tip);
+  const toEye = cam.position.clone().sub(tip).normalize(), axis = toEye.clone().multiplyScalar(.55).add(V3(0, .45, 0)).normalize();
+  if (t.k === 'acid' || t.k === 'water' || t.k === 'magnet') axis.set(0, 1, 0).addScaledVector(toEye, .15).normalize();
+  hand.quaternion.setFromUnitVectors(V3(0, 1, 0), axis);
+}
+cv.addEventListener('pointerdown', (e) => {
+  if (!running || !cur || camT < 1) return; audio();
+  ptr = { x: e.clientX, y: e.clientY }; const hit = hitAt(e.clientX, e.clientY); aim = hit;
+  const t = handKey ? toolDef(handKey) : null;
+  press = { t0: e.timeStamp, dist: 0, f: 0, moving: false, item: hit ? hit.item : -1, path: [], tool: t ? t.k : null, mode: 'none' };
+  if (hit && hit.item >= 0) focusPt = items[hit.item].group.position.clone();
+  if (!t) { press.mode = hit && hit.item >= 0 ? 'spin' : 'look'; return; }
+  placeHand(hit, true);
+  if (t.scr && hit && hit.item >= 0 && !items[hit.item].rock) { press.mode = 'scratch'; press.path.push({ p: hit.p.clone(), n: hit.n.clone(), obj: hit.obj }); showForce(e.clientX, e.clientY); }
+  else if (t.k === 'cloth') press.mode = 'wipe';
+  else if (t.k === 'acid' || t.k === 'water') { press.mode = 'drop'; if (hit) dropLiquid(t.k, hit); }
+  else press.mode = 'hold';
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!running || !cur) return;
+  const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y; ptr = { x: e.clientX, y: e.clientY };
+  if (press) {
+    press.dist += Math.hypot(dx, dy);
+    if (press.mode === 'look') { yawOff = Math.max(-.6, Math.min(.6, yawOff - dx * .004)); pitchOff = Math.max(-.25, Math.min(.35, pitchOff - dy * .003)); return; }
+    if (press.mode === 'spin') { items[press.item].group.rotation.y += dx * .012; return; }
+  }
+  const hit = hitAt(e.clientX, e.clientY); if (!hit) return; aim = hit;
+  if (press && press.mode === 'scratch') {
+    if (press.dist > 12 && !press.moving) { press.moving = true; press.f = Math.min(1.05, (e.timeStamp - press.t0) / FORCE_MS); }   // force is set by the hold, kept while rubbing
+    if (press.moving && hit.item === press.item) { press.path.push({ p: hit.p.clone(), n: hit.n.clone(), obj: hit.obj }); if (press.f >= .35 && press.f <= .85) scrape(); }
+    $('#force').style.left = (e.clientX + 40) + 'px'; $('#force').style.top = (e.clientY - 150) + 'px';
+  }
+  if (press && press.mode === 'wipe' && hit.item >= 0) press.path.push({ p: hit.p.clone(), item: hit.item });
+  placeHand(hit, !!press);
+});
+function endPress() {
+  if (!press || !cur) { press = null; return; }
+  const p = press; press = null; $('#force').style.display = 'none';
+  if (aim) placeHand(aim, false);
+  if (p.mode === 'scratch') finishScratch(p);
+  else if (p.mode === 'wipe') {
+    let n = 0; decals = decals.filter((d) => { const near = d.kind !== 'groove' && p.path.some((q) => q.item === d.item && q.p.distanceTo(d.at) < .02); if (near) { d.m.parent.remove(d.m); n++; } return !near; });
+    if (n) cur.used.push('wiped');
   }
 }
-
-// ---------- touch on the desk ----------
-const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-function hitAt(e) {
-  const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-  ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(pickables, false)[0];
-  return h ? h.object.userData.min : -1;
+cv.addEventListener('pointerup', endPress); cv.addEventListener('pointercancel', endPress);
+function showForce(x, y) { const f = $('#force'); f.style.display = 'block'; f.style.left = (x + 40) + 'px'; f.style.top = (y - 150) + 'px'; }
+function finishScratch(p) {
+  const t = toolDef(p.tool), it = items[p.item], P = MIN[it.key];
+  let len = 0; for (let i = 1; i < p.path.length; i++) len += p.path[i].p.distanceTo(p.path[i - 1].p);
+  if (!p.moving || len < .01) return;                        // just a tap: nothing happens
+  if (p.f < .35) return;                                    // too light: no mark
+  if (p.f > .85) { cur.flags.tooHard = (cur.flags.tooHard || 0) + 1; toast('กดแรงเกินไป เครื่องมือลื่นหลุด ลองใหม่'); clink(); return; }
+  const a = p.path[0], b = p.path[p.path.length - 1], mid = p.path[Math.floor(p.path.length / 2)], dir = b.p.clone().sub(a.p);
+  const n = V3(); p.path.forEach((q) => n.add(q.n)); n.normalize();
+  const L = Math.min(.05, a.p.distanceTo(b.p) + .004);
+  cur.used.push('scr:' + t.k);
+  if (t.h > P.h) addDecal(mid.obj, mid.p, n, dir, L, .0035, 'groove');           // harder tool: a real groove
+  else if (t.k !== 'nail') addDecal(mid.obj, mid.p, n, dir, L, .006, t.k === 'coin' ? 'copper' : 'steel');   // softer tool: powder that wipes off
 }
-let press = null;
-cv.addEventListener('pointerdown', (e) => {
-  if (!running || !cur) return;
-  const i = hitAt(e); if (i < 0) return;
-  press = { i, t0: e.timeStamp, x: e.clientX, y: e.clientY, dist: 0, f: 0, moving: false };
-  const t = TOOLS.find((x) => x.k === held);
-  if (t && t.scr && cur.mins) { selMin = i; cuMode = 'min'; showInspect(true); $('#cuLab').textContent = 'ภาพขยายผิวแร่ ' + (cur.mins[i].label === '?' ? '' : 'ก้อน ' + cur.mins[i].label); }
-});
-cv.addEventListener('pointermove', (e) => { if (press) { press.dist += Math.hypot(e.clientX - press.x, e.clientY - press.y); press.x = e.clientX; press.y = e.clientY; if (press.dist > 12 && !press.moving) { press.moving = true; press.f = Math.min(1.05, (e.timeStamp - press.t0) / FORCE_MS); } } });   // force is set by the hold, then kept while rubbing
-cv.addEventListener('pointerup', () => {
-  if (!press || !cur) { press = null; return; } const p = press; press = null;
-  const t = TOOLS.find((x) => x.k === held);
-  if (!t) { toast('หยิบเครื่องมือจากโต๊ะด้านล่างก่อน'); return; }
-  cur.used.add(t.k);
-  if (cur.rocks) { useOnRock(t, p.i); return; }
-  const m = cur.mins[p.i], P = MIN[m.k], name = m.label === '?' ? 'แร่' : 'ก้อน ' + m.label;
-  selMin = p.i; cuMode = 'min'; $('#cuLab').textContent = 'ภาพขยายผิวแร่ ' + (m.label === '?' ? '' : name);
-  if (t.scr) {
-    if (p.dist < 40) { toast('ต้องลากถูไปบนแร่ ไม่ใช่แตะเฉย ๆ'); return; }
-    if (p.f < .35) { toast('แรงน้อยไป ยังไม่เกิดรอย ลองกดค้างนานขึ้น'); return; }
-    if (p.f > .85) { cur.flags.tooHard = (cur.flags.tooHard || 0) + 1; toast('กดแรงเกินไป เครื่องมือลื่นหลุด ทดสอบไม่ได้ ลองใหม่'); return; }
-    const list = marks[p.i] = marks[p.i] || [], y = 40 + (list.length % 5) * 64;
-    if (t.h > P.h) list.push({ kind: 'groove', x: 260, y, a: (Math.random() - .5) * .3, tool: t.k });
-    else if (t.k !== 'nail') list.push({ kind: 'powder', x: 260, y, a: (Math.random() - .5) * .3, col: t.k === 'coin' ? '#c47a45' : '#8a8f96', tool: t.k });
-    showInspect(false); toast(`ขูดด้วย${t.n}แล้ว ดูในภาพขยาย`);
-    cur.flags['scr_' + t.k] = 1;
-  } else if (t.k === 'cloth') {
-    const before = (marks[p.i] || []).length; marks[p.i] = (marks[p.i] || []).filter((k) => k.kind === 'groove'); wetSpot[p.i] = 0;
-    showInspect(false); toast(before ? 'เช็ดผงออกแล้ว ดูอีกครั้งว่ายังเหลือรอยไหม' : 'เช็ดแล้ว'); cur.flags.wiped = 1;
-  } else if (t.k === 'lens') { showInspect(false); toast('ส่องด้วยแว่นขยาย'); }
-  else if (t.k === 'acid' || t.k === 'water') {
-    wetSpot[p.i] = t.k; showInspect(false);
-    if (t.k === 'acid') {
-      if (cur.def.safety && !(worn.goggles && worn.gloves)) cur.flags.unsafe = 1;
-      if (P.carb) { fizzUntil = performance.now() + 4000; fizz(2.5); }
-      if (cur.def.emergency && cur.no === emergencyAt && !emergencyDone) { emergencyDone = true; setTimeout(emergency, 1200); }
-    }
-    toast(`หยด${t.n}บน${name}แล้ว ดูในภาพขยาย`);
-  } else if (t.k === 'magnet') { toast(P.mag ? `🧲 ${name} ดูดติดแม่เหล็ก!` : `${name} ไม่ดูดติดแม่เหล็ก`); }
-});
-function useOnRock(t, i) {
-  if (t.k !== 'lens') { toast(t.k === 'acid' || t.k === 'water' ? 'หยดแล้ว ไม่เห็นการเปลี่ยนแปลง' : 'ทดสอบนี้ไม่ช่วยตอบคำถามของโต๊ะนี้'); return; }
-  const c = rockCanvas(cur.rocks[i], 520, 380, 150, 31 + i * 17), g = c.getContext('2d');   // 3.5 cm view
-  g.fillStyle = '#f7f1d8'; g.fillRect(0, 330, 520, 50); g.strokeStyle = '#222'; g.fillStyle = '#222'; g.font = '600 18px Sarabun, sans-serif'; g.lineWidth = 2;
-  for (let k = 0; k <= 3; k++) { const x = 20 + k * 150; g.beginPath(); g.moveTo(x, 330); g.lineTo(x, 352); g.stroke(); g.fillText(k + ' ซม.', x + 4, 372); for (let mm = 1; mm < 10 && k < 3; mm++) { g.beginPath(); g.moveTo(x + mm * 15, 330); g.lineTo(x + mm * 15, mm === 5 ? 345 : 339); g.stroke(); } }
-  cuRock = c; cuMode = 'rock'; $('#cuLab').textContent = 'ส่องหิน ' + 'AB'[i] + ' ด้วยแว่นขยาย'; showInspect(false);
+function dropLiquid(k, hit) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(.0022, 12, 10), new THREE.MeshPhysicalMaterial({ color: k === 'acid' ? 0xffe6a0 : 0xeaf6ff, transmission: .7, transparent: true, opacity: .9, roughness: .05 }));
+  const from = hit.p.clone().addScaledVector(hit.n, toolDef(k).hover); m.position.copy(from); scene.add(m);
+  drops.push({ m, from, to: hit.p.clone(), n: hit.n.clone(), obj: hit.obj, item: hit.item, k, t: 0 });
+  cur.used.push('drop:' + k);
+  if (k === 'acid') {
+    if (cur.def.safety && !(worn.goggles && worn.gloves)) cur.flags.unsafe = 1;
+    if (cur.def.emergency && cur.no === emergencyAt && !emergencyDone) { emergencyDone = true; setTimeout(emergency, 1500); }
+  }
+}
+function landDrop(d) {
+  scene.remove(d.m);
+  if (!cur || d.item < 0 || !d.obj || !items[d.item] || items[d.item].rock) return;
+  addDecal(d.obj, d.to, d.n, V3(1, 0, 0), .016, .016, 'wet');
+  if (d.k === 'acid' && MIN[items[d.item].key].carb) {   // calcite: CO2 fizz you can see and hear
+    fizzers.push({ at: d.to.clone(), n: d.n.clone(), start: performance.now(), until: performance.now() + 7000, rate: 45, acc: 0 });
+    addDecal(d.obj, d.to, d.n, V3(1, 0, 0), .02, .02, 'foam'); noise(3, 3200, .22);
+  }
 }
 function emergency() {
+  if (!cur) return;
+  $('#splash').style.opacity = 1; setTimeout(() => $('#splash').style.opacity = 0, 350);
   const opts = shuffle([['ล้างด้วยน้ำสะอาดที่ไหลผ่านทันที', 1], ['เช็ดด้วยกระดาษทิชชูให้แห้ง', 0], ['ทาครีมหรือยาสีฟันทับ', 0], ['รอให้แห้งเองแล้วทำต่อ', 0]]);
   $('#emOpts').innerHTML = opts.map(([t, ok]) => `<button data-ok="${ok}">${t}</button>`).join('');
-  $('#emOpts').querySelectorAll('button').forEach((b) => b.onclick = () => {
-    const ok = b.dataset.ok === '1'; if (!ok) cur.flags.emWrong = 1; cur.used.add('emergency:' + (ok ? 'ok' : 'wrong'));
-    hide('emOv'); toast(ok ? '✅ ถูกต้อง ล้างน้ำไหลผ่านอย่างน้อย 15 นาที แล้วแจ้งครู' : '❌ ต้องล้างด้วยน้ำสะอาดที่ไหลผ่านทันที', 2600);
-  });
+  $('#emOpts').querySelectorAll('button').forEach((b) => b.onclick = () => { if (cur) { if (b.dataset.ok !== '1') cur.flags.emWrong = 1; cur.used.push('emergency:' + b.dataset.ok); } hide('emOv'); });
   show('emOv');
 }
+
+// ---------- buttons ----------
+let confirmHint = false;
 $('#hintBtn').onclick = () => {
-  if (!running) return;
+  if (!running || !cur) return;
   if (hintsLeft <= 0) { toast('ใช้คำใบ้ครบ 3 ครั้งแล้ว'); return; }
   if (!confirmHint) { confirmHint = true; toast('แตะอีกครั้งเพื่อดูคำใบ้ (หัก 0.5 คะแนน)'); setTimeout(() => confirmHint = false, 2500); return; }
-  confirmHint = false; hintsLeft--; cur.hints++; $('#hintBtn').textContent = `💡 คำใบ้ (เหลือ ${hintsLeft})`; $('#hintTxt').textContent = cur.def.hint; show('hintOv');
+  confirmHint = false; hintsLeft--; cur.hints++; $('#hintBtn').textContent = `💡 คำใบ้ (${hintsLeft})`; $('#hintTxt').textContent = cur.def.hint; show('hintOv');
 };
-let confirmHint = false;
+$('#hintOk').onclick = () => hide('hintOv');
 $('#ready').onclick = () => { $('#ready').disabled = true; $('#ready').textContent = 'รอเสียงกริ๊ง…'; };
-$('#startBtn').onclick = startExam;
-$('#sheetBtn').onclick = () => { $('#sheet').classList.toggle('open'); size(); };
-// install as an app: iPhone/iPad cannot go full screen from a web page, a Home Screen icon can
+$('#sheetBtn').onclick = () => $('#sheet').classList.toggle('open');
+$('#camBtn').onclick = () => { if (curDesk == null || camT < 1) return; zoomOn = !zoomOn; if (zoomOn && !focusPt && items[0]) focusPt = items[0].group.position.clone(); yawOff = 0; pitchOff = 0; moveCam(false, .6); };
+$('#fold').onclick = () => { const f = $('#qcard').classList.toggle('folded'); $('#fold').textContent = f ? 'ขยาย ▼' : 'ย่อ ▲'; };
+let ready = false;
+$('#startBtn').onclick = () => { if (ready) startExam(); };
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
 if (!standalone) { if (isIOS) show('iosTip'); else if (/Android/.test(navigator.userAgent)) show('andTip'); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-// test hook: jump the clock (used by automated checks only)
+// load every model before the exam starts, so no desk waits on the network
+Promise.all(Object.keys(MIN).map(model)).catch(() => {}).then(() => { ready = true; $('#startBtn').textContent = 'เริ่มสอบ'; });
+// test hooks (automated checks only)
 window.__skip = () => { timeLeft = 0; };
-window.__pt = (i) => { const o = cur.objs ? cur.objs[i] : deskObjs.children.filter((x) => x.isMesh)[i]; const v = o.position.clone().add(new THREE.Vector3(0, .03, 0)).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
+window.__pt = (i, up = .25) => { const b = new THREE.Box3().setFromObject(items[i].group), v = b.getCenter(V3()); v.y = b.max.y - (b.max.y - b.min.y) * up; v.project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
 
 // ---------- loop ----------
-function size() {   // shift the desk into the gap between the side panels
-  const w = innerWidth, h = innerHeight, L = $('#left').getBoundingClientRect().right, sh = $('#sheet'), Rr = getComputedStyle(sh).display === 'none' ? w : sh.getBoundingClientRect().left;
-  R.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, -(L - (w - Rr)) / 2, 0, w, h); cam.updateProjectionMatrix();
-}
+function size() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
+const lensCam = new THREE.PerspectiveCamera(9, 1, .002, 2);
 let last = performance.now(), lastSec = 99;
 function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (camT < 1) { camT = Math.min(1, camT + dt / 1.4); const e = camT < .5 ? 2 * camT * camT : 1 - Math.pow(-2 * camT + 2, 2) / 2; cam.position.lerpVectors(camFrom, camTo, e); look.lerpVectors(lookFrom, lookTo, e); }
+  if (camT < 1) {
+    camT = Math.min(1, camT + dt / camDur); const e = camT < .5 ? 2 * camT * camT : 1 - Math.pow(-2 * camT + 2, 2) / 2;
+    cam.position.lerpVectors(camFrom, camTo, e); look.lerpVectors(lookFrom, lookTo, e);
+    if (camFrom.distanceTo(camTo) > 1) cam.position.y += Math.sin(camT * Math.PI) * .9;   // stand up and walk to the next desk
+  } else if (curDesk != null) { const e = eyeFor(DESKPOS[curDesk]); cam.position.copy(e.eye); look.copy(e.at); applyOrbit(); }
   cam.lookAt(look);
-  if (press) {   // force builds up while the finger is held down
-    if (!press.moving) press.f = Math.min(1.05, (now - press.t0) / FORCE_MS);
-    $('#ffill').style.height = Math.min(100, press.f * 100) + '%';
-    $('#ffill').style.background = press.f > .85 ? '#ff6b5b' : press.f >= .35 ? '#7fe39c' : '#eef1f4';
-  } else $('#ffill').style.height = '0%';
-  if (running && cur && camT >= 1) {
-    timeLeft -= dt;
-    const sec = Math.max(0, Math.ceil(timeLeft));
-    if (sec !== lastSec) { lastSec = sec; if (sec <= 10 && sec > 0) tick(); }
-    $('#clock').firstChild.nodeValue = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-    $('#clock').classList.toggle('warn', sec <= 10);
-    if (timeLeft <= 0) { hide('emOv'); hide('hintOv'); endDesk(); cur = null; }
+  if (press && press.mode === 'scratch') {
+    const f = press.moving ? press.f : Math.min(1.05, (now - press.t0) / FORCE_MS);
+    $('#ffill').style.height = Math.min(100, f * 100) + '%'; $('#ffill').style.background = f > .85 ? '#ff6b5b' : f >= .35 ? '#7fe39c' : '#eef1f4';
+    $('#fz').textContent = f > .85 ? 'แรงเกิน' : f >= .35 ? 'พอดี' : 'เบา';
   }
-  drawCloseup(now);
+  for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.t += dt * 2.6; d.m.position.lerpVectors(d.from, d.to, Math.min(1, d.t * d.t)); if (d.t >= 1) { drops.splice(i, 1); landDrop(d); } }
+  for (const f of fizzers) if (now < f.until) { f.acc += dt * f.rate * (1 - (now - f.start) / 9000); while (f.acc > 1) { f.acc--; spawnBubble(f); } }
+  for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i], u = b.userData; u.life += dt; b.position.addScaledVector(u.n, u.v * dt); b.scale.setScalar(u.size * Math.min(1, u.life / .15)); b.material.opacity = 1 - Math.max(0, (u.life - u.max * .7) / (u.max * .3)); if (u.life > u.max) { scene.remove(b); bubbles.splice(i, 1); } }
+  items.forEach((it) => {   // a magnet pulls a magnetic mineral to its poles; other minerals stay put
+    if (!it.key) return;
+    let target = it.rest;
+    if (handKey === 'magnet' && hand && hand.visible && MIN[it.key].mag && hand.position.distanceTo(it.group.position) < .06) target = hand.position.clone().add(V3(0, -.03, 0));
+    it.group.position.lerp(target, Math.min(1, dt * 10));
+  });
+  if (running && cur && camT >= 1) {
+    timeLeft -= dt; const sec = Math.max(0, Math.ceil(timeLeft));
+    if (sec !== lastSec) { lastSec = sec; if (sec <= 10 && sec > 0) tick(); }
+    $('#clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; $('#clock').classList.toggle('warn', sec <= 10);
+    if (timeLeft <= 0) { hide('emOv'); hide('hintOv'); endDesk(); }
+  }
+  if (hand && hand.userData.lens && hand.visible) {   // magnifier: render a close view from the lens into its glass
+    const below = hitAt(ptr.x, ptr.y), c = hand.position.clone(), fwd = look.clone().sub(cam.position); fwd.y = 0; fwd.normalize();
+    hand.visible = false;
+    lensCam.position.copy(c); lensCam.up.copy(fwd); lensCam.lookAt(below ? below.p : c.clone().add(V3(0, -1, 0)));
+    R.setRenderTarget(lensRT); R.render(scene, lensCam); R.setRenderTarget(null);
+    hand.visible = true;
+  }
   R.render(scene, cam);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-goDesk(0, true); cam.position.set(0, 2.2, 3); look.set(0, 1, -4);
+cam.position.set(0, 2.2, 3); look.set(0, 1, -4);
 </script>
 </body>
 </html>
