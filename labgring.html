@@ -279,7 +279,7 @@ function boundsOf(objs) { const b = new THREE.Box3(); objs.forEach((o) => b.expa
 function eyeFor(d) {
   let c = d.center.clone().addScaledVector(d.inward, .02), r = .12, frac = .6;
   if (zoomOn && focusItem >= 0 && items[focusItem]) { const f = boundsOf([items[focusItem].group]); c = f.c; r = f.r; frac = .75; }
-  else if (frame) { c = frame.c; r = frame.r; frac = items.length === 1 ? .62 : 1.15; }
+  else if (frame) { c = frame.c; r = frame.r; frac = items.length === 1 ? .95 : items.length === 2 ? .85 : 1.02; }
   const tanV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), tanH = tanV * cam.aspect * .85;
   const dist = Math.max(r / (frac * tanV), r / (frac * tanH), .12);
   const dir = d.inward.clone().multiplyScalar(Math.cos(.9)).add(V3(0, Math.sin(.9), 0));   // looking down about 50 degrees
@@ -436,10 +436,12 @@ async function placeMinerals(d, mins) {
     const box = new THREE.Box3().setFromObject(o), s = box.getSize(V3()), c = box.getCenter(V3()), sc = (n === 1 ? .11 : .085) / Math.max(s.x, s.y, s.z);
     o.scale.setScalar(sc); o.position.set(-c.x * sc, -box.min.y * sc, -c.z * sc);
     const g = new THREE.Group(); g.add(o);
-    const lx = n === 1 ? 0 : -.21 + i * (.42 / (n - 1));
-    g.position.copy(toWorld(d, lx, 0)); g.rotation.y = d.ry + Math.random() * 6;
+    // four minerals sit in a 2 x 2 group so each one can be shown large
+    const lx = n === 1 ? 0 : n === 4 ? (i % 2 ? .08 : -.08) : -.21 + i * (.42 / (n - 1)), lz = n === 4 ? (i < 2 ? -.08 : .08) : 0;
+    g.position.copy(toWorld(d, lx, lz)); g.rotation.y = d.ry + Math.random() * 6;
     deskObjs.add(g);
-    if (m.label) { const lab = cardLabel(m.label); lab.position.copy(toWorld(d, lx, .075, TOP + .0012)); lab.rotation.z = -d.ry; deskObjs.add(lab); }
+    // in the 2 x 2 group each card sits beside its mineral
+    if (m.label) { const lab = cardLabel(m.label); lab.position.copy(n === 4 ? toWorld(d, lx - .068, lz + .02, TOP + .0012) : toWorld(d, lx, lz + .062, TOP + .0012)); lab.rotation.z = -d.ry; deskObjs.add(lab); }
     const mats = []; o.traverse((x) => { if (x.isMesh) mats.push(x.material); });
     items.push({ group: g, rest: g.position.clone(), key: m.k, mats });
   }
@@ -766,7 +768,7 @@ window.__pt = (i, up = .25) => { const b = new THREE.Box3().setFromObject(items[
 // ---------- loop ----------
 function size() {   // shift the picture right so the question card does not cover the minerals
   const w = innerWidth, h = innerHeight, q = $('#qcard').getBoundingClientRect(), L = $('#qcard').classList.contains('folded') ? 0 : q.right;
-  R.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, -L * .45, 0, w, h); cam.updateProjectionMatrix();
+  R.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, -L * .45, ($('#tray').offsetHeight - $('#top').offsetHeight) * .5, w, h);   // and up, clear of the tool tray cam.updateProjectionMatrix();
 }
 addEventListener('resize', size); size();
 const lensCam = new THREE.PerspectiveCamera(9, 1, .002, 2);
