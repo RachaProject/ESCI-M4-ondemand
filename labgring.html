@@ -270,20 +270,28 @@ scene.updateMatrixWorld(true);
 const toWorld = (d, x, z, y = TOP) => { const v = V3(x, y, z).applyMatrix4(d.g.matrixWorld); v.y = y; return v; };
 
 // ---------- camera: eyes of a student standing at the desk ----------
-let curDesk = null, camT = 1, camDur = 1.4, camFrom = V3(0, 0, 0), camTo = V3(0, 0, 0), lookFrom = V3(0, 0, 0), lookTo = V3(0, 0, 0), look = V3(0, 1, -3), yawOff = 0, pitchOff = 0, zoomOn = false, focusPt = null;
+let curDesk = null, camT = 1, camDur = 1.4, camFrom = V3(0, 0, 0), camTo = V3(0, 0, 0), lookFrom = V3(0, 0, 0), lookTo = V3(0, 0, 0), look = V3(0, 1, -3), yawOff = 0, pitchOff = 0, zoomOn = false, focusItem = -1, frame = null;
+// frame the desk so the minerals fill the screen: one mineral about 1/3 of the height, several fit side by side
+function boundsOf(objs) { const b = new THREE.Box3(); objs.forEach((o) => b.expandByObject(o)); return { c: b.getCenter(V3()), r: Math.max(.02, b.getSize(V3()).length() / 2) }; }
 function eyeFor(d) {
-  if (zoomOn && focusPt) return { eye: focusPt.clone().addScaledVector(d.inward, .14).add(V3(0, .17, 0)), at: focusPt.clone() };
-  return { eye: d.center.clone().addScaledVector(d.inward, .36).add(V3(0, .40, 0)), at: d.center.clone().addScaledVector(d.inward, .05) };
+  let c = d.center.clone().addScaledVector(d.inward, .02), r = .12, frac = .6;
+  if (zoomOn && focusItem >= 0 && items[focusItem]) { const f = boundsOf([items[focusItem].group]); c = f.c; r = f.r; frac = .75; }
+  else if (frame) { c = frame.c; r = frame.r; frac = items.length === 1 ? .36 : .8; }
+  const tanV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), tanH = tanV * cam.aspect * .7;
+  const dist = Math.max(r / (frac * tanV), r / (frac * tanH), .12);
+  const dir = d.inward.clone().multiplyScalar(Math.cos(.9)).add(V3(0, Math.sin(.9), 0));   // looking down about 50 degrees
+  return { eye: c.clone().addScaledVector(dir, dist), at: c };
 }
 function moveCam(instant, dur = 1.4) {
   const e = eyeFor(DESKPOS[curDesk]);
   camFrom.copy(cam.position); lookFrom.copy(look); camTo.copy(e.eye); lookTo.copy(e.at); camDur = dur; camT = instant ? 1 : 0;
   if (instant) { cam.position.copy(camTo); look.copy(lookTo); }
 }
-function applyOrbit() {   // look around a little from where the student stands
-  if (!yawOff && !pitchOff) return;
+let orbitPos = V3();
+function applyOrbitTo() {   // look around a little from where the student stands (drawn only, the base position stays)
+  orbitPos.copy(cam.position); if (Math.abs(yawOff) < 1e-4 && Math.abs(pitchOff) < 1e-4) return;
   const off = cam.position.clone().sub(look); off.applyAxisAngle(V3(0, 1, 0), yawOff);
-  const side = V3(0, 1, 0).cross(off).normalize(); off.applyAxisAngle(side, pitchOff); cam.position.copy(look).add(off);
+  const side = V3(0, 1, 0).cross(off).normalize(); off.applyAxisAngle(side, pitchOff); orbitPos.copy(look).add(off);
 }
 
 // ---------- tool models (simple shapes are fine for tools; minerals are real scans) ----------
@@ -346,11 +354,73 @@ const THUMB = {};
   });
   r.dispose();
 })();
+// ---------- the student's hand (open-source WebXR hand model, MIT licence) holding the tool ----------
+// bones are flat (all under one parent), so fingers are bent here joint by joint
+const loader = new THREE.GLTFLoader();
+const HAND = { root: null, mesh: null, B: {}, rest: {}, mat: null };
+const POSES = {   // bend of each joint (radians) toward the palm
+  point: { index: [.05, .05, 0], middle: [1.3, 1.4, .9], ring: [1.4, 1.4, .9], pinky: [1.4, 1.3, .9], thumb: [.5, .5, .4] },
+  pinch: { index: [.55, .65, .4], middle: [1.1, 1.2, .8], ring: [1.3, 1.3, .8], pinky: [1.3, 1.2, .8], thumb: [.2, .35, .35] },
+  wrap:  { index: [1.0, 1.15, .7], middle: [1.05, 1.15, .7], ring: [1.1, 1.15, .7], pinky: [1.1, 1.1, .7], thumb: [.45, .6, .4] },
+  flat:  { index: [.15, .15, .1], middle: [.15, .15, .1], ring: [.18, .15, .1], pinky: [.2, .15, .1], thumb: [.1, .1, .1] },
+};
+const GRIP = {   // which pose each tool uses and where the hand grips it (y along the tool, from its tip)
+  nail: { pose: 'point' }, coin: { pose: 'pinch', y: .012 }, steel: { pose: 'pinch', y: .022 },
+  cloth: { pose: 'pinch', y: .008 }, acid: { pose: 'wrap', y: .045 }, water: { pose: 'wrap', y: .045 }, magnet: { pose: 'wrap', y: .032 }, lens: { pose: 'wrap', y: -.075 },
+};
+const FINGERS = { index: 'index-finger', middle: 'middle-finger', ring: 'ring-finger', pinky: 'pinky-finger' };
+const CHAIN = ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'];
+const handReady = new Promise((ok) => loader.load('models/hand_right.glb', (g) => {
+  HAND.root = g.scene;
+  HAND.mat = new THREE.MeshStandardMaterial({ color: lin(0xe3ae90), roughness: .62, skinning: true });
+  g.scene.traverse((o) => { if (o.isBone) { HAND.B[o.name] = o; HAND.rest[o.name] = [o.position.clone(), o.quaternion.clone()]; } if (o.isSkinnedMesh) { HAND.mesh = o; o.material = HAND.mat; o.frustumCulled = false; } });
+  // a lab-coat sleeve from the wrist toward the edge of the screen (hides where the hand model ends)
+  const w = HAND.B.wrist.position.clone(), dir = w.clone().sub(HAND.B['middle-finger-metacarpal'].position).normalize();
+  const coat = HAND.coat = new THREE.MeshStandardMaterial({ color: lin(0xeef0f2), roughness: .85 });
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(.036, .03, .24, 24, 1, true), coat); sleeve.material.side = THREE.DoubleSide;
+  sleeve.position.copy(w).addScaledVector(dir, .13); sleeve.quaternion.setFromUnitVectors(V3(0, 1, 0), dir.clone().negate());
+  const cuff = new THREE.Mesh(new THREE.TorusGeometry(.031, .006, 10, 32), coat); cuff.position.copy(w).addScaledVector(dir, .012); cuff.quaternion.setFromUnitVectors(V3(0, 0, 1), dir);
+  g.scene.add(sleeve, cuff);
+  ok();
+}, undefined, () => ok()));
+function poseHand(name, tight = 1) {
+  const P = POSES[name], B = HAND.B;
+  for (const n in HAND.rest) { B[n].position.copy(HAND.rest[n][0]); B[n].quaternion.copy(HAND.rest[n][1]); }
+  const bend = (js, from, angles) => {
+    for (let j = from; j < from + angles.length; j++) {
+      const piv = js[j].position.clone(), ax = V3(1, 0, 0).applyQuaternion(js[j].quaternion), q = new THREE.Quaternion().setFromAxisAngle(ax, -angles[j - from] * tight);
+      for (let k = j; k < js.length; k++) { js[k].position.sub(piv).applyQuaternion(q).add(piv); js[k].quaternion.premultiply(q); }
+    }
+  };
+  for (const f in FINGERS) bend(CHAIN.map((c) => B[FINGERS[f] + '-' + c]), 1, P[f]);
+  bend(['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'].map((n) => B[n]), 0, P.thumb);
+}
+const bp = (n) => HAND.B[n].position.clone();
+function attachHand(tool, k) {   // put the hand on the tool so the grip point sits on the tool
+  if (!HAND.root || !GRIP[k]) return;
+  const G = GRIP[k]; poseHand(G.pose);
+  const wrist = bp('wrist'); let grip, axis, tipH;
+  // pencil grip: the tool rises out past the back of the hand, so the forearm can lie low toward the student
+  if (G.pose === 'point') { grip = bp('index-finger-tip'); axis = wrist.clone().sub(grip).normalize().multiplyScalar(.6).add(V3(.8, 0, 0)).normalize(); tipH = grip; }
+  else if (G.pose === 'pinch') { grip = bp('thumb-tip').add(bp('index-finger-tip')).multiplyScalar(.5); axis = wrist.clone().sub(grip).normalize().multiplyScalar(.5).add(V3(.85, 0, 0)).normalize(); tipH = grip.clone().addScaledVector(axis, -G.y); }
+  else if (G.pose === 'flat') { grip = bp('middle-finger-metacarpal').lerp(bp('middle-finger-phalanx-proximal'), .6).add(V3(-.016, 0, 0)); axis = V3(1, 0, 0); tipH = grip.clone().addScaledVector(axis, -G.y); }
+  else { grip = bp('middle-finger-phalanx-proximal').lerp(bp('middle-finger-tip'), .45).add(V3(-.012, 0, 0)); axis = V3(0, 0, -1); tipH = grip.clone().addScaledVector(axis, -G.y); }
+  // hand space -> tool space: hand "axis" becomes tool +Y, hand tip point becomes the tool tip (origin)
+  const q = new THREE.Quaternion().setFromUnitVectors(axis, V3(0, 1, 0));
+  HAND.root.quaternion.copy(q); HAND.root.position.copy(tipH.clone().applyQuaternion(q).negate());
+  tool.add(HAND.root); tool.userData.wristT = wrist.clone().applyQuaternion(q).add(HAND.root.position);   // wrist in tool space
+  tool.userData.pose = G.pose;
+  if (k === 'nail') tool.children.forEach((c) => { if (c !== HAND.root) c.visible = false; });   // the hand's own finger is the tool
+}
 let hand = null, handKey = null;
-function setHand(k) { if (hand) { scene.remove(hand); hand = null; } handKey = k; if (!k) return; hand = makeTool(k); hand.visible = false; scene.add(hand); }
+function setHand(k) {
+  if (hand) { if (HAND.root && HAND.root.parent === hand) hand.remove(HAND.root); scene.remove(hand); hand = null; }
+  handKey = k; if (!k) return; hand = makeTool(k); attachHand(hand, k); hand.visible = false; scene.add(hand);
+}
+const handTip = V3();
 
 // ---------- desk objects ----------
-const loader = new THREE.GLTFLoader(), cache = {};
+const cache = {};
 const model = (k) => cache[k] || (cache[k] = new Promise((ok, no) => loader.load(`models/${k}.glb`, (g) => ok(g.scene), undefined, no)));
 let deskObjs = new THREE.Group(); scene.add(deskObjs);
 let pickables = [], items = [];   // items: { group, rest, key?, rock? }
@@ -461,17 +531,18 @@ async function enterDesk(instant) {
   const no = order[step], def = DESKS[no];
   clearDesk(); setHand(null); worn = { goggles: 0, gloves: 0 }; drawWorn(); drawTray();
   cur = { no, def, ...def.setup(), pick: null, flags: {}, used: [], hints: 0 };
-  timeLeft = DESK_TIME; zoomOn = false; focusPt = null; yawOff = 0; pitchOff = 0;
+  timeLeft = DESK_TIME; zoomOn = false; focusItem = -1; frame = null; yawOff = 0; pitchOff = 0;
   curDesk = no - 1; moveCam(instant, 2.2);
   const d = DESKPOS[curDesk]; lamp.position.copy(d.center).add(V3(.3, 1.2, 0)).addScaledVector(d.inward, .5); lamp.target.position.copy(d.center);
   $('#dn').textContent = no; $('#dprog').textContent = `· ข้อที่ ${step + 1} จาก ${order.length}`;
   $('#stepTag').textContent = 'โต๊ะ ' + no; $('#dTitle').textContent = def.title; $('#dQ').textContent = cur.q; $('#dHow').textContent = def.how;
   $('#choices').innerHTML = cur.opts.map((o, i) => `<button data-i="${i}">${o}</button>`).join('');
   [...$('#choices').children].forEach((b) => b.onclick = () => choose(+b.dataset.i));
-  $('#ready').disabled = false; $('#ready').textContent = 'พร้อมแล้ว · รอเสียงกริ๊ง'; $('#qcard').classList.remove('folded'); $('#fold').textContent = 'ย่อ ▲';
+  $('#ready').disabled = false; $('#ready').textContent = 'พร้อมแล้ว · รอเสียงกริ๊ง'; $('#qcard').classList.remove('folded'); $('#fold').textContent = 'ย่อ ▲'; size();
   drawSheet();
   if (cur.mins) await placeMinerals(d, cur.mins);
   if (cur.rocks) placeRocks(d, cur.rocks);
+  frame = boundsOf(items.map((it) => it.group));
 }
 function choose(i) { if (!running || !cur) return; cur.pick = i; [...$('#choices').children].forEach((b, j) => b.classList.toggle('sel', j === i)); sheet[cur.no] = { pick: i, text: cur.opts[i] }; drawSheet(); }
 function drawSheet() { let h = ''; for (let n = 1; n <= N_DESK; n++) { const a = sheet[n], isCur = cur && cur.no === n; h += `<div class="row${isCur ? ' cur' : ''}"><b>${n}</b><span>${a ? a.text : ''}</span></div>`; } $('#rows').innerHTML = h; }
@@ -513,7 +584,7 @@ function takeTool(k) {
   if (t.wear) { worn[k] = worn[k] ? 0 : 1; drawWorn(); drawTray(); return; }
   setHand(handKey === k ? null : k); drawTray();
 }
-function drawWorn() { $('#pg').classList.toggle('on', !!worn.goggles); $('#pv').classList.toggle('on', !!worn.gloves); $('#goggleFrame').style.display = worn.goggles ? 'block' : 'none'; }
+function drawWorn() { if (HAND.mat) HAND.mat.color.copy(lin(worn.gloves ? 0x4f9be0 : 0xe3ae90)), HAND.mat.roughness = worn.gloves ? .45 : .62; $('#pg').classList.toggle('on', !!worn.goggles); $('#pv').classList.toggle('on', !!worn.gloves); $('#goggleFrame').style.display = worn.goggles ? 'block' : 'none'; }
 let toastT = 0;
 function toast(t, ms = 1800) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => e.style.display = 'none', ms); }
 
@@ -529,20 +600,29 @@ function hitAt(cx, cy) {
 }
 function placeHand(hit, down) {
   if (!hand || !hit) return;
-  const t = toolDef(handKey), hov = down && t.scr ? 0 : t.hover;
+  const t = toolDef(handKey), hov = down && t.scr ? 0 : t.hover + (t.scr || t.k === 'cloth' ? .025 : 0);   // lifted off the mineral when the finger is not pressing
   hand.visible = true;
-  if (hand.userData.lens) { hand.position.copy(hit.p).add(V3(0, t.hover, 0)); hand.lookAt(cam.position); return; }   // the lens faces the eye like a real magnifier
-  const tip = hit.p.clone().addScaledVector(hit.n, hov); hand.position.copy(tip);
-  const toEye = cam.position.clone().sub(tip).normalize(), axis = toEye.clone().multiplyScalar(.55).add(V3(0, .45, 0)).normalize();
-  if (t.k === 'acid' || t.k === 'water' || t.k === 'magnet') axis.set(0, 1, 0).addScaledVector(toEye, .15).normalize();
+  const right = V3(1, 0, 0).applyQuaternion(cam.quaternion); right.y = 0; right.normalize();
+  if (hand.userData.lens) { hand.position.copy(hit.p).add(V3(0, t.hover * .7, 0)).addScaledVector(right, .045); hand.lookAt(cam.position); handTip.copy(hit.p); return; }   // the lens sits beside the finger and shows what is under it
+  const tip = hit.p.clone().addScaledVector(hit.n, hov); hand.position.copy(tip); handTip.copy(tip);
+  const toEye = cam.position.clone().sub(tip).normalize(), axis = toEye.clone().multiplyScalar(.4).add(V3(0, .7, 0)).addScaledVector(right, .2).normalize();   // tool leans back a little toward the student
+  if (t.k === 'acid' || t.k === 'water' || t.k === 'magnet') axis.set(0, 1, 0).addScaledVector(right, .2).normalize();
   hand.quaternion.setFromUnitVectors(V3(0, 1, 0), axis);
+  // turn the hand round the tool so the wrist comes from the lower right of the screen, like the student's own arm
+  if (hand.userData.wristT) {
+    hand.updateMatrixWorld(true);
+    const w = hand.localToWorld(hand.userData.wristT.clone()).sub(tip), want = right.clone().multiplyScalar(.75).add(toEye.clone().setY(0).normalize().multiplyScalar(.65));
+    const pw = w.sub(axis.clone().multiplyScalar(w.dot(axis))).normalize(), pd = want.sub(axis.clone().multiplyScalar(want.dot(axis))).normalize();
+    const ang = Math.atan2(axis.dot(pw.clone().cross(pd)), pw.dot(pd)); hand.rotateOnWorldAxis(axis, ang);
+  }
+  if (HAND.root && hand.userData.pose) poseHand(hand.userData.pose, down ? 1.12 : 1);   // grip tighter while pressing
 }
 cv.addEventListener('pointerdown', (e) => {
   if (!running || !cur || camT < 1) return; audio();
   ptr = { x: e.clientX, y: e.clientY }; const hit = hitAt(e.clientX, e.clientY); aim = hit;
   const t = handKey ? toolDef(handKey) : null;
   press = { t0: e.timeStamp, dist: 0, f: 0, moving: false, item: hit ? hit.item : -1, path: [], tool: t ? t.k : null, mode: 'none' };
-  if (hit && hit.item >= 0) focusPt = items[hit.item].group.position.clone();
+  if (hit && hit.item >= 0) focusItem = hit.item;
   if (!t) { press.mode = hit && hit.item >= 0 ? 'spin' : 'look'; return; }
   placeHand(hit, true);
   if (t.scr && hit && hit.item >= 0 && !items[hit.item].rock) { press.mode = 'scratch'; press.path.push({ p: hit.p.clone(), n: hit.n.clone(), obj: hit.obj }); showForce(e.clientX, e.clientY); }
@@ -555,7 +635,7 @@ cv.addEventListener('pointermove', (e) => {
   const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y; ptr = { x: e.clientX, y: e.clientY };
   if (press) {
     press.dist += Math.hypot(dx, dy);
-    if (press.mode === 'look') { yawOff = Math.max(-.6, Math.min(.6, yawOff - dx * .004)); pitchOff = Math.max(-.25, Math.min(.35, pitchOff - dy * .003)); return; }
+    if (press.mode === 'look') { yawOff = Math.max(-.3, Math.min(.3, yawOff - dx * .003)); pitchOff = Math.max(-.12, Math.min(.15, pitchOff - dy * .002)); return; }
     if (press.mode === 'spin') { items[press.item].group.rotation.y += dx * .012; return; }
   }
   const hit = hitAt(e.clientX, e.clientY); if (!hit) return; aim = hit;
@@ -631,8 +711,8 @@ $('#hintBtn').onclick = () => {
 $('#hintOk').onclick = () => hide('hintOv');
 $('#ready').onclick = () => { $('#ready').disabled = true; $('#ready').textContent = 'รอเสียงกริ๊ง…'; };
 $('#sheetBtn').onclick = () => $('#sheet').classList.toggle('open');
-$('#camBtn').onclick = () => { if (curDesk == null || camT < 1) return; zoomOn = !zoomOn; if (zoomOn && !focusPt && items[0]) focusPt = items[0].group.position.clone(); yawOff = 0; pitchOff = 0; moveCam(false, .6); };
-$('#fold').onclick = () => { const f = $('#qcard').classList.toggle('folded'); $('#fold').textContent = f ? 'ขยาย ▼' : 'ย่อ ▲'; };
+$('#camBtn').onclick = () => { if (curDesk == null || camT < 1) return; zoomOn = !zoomOn; if (zoomOn && focusItem < 0 && items[0]) focusItem = 0; yawOff = 0; pitchOff = 0; };
+$('#fold').onclick = () => { const f = $('#qcard').classList.toggle('folded'); $('#fold').textContent = f ? 'ขยาย ▼' : 'ย่อ ▲'; size(); };
 let ready = false;
 $('#startBtn').onclick = () => { if (ready) startExam(); };
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -640,13 +720,16 @@ const standalone = navigator.standalone || matchMedia('(display-mode: fullscreen
 if (!standalone) { if (isIOS) show('iosTip'); else if (/Android/.test(navigator.userAgent)) show('andTip'); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 // load every model before the exam starts, so no desk waits on the network
-Promise.all(Object.keys(MIN).map(model)).catch(() => {}).then(() => { ready = true; $('#startBtn').textContent = 'เริ่มสอบ'; });
+Promise.all([...Object.keys(MIN).map(model), handReady]).catch(() => {}).then(() => { ready = true; $('#startBtn').textContent = 'เริ่มสอบ'; });
 // test hooks (automated checks only)
 window.__skip = () => { timeLeft = 0; };
 window.__pt = (i, up = .25) => { const b = new THREE.Box3().setFromObject(items[i].group), v = b.getCenter(V3()); v.y = b.max.y - (b.max.y - b.min.y) * up; v.project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
 
 // ---------- loop ----------
-function size() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+function size() {   // shift the picture right so the question card does not cover the minerals
+  const w = innerWidth, h = innerHeight, q = $('#qcard').getBoundingClientRect(), L = $('#qcard').classList.contains('folded') ? 0 : q.right;
+  R.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, -L * .45, 0, w, h); cam.updateProjectionMatrix();
+}
 addEventListener('resize', size); size();
 const lensCam = new THREE.PerspectiveCamera(9, 1, .002, 2);
 let last = performance.now(), lastSec = 99;
@@ -656,8 +739,13 @@ function loop(now) {
     camT = Math.min(1, camT + dt / camDur); const e = camT < .5 ? 2 * camT * camT : 1 - Math.pow(-2 * camT + 2, 2) / 2;
     cam.position.lerpVectors(camFrom, camTo, e); look.lerpVectors(lookFrom, lookTo, e);
     if (camFrom.distanceTo(camTo) > 1) cam.position.y += Math.sin(camT * Math.PI) * .9;   // stand up and walk to the next desk
-  } else if (curDesk != null) { const e = eyeFor(DESKPOS[curDesk]); cam.position.copy(e.eye); look.copy(e.at); applyOrbit(); }
-  cam.lookAt(look);
+  } else if (curDesk != null) {
+    if (!press || press.mode !== 'look') { yawOff *= Math.max(0, 1 - dt * 4); pitchOff *= Math.max(0, 1 - dt * 4); }   // let go: the view comes back to the minerals
+    const e = eyeFor(DESKPOS[curDesk]); cam.position.lerp(e.eye, Math.min(1, dt * 6)); look.lerp(e.at, Math.min(1, dt * 6)); applyOrbitTo();
+  }
+  const basePos = cam.position.clone(); if (camT >= 1 && curDesk != null) cam.position.copy(orbitPos);
+  cam.lookAt(look); cam.updateMatrixWorld();
+  if (HAND.mat) { const see = zoomOn ? .4 : 1; [HAND.mat, HAND.coat].forEach((m) => { if (!m || m.opacity === see) return; m.transparent = see < 1; m.opacity = see; m.depthWrite = see === 1; m.needsUpdate = true; }); }   // zoomed in: see through the hand
   if (press && press.mode === 'scratch') {
     const f = press.moving ? press.f : Math.min(1.05, (now - press.t0) / FORCE_MS);
     $('#ffill').style.height = Math.min(100, f * 100) + '%'; $('#ffill').style.background = f > .85 ? '#ff6b5b' : f >= .35 ? '#7fe39c' : '#eef1f4';
@@ -669,7 +757,7 @@ function loop(now) {
   items.forEach((it) => {   // a magnet pulls a magnetic mineral to its poles; other minerals stay put
     if (!it.key) return;
     let target = it.rest;
-    if (handKey === 'magnet' && hand && hand.visible && MIN[it.key].mag && hand.position.distanceTo(it.group.position) < .06) target = hand.position.clone().add(V3(0, -.03, 0));
+    if (handKey === 'magnet' && hand && hand.visible && MIN[it.key].mag && handTip.distanceTo(it.group.position) < .06) target = handTip.clone().add(V3(0, -.03, 0));
     it.group.position.lerp(target, Math.min(1, dt * 10));
   });
   if (running && cur && camT >= 1) {
@@ -679,13 +767,15 @@ function loop(now) {
     if (timeLeft <= 0) { hide('emOv'); hide('hintOv'); endDesk(); }
   }
   if (hand && hand.userData.lens && hand.visible) {   // magnifier: render a close view from the lens into its glass
-    const below = hitAt(ptr.x, ptr.y), c = hand.position.clone(), fwd = look.clone().sub(cam.position); fwd.y = 0; fwd.normalize();
+    const below = aim, fwd = look.clone().sub(cam.position); fwd.y = 0; fwd.normalize();
     hand.visible = false;
+    const c = below ? below.p.clone().add(V3(0, .06, 0)) : hand.position.clone();
     lensCam.position.copy(c); lensCam.up.copy(fwd); lensCam.lookAt(below ? below.p : c.clone().add(V3(0, -1, 0)));
     R.setRenderTarget(lensRT); R.render(scene, lensCam); R.setRenderTarget(null);
     hand.visible = true;
   }
   R.render(scene, cam);
+  cam.position.copy(basePos);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
