@@ -166,7 +166,7 @@ const MIN = {
   pyrolusite: { h: 2, metal: .15, rough: .62, streak: 0x121212 },
 };
 // plates on the desk: the student carries a mineral onto one and rubs it (glass 5.5 for hardness, tiles for streak; a tile is about 6.5)
-const PLATE = { glass: { h: 5.5, w: .075, d: .055, t: .004 }, unglazed: { h: 6.5, w: .065, d: .05, t: .006 }, glazed: { h: 6.5, w: .065, d: .05, t: .006, slick: 1 } };
+const PLATE = { glass: { h: 5.5, w: .075, d: .055, t: .006 }, unglazed: { h: 6.5, w: .065, d: .05, t: .006 }, glazed: { h: 6.5, w: .065, d: .05, t: .006, slick: 1 } };
 const STREAK_NAME = { 0x8a3b2b: 'น้ำตาลแดง', 0x161616: 'ดำ', 0x121212: 'ดำ', 0xf4f2ee: 'ขาว' };
 // tools: every desk has all of them (decoys included); hover = how high the tip floats above the surface
 const TOOLS = [
@@ -293,13 +293,21 @@ scene.updateMatrixWorld(true);
 const toWorld = (d, x, z, y = TOP) => { const v = V3(x, y, z).applyMatrix4(d.g.matrixWorld); v.y = y; return v; };
 
 // ---------- camera: eyes of a student standing at the desk ----------
-let curDesk = null, camT = 1, camDur = 1.4, camFrom = V3(0, 0, 0), camTo = V3(0, 0, 0), lookFrom = V3(0, 0, 0), lookTo = V3(0, 0, 0), look = V3(0, 1, -3), yawOff = 0, pitchOff = 0, zoomOn = false, focusItem = -1, frame = null;
+let curDesk = null, camT = 1, camDur = 1.4, camFrom = V3(0, 0, 0), camTo = V3(0, 0, 0), lookFrom = V3(0, 0, 0), lookTo = V3(0, 0, 0), look = V3(0, 1, -3), yawOff = 0, pitchOff = 0, zoomOn = false, focusItem = -1, frame = null, wideFrame = null, autoZoomT = 0;
 // frame the desk so the minerals fill the screen: one mineral about 1/3 of the height, several fit side by side
 function boundsOf(objs) { const b = new THREE.Box3(); objs.forEach((o) => b.expandByObject(o)); return { c: b.getCenter(V3()), r: Math.max(.02, b.getSize(V3()).length() / 2) }; }
+// main view: the mineral(s) fill the screen; plates (if any) peek in at the right edge, they come fully into view while a mineral is carried
+function mainFrame(d) {
+  const main = items.filter((it) => it.key || it.rock), n = items.filter((it) => it.key || it.rock).length, f = boundsOf(main.map((it) => it.group));
+  f.frac = n === 1 ? .95 : n === 2 ? .85 : 1.02;
+  if (plates.length) { const toPl = V3(1, 0, 0).applyAxisAngle(V3(0, 1, 0), d.ry); f.c.addScaledVector(toPl, f.r * .5); f.frac = .92; }
+  return f;
+}
 function eyeFor(d) {
   let c = d.center.clone().addScaledVector(d.inward, .02), r = .12, frac = .6;
-  if (zoomOn && focusItem >= 0 && items[focusItem]) { const f = boundsOf([items[focusItem].group]); c = f.c; r = f.r; frac = .75; }
-  else if (frame) { c = frame.c; r = frame.r; frac = items.length === 1 ? .95 : items.length === 2 ? .85 : 1.02; }
+  if (zoomOn && focusItem >= 0 && items[focusItem]) { const f = boundsOf([items[focusItem].group]); c = f.c; r = f.r; frac = .8; }
+  else if (wideFrame) { c = wideFrame.c; r = wideFrame.r; frac = .95; }
+  else if (frame) { c = frame.c; r = frame.r; frac = frame.frac; }
   const tanV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), tanH = tanV * cam.aspect * .85;
   const dist = Math.max(r / (frac * tanV), r / (frac * tanH), .12);
   const dir = d.inward.clone().multiplyScalar(Math.cos(.9)).add(V3(0, Math.sin(.9), 0));   // looking down about 50 degrees
@@ -466,14 +474,30 @@ async function placeMinerals(d, mins, ox = 0) {
     items.push({ group: g, rest: g.position.clone(), key: m.k, mats });
   }
 }
+// what each plate looks like (no labels: the look tells them apart)
+const plateTex = {
+  // glass: clear, with a soft band of reflected light
+  glass: canvasTex(256, 192, (g, w, h) => { g.fillStyle = 'rgba(215,240,234,.16)'; g.fillRect(0, 0, w, h); const gr = g.createLinearGradient(0, h, w, 0); gr.addColorStop(.38, 'rgba(255,255,255,0)'); gr.addColorStop(.47, 'rgba(255,255,255,.55)'); gr.addColorStop(.52, 'rgba(255,255,255,.2)'); gr.addColorStop(.6, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }),
+  // biscuit tile: matte cream with fine grit
+  unglazed: canvasTex(256, 192, (g, w, h) => { g.fillStyle = '#d9c7aa'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4200; i++) { const v = Math.random(); g.fillStyle = v < .5 ? `rgba(120,95,60,${.12 + Math.random() * .2})` : `rgba(255,248,235,${.2 + Math.random() * .3})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 1.6, 1 + Math.random() * 1.6); } }),
+  // glazed tile: glossy white with a sharp window reflection
+  glazed: canvasTex(256, 192, (g, w, h) => { g.fillStyle = '#e8ecef'; g.fillRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(.3, 'rgba(255,255,255,0)'); gr.addColorStop(.36, 'rgba(255,255,255,1)'); gr.addColorStop(.43, 'rgba(255,255,255,1)'); gr.addColorStop(.47, 'rgba(255,255,255,0)'); gr.addColorStop(.55, 'rgba(255,255,255,0)'); gr.addColorStop(.58, 'rgba(255,255,255,.9)'); gr.addColorStop(.61, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }),
+};
+function plateMats(k) {   // box faces: +x, -x, top, bottom, +z, -z
+  if (k === 'glass') {
+    const edge = new THREE.MeshPhysicalMaterial({ color: lin(0x3f9c8a), roughness: .1, clearcoat: 1, transparent: true, opacity: .9 });   // thick green-blue edge like real glass
+    const top = new THREE.MeshPhysicalMaterial({ map: plateTex.glass, roughness: .03, clearcoat: 1, transparent: true, envMapIntensity: 2, depthWrite: false });
+    return [edge, edge, top, top, edge, edge];
+  }
+  if (k === 'glazed') { const top = new THREE.MeshPhysicalMaterial({ map: plateTex.glazed, roughness: .02, clearcoat: 1, clearcoatRoughness: .01, envMapIntensity: 3 }), side = new THREE.MeshPhysicalMaterial({ color: lin(0xf2f4f6), roughness: .05, clearcoat: 1 }); return [side, side, top, side, side, side]; }
+  const top = new THREE.MeshStandardMaterial({ map: plateTex.unglazed, roughness: 1, envMapIntensity: .2 }), side = new THREE.MeshStandardMaterial({ color: lin(0xc9b494), roughness: 1, envMapIntensity: .2 });
+  return [side, side, top, side, side, side];
+}
 // plates (glass, tiles) in a column to the right of the mineral
 function placePlates(d, kinds) {
   kinds.forEach((k, i) => {
     const P = PLATE[k], z = (i - (kinds.length - 1) / 2) * .062;
-    const mat = k === 'glass' ? new THREE.MeshPhysicalMaterial({ color: lin(0xdcefea), metalness: 0, roughness: .04, clearcoat: 1, transparent: true, opacity: .38 })
-      : k === 'glazed' ? new THREE.MeshPhysicalMaterial({ color: lin(0xf4f7fa), roughness: .03, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 2.2 })   // shiny glaze
-      : new THREE.MeshStandardMaterial({ color: lin(0xddd0bc), roughness: 1, envMapIntensity: .3 });   // bare biscuit tile: matte, a little beige, so white powder still shows
-    const m = new THREE.Mesh(new THREE.BoxGeometry(P.w, P.t, P.d), mat);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(P.w, P.t, P.d), plateMats(k));
     m.position.copy(toWorld(d, .085, z, TOP + P.t / 2)); m.rotation.y = d.ry; m.userData.item = items.length; m.userData.plate = k;
     deskObjs.add(m); pickables.push(m); plates.push(m); items.push({ group: m, rest: m.position.clone(), plate: k, mats: [] });
   });
@@ -587,7 +611,7 @@ const P_STEPS = [
   ['หยิบแม่เหล็ก จ่อที่คลิปหนีบกระดาษ', () => !!cur.flags.magSeen],
   ['หยิบน้ำกลั่น แล้วแตะที่แร่ 1 ครั้ง', () => cur.used.includes('drop:water')],
   ['หยิบแว่นขยาย แล้วลากไปส่องที่แร่', () => !!cur.flags.lensSeen],
-  ['กด 🎥 มุมกล้อง เพื่อซูมเข้า (กดอีกครั้งเพื่อออก)', () => !!cur.flags.zoomed],
+  ['แตะที่แผ่น เพื่อซูมดูเส้นผง (แตะอีกครั้งเพื่อออก)', () => !!cur.flags.plateZoom],
   ['เลือกคำตอบในการ์ดนี้ (ข้อไหนก็ได้)', () => cur.pick != null],
 ];
 function drawPractice() {
@@ -602,13 +626,13 @@ function startPractice() {
   hide('startOv'); running = true; practice = true;
   clearDesk(); setHand(null); worn = { goggles: 0, gloves: 0 }; drawWorn(); drawTray();
   cur = { no: 0, def: { title: 'ฝึกใช้เครื่องมือ', how: '', hint: '' }, mins: [{ k: 'galena', label: '' }], plates: ['unglazed', 'glazed', 'glass'], q: 'ไม่จับเวลา ไม่นับคะแนน ทำตามรายการให้ครบ แล้วกดเริ่มสอบ', opts: ['ตัวเลือก ก', 'ตัวเลือก ข', 'ตัวเลือก ค', 'ตัวเลือก ง'], ans: -1, pick: null, flags: {}, used: [], hints: 0 };
-  zoomOn = false; focusItem = -1; frame = null; curDesk = PRACTICE_DESK; moveCam(true);
+  zoomOn = false; focusItem = -1; frame = null; wideFrame = null; autoZoomT = 0; curDesk = PRACTICE_DESK; moveCam(true);
   const d = DESKPOS[curDesk]; lamp.position.copy(d.center).add(V3(.3, 1.2, 0)).addScaledVector(d.inward, .5); lamp.target.position.copy(d.center);
   $('#dn').textContent = 'ฝึก'; $('#dprog').textContent = ''; $('#stepTag').textContent = 'โต๊ะฝึก'; $('#dTitle').textContent = cur.def.title; $('#dQ').textContent = cur.q;
   $('#choices').innerHTML = cur.opts.map((o, i) => `<button data-i="${i}">${o}</button>`).join('');
   [...$('#choices').children].forEach((b) => b.onclick = () => choose(+b.dataset.i));
   $('#ready').disabled = false; drawPractice(); size();
-  placeMinerals(d, cur.mins, -.06).then(() => { placePlates(d, cur.plates); placeClip(d, -.06, .085); frame = boundsOf(items.map((it) => it.group)); });
+  placeMinerals(d, cur.mins, -.06).then(() => { placePlates(d, cur.plates); placeClip(d, .025, -.075); frame = mainFrame(d); });
 }
 function clearDesk() {
   items.forEach((it) => { if (it.group.parent) it.group.parent.remove(it.group); }); deskObjs.clear(); items = []; pickables = []; plates = []; decals = [];
@@ -618,7 +642,7 @@ async function enterDesk(instant) {
   const no = order[step], def = DESKS[no];
   clearDesk(); setHand(null); worn = { goggles: 0, gloves: 0 }; drawWorn(); drawTray();
   cur = { no, def, ...def.setup(), pick: null, flags: {}, used: [], hints: 0 };
-  timeLeft = DESK_TIME; zoomOn = false; focusItem = -1; frame = null; yawOff = 0; pitchOff = 0;
+  timeLeft = DESK_TIME; zoomOn = false; focusItem = -1; frame = null; wideFrame = null; autoZoomT = 0; yawOff = 0; pitchOff = 0;
   curDesk = no - 1; moveCam(instant, 2.2);
   const d = DESKPOS[curDesk]; lamp.position.copy(d.center).add(V3(.3, 1.2, 0)).addScaledVector(d.inward, .5); lamp.target.position.copy(d.center);
   $('#dn').textContent = no; $('#dprog').textContent = `· ข้อที่ ${step + 1} จาก ${order.length}`;
@@ -630,7 +654,7 @@ async function enterDesk(instant) {
   if (cur.mins) await placeMinerals(d, cur.mins, cur.plates ? -.06 : 0);
   if (cur.plates) placePlates(d, cur.plates);
   if (cur.rocks) placeRocks(d, cur.rocks);
-  frame = boundsOf(items.map((it) => it.group));
+  frame = mainFrame(d);
 }
 function choose(i) { if (!running || !cur) return; cur.pick = i; [...$('#choices').children].forEach((b, j) => b.classList.toggle('sel', j === i)); sheet[cur.no] = { pick: i, text: cur.opts[i] }; drawSheet(); }
 function drawSheet() { let h = ''; for (let n = 1; n <= N_DESK; n++) { const a = sheet[n], isCur = cur && cur.no === n; h += `<div class="row${isCur ? ' cur' : ''}"><b>${n}</b><span>${a ? a.text : ''}</span></div>`; } $('#rows').innerHTML = h; }
@@ -691,7 +715,10 @@ function placeHand(hit, down) {
   const t = toolDef(handKey), hov = down && t.scr ? 0 : t.hover + (t.scr || t.k === 'cloth' ? .025 : 0);   // lifted off the mineral when the finger is not pressing
   hand.visible = true;
   const right = V3(1, 0, 0).applyQuaternion(cam.quaternion); right.y = 0; right.normalize();
-  if (hand.userData.lens) { const back = cam.position.clone().sub(hit.p).setY(0).normalize(), at = (side) => hit.p.clone().add(V3(0, t.hover * .55, 0)).addScaledVector(right, side * .07).addScaledVector(back, .03);
+  if (hand.userData.lens) {
+    const dist = cam.position.distanceTo(hit.p), sc = Math.max(.5, 2 * dist * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) / (3 * .083)), k = sc / .8;   // glass about 1/3 of the screen height
+    hand.scale.setScalar(sc);
+    const back = cam.position.clone().sub(hit.p).setY(0).normalize(), at = (side) => hit.p.clone().add(V3(0, t.hover * .55 * k, 0)).addScaledVector(right, side * .07 * k).addScaledVector(back, .03 * k);
     // the lens goes to the left of the finger where there is room; if the question card is there, to the right
     const L = at(-1), sp = L.clone().project(cam), sx = (sp.x + 1) / 2 * innerWidth, q = $('#qcard'), qr = q.classList.contains('folded') ? 0 : q.getBoundingClientRect().right;
     hand.position.copy(sx - innerWidth * .1 > qr ? L : at(1)); hand.lookAt(cam.position); handTip.copy(hit.p); return; }   // the lens sits beside the finger and shows what is under it
@@ -713,7 +740,6 @@ cv.addEventListener('pointerdown', (e) => {
   ptr = { x: e.clientX, y: e.clientY }; const hit = hitAt(e.clientX, e.clientY); aim = hit;
   const t = handKey ? toolDef(handKey) : null;
   press = { t0: e.timeStamp, dist: 0, f: 0, moving: false, item: hit ? hit.item : -1, path: [], tool: t ? t.k : null, mode: 'none' };
-  if (hit && hit.item >= 0) focusItem = hit.item;
   if (!t) {   // bare hand: press on a mineral to pick it up and rub it on a plate; anywhere else looks around
     if (hit && hit.item >= 0 && items[hit.item].key) { press.mode = 'carry'; press.lift = hit.p.clone(); items[press.item].carry = items[press.item].rest.clone().add(V3(0, .012, 0)); showForce(e.clientX, e.clientY); }
     else press.mode = 'look';
@@ -745,7 +771,7 @@ cv.addEventListener('pointermove', (e) => {
 function rayAt(cx, cy) { const r = cv.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam); }
 function carryMove(e) {   // the mineral follows the finger; on a plate, pressed hard enough, it rubs
   const p = press, it = items[p.item]; rayAt(e.clientX, e.clientY);
-  if (p.dist > 12 && !p.moving) { p.moving = true; p.f = Math.min(1.05, (e.timeStamp - p.t0) / FORCE_MS); }
+  if (p.dist > 12 && !p.moving) { p.moving = true; p.f = Math.min(1.05, (e.timeStamp - p.t0) / FORCE_MS); if (plates.length) { zoomOn = false; autoZoomT = 0; wideFrame = boundsOf(items.map((x) => x.group)); } }
   $('#force').style.left = (e.clientX + 40) + 'px'; $('#force').style.top = (e.clientY - 150) + 'px';
   const h = ray.intersectObjects(plates, false)[0], q = V3();
   if (h) {
@@ -755,7 +781,7 @@ function carryMove(e) {   // the mineral follows the finger; on a plate, pressed
   } else if (ray.ray.intersectPlane(new THREE.Plane(V3(0, 1, 0), -(TOP + .012)), q)) it.carry = q;
 }
 function finishRub(p) {
-  const it = items[p.item], M = MIN[it.key]; it.carry = null;
+  const it = items[p.item], M = MIN[it.key]; it.carry = null; wideFrame = null;
   if (!p.moving) return;
   if (p.f > .85 && p.path.length < 2) { toast('กดแรงเกินไป แร่ลื่นหลุดมือ ลองใหม่'); clink(); return; }
   const by = new Map(); p.path.forEach((q) => { if (!by.has(q.obj)) by.set(q.obj, []); by.get(q.obj).push(q); });
@@ -764,7 +790,7 @@ function finishRub(p) {
     if (len < .008) return;
     const k = obj.userData.plate, P = PLATE[k], a = pts[0].p, b = pts[pts.length - 1].p, mid = pts[Math.floor(pts.length / 2)].p, dir = b.clone().sub(a);
     const L = Math.min(.05, Math.max(.012, a.distanceTo(b) + .006)), n = V3(0, 1, 0);
-    cur.used.push('rub:' + k);
+    cur.used.push('rub:' + k); zoomOn = true; focusItem = obj.userData.item; autoZoomT = performance.now() + 2500;   // show the result on the plate, then come back
     if (M.h > P.h) addDecal(obj, mid, n, dir, L, .0035, 'glassScr');                   // harder mineral: scratches the plate
     else if (P.slick) addDecal(obj, mid, n, dir, L, .006, 'streak', M.streak), decals[decals.length - 1].m.material.opacity = .12;   // glazed tile: hardly any powder sticks
     else addDecal(obj, mid, n, dir, L, k === 'glass' ? .006 : .008, 'streak', M.streak);   // its own powder (streak colour)
@@ -774,6 +800,12 @@ function endPress() {
   if (!press || !cur) { press = null; return; }
   const p = press; press = null; $('#force').style.display = 'none';
   if (p.mode === 'carry') { finishRub(p); return; }
+  if (p.mode === 'look' && p.dist < 10) {   // a tap: on a plate zooms to it; again (or on the desk) zooms back
+    const it = items[p.item];
+    if (it && it.plate && !(zoomOn && focusItem === p.item)) { zoomOn = true; focusItem = p.item; autoZoomT = 0; cur.flags.plateZoom = 1; }
+    else if (zoomOn) { zoomOn = false; autoZoomT = 0; }
+    return;
+  }
   if (aim) placeHand(aim, false);
   if (p.mode === 'scratch') finishScratch(p);
   else if (p.mode === 'wipe') {
@@ -838,7 +870,12 @@ $('#hintBtn').onclick = () => {
 $('#hintOk').onclick = () => hide('hintOv');
 $('#ready').onclick = () => { if (practice) { practice = false; startExam(); return; } $('#ready').disabled = true; $('#ready').textContent = 'รอเสียงกริ๊ง…'; };
 $('#sheetBtn').onclick = () => $('#sheet').classList.toggle('open');
-$('#camBtn').onclick = () => { if (curDesk == null || camT < 1) return; zoomOn = !zoomOn; if (cur && zoomOn) cur.flags.zoomed = 1; if (zoomOn && focusItem < 0 && items[0]) focusItem = 0; yawOff = 0; pitchOff = 0; };
+$('#camBtn').onclick = () => {   // zoom is for the plates only; minerals are looked at with the magnifier
+  if (curDesk == null || camT < 1 || !cur) return;
+  if (!plates.length) { toast('ดูแร่ใกล้ ๆ ใช้แว่นขยายส่อง'); return; }
+  autoZoomT = 0; if (zoomOn) { zoomOn = false; return; }
+  zoomOn = true; if (!(items[focusItem] && items[focusItem].plate)) focusItem = plates[0].userData.item; cur.flags.plateZoom = 1; yawOff = 0; pitchOff = 0;
+};
 $('#fold').onclick = () => { const f = $('#qcard').classList.toggle('folded'); $('#fold').textContent = f ? 'ขยาย ▼' : 'ย่อ ▲'; size(); };
 let ready = false;
 $('#startBtn').onclick = () => { if (ready) startPractice(); };
@@ -871,6 +908,7 @@ function loop(now) {
     if (!press || press.mode !== 'look') { yawOff *= Math.max(0, 1 - dt * 4); pitchOff *= Math.max(0, 1 - dt * 4); }   // let go: the view comes back to the minerals
     const e = eyeFor(DESKPOS[curDesk]); cam.position.lerp(e.eye, Math.min(1, dt * 6)); look.lerp(e.at, Math.min(1, dt * 6)); applyOrbitTo();
   }
+  if (autoZoomT && now > autoZoomT) { autoZoomT = 0; zoomOn = false; }
   const basePos = cam.position.clone(); if (camT >= 1 && curDesk != null) cam.position.copy(orbitPos);
   cam.lookAt(look); cam.updateMatrixWorld();
   if (HAND.mat) { const see = zoomOn ? .4 : 1; [HAND.mat, HAND.coat].forEach((m) => { if (!m || m.opacity === see) return; m.transparent = see < 1; m.opacity = see; m.depthWrite = see === 1; m.needsUpdate = true; }); }   // zoomed in: see through the hand
