@@ -40,6 +40,8 @@
   #ready { margin-top: 10px; width: 100%; border: 0; border-radius: 10px; padding: 8px; font: inherit; font-size: 14px; background: #22303b; color: #cfe3f2; }
   #fold { float: right; border: 0; background: none; color: #9aa3ad; font: inherit; font-size: 13px; }
   #qcard.folded .body { display: none; }
+  .pbar { height: 5px; border-radius: 3px; background: #ffffff22; margin: 2px 0 7px; overflow: hidden; } .pbar i { display: block; height: 100%; background: #46c06f; }
+  #qcard .pdone { opacity: .6; font-size: .9em; margin-bottom: 4px; } #qcard .pnow { color: #fff; font-size: 1.15em; } #qcard .pnow b { color: #f6b04a; }
   #sheet { position: fixed; right: max(14px, env(safe-area-inset-right)); top: 66px; width: 168px; max-height: calc(100% - 66px - 124px); background: #f4efe2; color: #2a2218; border-radius: 6px; padding: 10px 12px; z-index: 6; overflow-y: auto; box-shadow: 0 6px 20px #0008; display: none; }
   #sheet.open { display: block; }
   #sheet h3 { margin: 0 0 6px; font-size: 15px; text-align: center; border-bottom: 1px solid #b9ad94; padding-bottom: 4px; }
@@ -166,7 +168,7 @@ const MIN = {
   pyrolusite: { h: 2, metal: .15, rough: .62, streak: 0x121212 },
 };
 // plates on the desk: the student carries a mineral onto one and rubs it (glass 5.5 for hardness, tiles for streak; a tile is about 6.5)
-const PLATE = { glass: { h: 5.5, w: .075, d: .055, t: .006 }, unglazed: { h: 6.5, w: .065, d: .05, t: .006 }, glazed: { h: 6.5, w: .065, d: .05, t: .006, slick: 1 } };
+const PLATE = { glass: { h: 5.5, w: .066, d: .038, t: .006 }, unglazed: { h: 6.5, w: .062, d: .036, t: .006 }, glazed: { h: 6.5, w: .062, d: .036, t: .006, slick: 1 } };
 const STREAK_NAME = { 0x8a3b2b: 'น้ำตาลแดง', 0x161616: 'ดำ', 0x121212: 'ดำ', 0xf4f2ee: 'ขาว' };
 // tools: every desk has all of them (decoys included); hover = how high the tip floats above the surface
 const TOOLS = [
@@ -376,6 +378,9 @@ const THUMB = {};
 (function thumbs() {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(104, 104); r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping;
   const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.1)); const dl = new THREE.DirectionalLight(0xffffff, 1.1); dl.position.set(1, 2, 2); s.add(dl); s.add(new THREE.AmbientLight(0xffffff, .3));
+  const es = new THREE.Scene(), eb = (c, x, y, z, w) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, w, .2), new THREE.MeshBasicMaterial({ color: c })); b.position.set(x, y, z); b.lookAt(0, 0, 0); es.add(b); };
+  es.background = new THREE.Color(0x8a8f96); eb(0xffffff, 0, 5, 3, 6); eb(0xffffff, -5, 1, 2, 4); eb(0x30343a, 5, -2, 1, 4);
+  const pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(es, .03).texture;
   const c = new THREE.PerspectiveCamera(30, 1, .001, 5);
   TOOLS.forEach((t) => {
     const m = makeTool(t.k); if (t.k === 'lens') m.children[1].material = new THREE.MeshPhysicalMaterial({ color: 0xcfe9ff, transparent: true, opacity: .45 });
@@ -496,7 +501,7 @@ function plateMats(k) {   // box faces: +x, -x, top, bottom, +z, -z
 // plates (glass, tiles) in a column to the right of the mineral
 function placePlates(d, kinds) {
   kinds.forEach((k, i) => {
-    const P = PLATE[k], z = (i - (kinds.length - 1) / 2) * .062;
+    const P = PLATE[k], z = (i - (kinds.length - 1) / 2) * .044 - .006;
     const m = new THREE.Mesh(new THREE.BoxGeometry(P.w, P.t, P.d), plateMats(k));
     m.position.copy(toWorld(d, .085, z, TOP + P.t / 2)); m.rotation.y = d.ry; m.userData.item = items.length; m.userData.plate = k;
     deskObjs.add(m); pickables.push(m); plates.push(m); items.push({ group: m, rest: m.position.clone(), plate: k, mats: [] });
@@ -547,13 +552,20 @@ function placeRocks(d, rocks) {
 }
 
 // ---------- marks on the mineral surface (decals) ----------
+function cutTex(g, w, h, dark, wall, lip) {
+  let wob = 0, wid = 1;
+  for (let x = 20; x < w - 20; x++) {
+    const t = Math.min(1, (x - 20) / 170, (w - 20 - x) / 300); wob = wob * .97 + (Math.random() - .5) * 1.5; wid += (.65 + Math.random() * .7 - wid) * .07;
+    const y = h / 2 + wob + Math.sin(x * .011) * 5, r = 19 * wid * Math.sqrt(t), a = Math.min(1, t * 3);
+    const gr = g.createLinearGradient(0, y - r, 0, y + r); gr.addColorStop(0, `rgba(${dark},0)`); gr.addColorStop(.14, `rgba(${dark},${.95 * a})`); gr.addColorStop(.5, `rgba(${dark},${.9 * a})`); gr.addColorStop(.72, `rgba(${wall},${.9 * a})`); gr.addColorStop(1, `rgba(${wall},0)`);
+    g.fillStyle = gr; g.fillRect(x, y - r, 1.5, 2 * r);
+    if (Math.random() < .8) { g.fillStyle = `rgba(${lip},${(.35 + Math.random() * .5) * a})`; g.fillRect(x, y + r * .82, 1.5, 1.5 + Math.random() * 3); }
+    if (Math.random() < .035) { g.fillStyle = `rgba(${dark},${.6 * a})`; g.fillRect(x, y + (Math.random() < .5 ? -r - 5 : r), 3 + Math.random() * 7, 5); }   // chipped edge
+  }
+}
 const decalTex = {
-  groove: canvasTex(512, 96, (g, w, h) => {   // a scratch: dark broken groove with a bright lip
-    for (let x = 30; x < w - 30; x += 2) { const t = Math.min(1, (x - 30) / 60, (w - 30 - x) / 60), y = h / 2 + Math.sin(x * .05) * 2; g.fillStyle = `rgba(15,10,8,${.95 * t})`; g.fillRect(x, y - 11 - Math.random() * 4, 2, 20 + Math.random() * 5); g.fillStyle = `rgba(255,255,255,${.85 * t})`; g.fillRect(x, y + 11 + Math.random() * 2, 2, 5); g.fillStyle = `rgba(0,0,0,${.35 * t})`; g.fillRect(x, y - 16, 2, 4); }
-  }),
-  grooveLit: canvasTex(512, 96, (g, w, h) => {   // a scratch on a dark mineral: the fresh cut shines, with dark edges
-    for (let x = 30; x < w - 30; x += 2) { const t = Math.min(1, (x - 30) / 60, (w - 30 - x) / 60), y = h / 2 + Math.sin(x * .05) * 2, v = 200 + Math.random() * 55; g.fillStyle = `rgba(0,0,0,${.7 * t})`; g.fillRect(x, y - 15, 2, 30); g.fillStyle = `rgba(${v},${v},${v + 5},${.95 * t})`; g.fillRect(x, y - 8 - Math.random() * 2, 2, 15 + Math.random() * 3); }
-  }),
+  groove: canvasTex(1024, 128, (g, w, h) => cutTex(g, w, h, [14, 11, 10], [92, 94, 100], [225, 228, 235])),       // a real cut: uneven width, tapered ends, one wall in shade and one lit
+  grooveLit: canvasTex(1024, 128, (g, w, h) => cutTex(g, w, h, [0, 0, 0], [205, 208, 214], [250, 250, 252])),   // the same on a black mineral: the fresh cut shines
   copper: canvasTex(512, 96, (g, w, h) => { for (let i = 0; i < 2600; i++) { const x = 30 + Math.random() * (w - 60), t = Math.min(1, (x - 30) / 80, (w - 30 - x) / 80); g.fillStyle = `rgba(${170 + Math.random() * 40},${95 + Math.random() * 30},${50 + Math.random() * 20},${.55 * t})`; g.fillRect(x, h / 2 - 14 + Math.random() * 28, 2 + Math.random() * 4, 2 + Math.random() * 3); } }),
   steel: canvasTex(512, 96, (g, w, h) => { for (let i = 0; i < 2600; i++) { const x = 30 + Math.random() * (w - 60), t = Math.min(1, (x - 30) / 80, (w - 30 - x) / 80), v = 55 + Math.random() * 55; g.fillStyle = `rgba(${v},${v + 3},${v + 8},${.75 * t})`; g.fillRect(x, h / 2 - 12 + Math.random() * 24, 2 + Math.random() * 4, 2 + Math.random() * 3); } }),
   streak: canvasTex(512, 96, (g, w, h) => { for (let i = 0; i < 5200; i++) { const x = 24 + Math.random() * (w - 48), t = Math.min(1, (x - 24) / 50, (w - 24 - x) / 50), y = h / 2 + (Math.random() + Math.random() - 1) * 26, v = 225 + Math.random() * 30; g.fillStyle = `rgba(${v},${v},${v},${.85 * t})`; g.fillRect(x, y, 2 + Math.random() * 3, 2 + Math.random() * 3); } g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(0,0,0,.07)'; for (let x = 24; x < w - 24; x += 3) g.fillRect(x, h / 2 - 30, 2, 6); }),
@@ -604,7 +616,7 @@ let practice = false, pCheckT = 0;
 const P_STEPS = [
   ['ใส่แว่นตาและถุงมือ (แตะที่โต๊ะเครื่องมือด้านล่าง)', () => worn.goggles && worn.gloves],
   ['หยิบตะปู กดค้างบนแร่จนแถบแรงเป็นสีเขียว แล้วลากถู ดูร่อง', () => cur.used.some((u) => u.startsWith('scr:'))],
-  ['หยิบผ้า แล้วถูตรงรอยเพื่อเช็ดผง', () => cur.used.includes('wipeTry')],
+  ['หยิบผ้า ถูรอยเพื่อเช็ดผง', () => cur.used.includes('wipeTry')],
   ['มือเปล่า: กดค้างที่แร่ แล้วลากไปถูบนกระเบื้องผิวด้าน ดูสีผง', () => cur.used.includes('rub:unglazed')],
   ['ลากแร่ไปถูบนกระเบื้องผิวมัน เทียบกัน', () => cur.used.includes('rub:glazed')],
   ['ลากแร่ไปถูบนแผ่นกระจก', () => cur.used.includes('rub:glass')],
@@ -617,7 +629,12 @@ const P_STEPS = [
 function drawPractice() {
   if (!cur) return;
   const done = P_STEPS.map(([, f]) => !!f()), all = done.every(Boolean);
-  $('#dHow').innerHTML = P_STEPS.map(([t], i) => `<div>${done[i] ? '✅' : '⬜'} ${t}</div>`).join('');
+  const at = done.indexOf(false), n = done.filter(Boolean).length, html = `<div class="pbar"><i style="width:${n / done.length * 100}%"></i></div>` +
+    (cur.lastStep != null && cur.lastStep !== at && P_STEPS[cur.lastStep] && done[cur.lastStep] ? `<div class="pdone">✅ ${P_STEPS[cur.lastStep][0]}</div>` : '') +
+    (all ? '<div class="pnow">ครบทุกข้อแล้ว กดเริ่มสอบได้เลย</div>' : `<div class="pnow"><b>${at + 1}/${done.length}</b> ${P_STEPS[at][0]}</div>`);
+  if (at !== cur.nowStep) { cur.lastStep = cur.nowStep; cur.nowStep = at; }
+  if (html !== cur.pHtml) { cur.pHtml = html; $('#dHow').innerHTML = html; }
+  $('#choices').style.display = at === P_STEPS.length - 1 || all ? '' : 'none';
   $('#ready').textContent = all ? '✅ ฝึกครบแล้ว · เริ่มสอบ' : 'ข้ามการฝึก · เริ่มสอบ'; $('#ready').style.background = all ? '#f6b04a' : ''; $('#ready').style.color = all ? '#1a1206' : '';
 }
 function startPractice() {
@@ -625,7 +642,7 @@ function startPractice() {
   try { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
   hide('startOv'); running = true; practice = true;
   clearDesk(); setHand(null); worn = { goggles: 0, gloves: 0 }; drawWorn(); drawTray();
-  cur = { no: 0, def: { title: 'ฝึกใช้เครื่องมือ', how: '', hint: '' }, mins: [{ k: 'galena', label: '' }], plates: ['unglazed', 'glazed', 'glass'], q: 'ไม่จับเวลา ไม่นับคะแนน ทำตามรายการให้ครบ แล้วกดเริ่มสอบ', opts: ['ตัวเลือก ก', 'ตัวเลือก ข', 'ตัวเลือก ค', 'ตัวเลือก ง'], ans: -1, pick: null, flags: {}, used: [], hints: 0 };
+  cur = { no: 0, def: { title: 'ฝึกใช้เครื่องมือ', how: '', hint: '' }, mins: [{ k: 'galena', label: '' }], plates: ['unglazed', 'glazed', 'glass'], q: 'ไม่จับเวลา ไม่นับคะแนน', opts: ['ตัวเลือก ก', 'ตัวเลือก ข', 'ตัวเลือก ค', 'ตัวเลือก ง'], ans: -1, pick: null, flags: {}, used: [], hints: 0 };
   zoomOn = false; focusItem = -1; frame = null; wideFrame = null; autoZoomT = 0; curDesk = PRACTICE_DESK; moveCam(true);
   const d = DESKPOS[curDesk]; lamp.position.copy(d.center).add(V3(.3, 1.2, 0)).addScaledVector(d.inward, .5); lamp.target.position.copy(d.center);
   $('#dn').textContent = 'ฝึก'; $('#dprog').textContent = ''; $('#stepTag').textContent = 'โต๊ะฝึก'; $('#dTitle').textContent = cur.def.title; $('#dQ').textContent = cur.q;
@@ -646,7 +663,7 @@ async function enterDesk(instant) {
   curDesk = no - 1; moveCam(instant, 2.2);
   const d = DESKPOS[curDesk]; lamp.position.copy(d.center).add(V3(.3, 1.2, 0)).addScaledVector(d.inward, .5); lamp.target.position.copy(d.center);
   $('#dn').textContent = no; $('#dprog').textContent = `· ข้อที่ ${step + 1} จาก ${order.length}`;
-  $('#stepTag').textContent = 'โต๊ะ ' + no; $('#dTitle').textContent = def.title; $('#dQ').textContent = cur.q; $('#dHow').textContent = def.how;
+  $('#stepTag').textContent = 'โต๊ะ ' + no; $('#dTitle').textContent = def.title; $('#dQ').textContent = cur.q; $('#dHow').textContent = def.how; $('#choices').style.display = '';
   $('#choices').innerHTML = cur.opts.map((o, i) => `<button data-i="${i}">${o}</button>`).join('');
   [...$('#choices').children].forEach((b) => b.onclick = () => choose(+b.dataset.i));
   $('#ready').disabled = false; $('#ready').textContent = 'พร้อมแล้ว · รอเสียงกริ๊ง'; $('#qcard').classList.remove('folded'); $('#fold').textContent = 'ย่อ ▲'; size();
@@ -788,7 +805,7 @@ function finishRub(p) {
   by.forEach((pts, obj) => {
     let len = 0; for (let i = 1; i < pts.length; i++) len += pts[i].p.distanceTo(pts[i - 1].p);
     if (len < .008) return;
-    const k = obj.userData.plate, P = PLATE[k], a = pts[0].p, b = pts[pts.length - 1].p, mid = pts[Math.floor(pts.length / 2)].p, dir = b.clone().sub(a);
+    const k = obj.userData.plate, P = PLATE[k], [a, b] = farPair(pts), mid = a.clone().add(b).multiplyScalar(.5), dir = b.clone().sub(a);
     const L = Math.min(.05, Math.max(.012, a.distanceTo(b) + .006)), n = V3(0, 1, 0);
     cur.used.push('rub:' + k); zoomOn = true; focusItem = obj.userData.item; autoZoomT = performance.now() + 2500;   // show the result on the plate, then come back
     if (M.h > P.h) addDecal(obj, mid, n, dir, L, .0035, 'glassScr');                   // harder mineral: scratches the plate
@@ -816,18 +833,19 @@ function endPress() {
 }
 cv.addEventListener('pointerup', endPress); cv.addEventListener('pointercancel', endPress);
 function showForce(x, y) { const f = $('#force'); f.style.display = 'block'; f.style.left = (x + 40) + 'px'; f.style.top = (y - 150) + 'px'; }
+function farPair(pts) { let a = pts[0].p, b = a, m = 0; const st = Math.max(1, Math.floor(pts.length / 40)); for (let i = 0; i < pts.length; i += st) for (let j = i + 1; j < pts.length; j += st) { const d = pts[i].p.distanceToSquared(pts[j].p); if (d > m) { m = d; a = pts[i].p; b = pts[j].p; } } return [a, b]; }
 function finishScratch(p) {
   const t = toolDef(p.tool), it = items[p.item], P = MIN[it.key];
   let len = 0; for (let i = 1; i < p.path.length; i++) len += p.path[i].p.distanceTo(p.path[i - 1].p);
   if (!p.moving || len < .01) return;                        // just a tap: nothing happens
   if (p.f < .35) return;                                    // too light: no mark
   if (p.f > .85) { cur.flags.tooHard = (cur.flags.tooHard || 0) + 1; toast('กดแรงเกินไป เครื่องมือลื่นหลุด ลองใหม่'); clink(); return; }
-  const a = p.path[0], b = p.path[p.path.length - 1], mid = p.path[Math.floor(p.path.length / 2)], dir = b.p.clone().sub(a.p);
+  const [a, b] = farPair(p.path), c0 = a.clone().add(b).multiplyScalar(.5), mid = p.path.reduce((m, q) => q.p.distanceTo(c0) < m.p.distanceTo(c0) ? q : m), dir = b.clone().sub(a);
   const n = V3(); p.path.forEach((q) => n.add(q.n)); n.normalize();
-  const L = Math.min(.05, a.p.distanceTo(b.p) + .004);
+  const L = Math.min(.05, a.distanceTo(b) + .004);
   cur.used.push('scr:' + t.k);
   const dark = it.key === 'magnetite' || it.key === 'pyrolusite';   // black minerals: the groove shows as a bright fresh line
-  if (t.h > P.h) { addDecal(mid.obj, mid.p, n, dir, L * 1.05, .014, 'minpow', P.streak); addDecal(mid.obj, mid.p, n, dir, L, .009, dark ? 'grooveLit' : 'groove'); decals[decals.length - 1].m.renderOrder = 3; }   // the mineral's own powder around a clear groove, until wiped   // harder tool: a real groove, full of the mineral's own powder until wiped
+  if (t.h > P.h) { addDecal(mid.obj, mid.p, n, dir, L * 1.05, .013, 'minpow', P.streak); addDecal(mid.obj, mid.p, n, dir, L, .0095, dark ? 'grooveLit' : 'groove'); decals[decals.length - 1].m.renderOrder = 3; }   // the mineral's own powder around a clear groove, until wiped   // harder tool: a real groove, full of the mineral's own powder until wiped
   else if (t.k !== 'nail') addDecal(mid.obj, mid.p, n, dir, L, .008, t.k === 'coin' ? 'copper' : 'steel');   // softer tool: powder that wipes off
 }
 function dropLiquid(k, hit) {
@@ -893,9 +911,21 @@ window.__pt = (i, up = .25) => { const b = new THREE.Box3().setFromObject(items[
 // ---------- loop ----------
 function size() {   // shift the picture right so the question card does not cover the minerals
   const w = innerWidth, h = innerHeight, q = $('#qcard').getBoundingClientRect(), L = $('#qcard').classList.contains('folded') ? 0 : q.right;
-  R.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, -L * .45, ($('#tray').offsetHeight - $('#top').offsetHeight) * .5, w, h);   // and up, clear of the tool tray cam.updateProjectionMatrix();
+  R.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, -L * .45, ($('#tray').offsetHeight - $('#top').offsetHeight) * .5, w, h);   // and up, clear of the tool tray
 }
 addEventListener('resize', size); size();
+// iPhone app opened from the Home Screen: after rotating, the page may keep the old height and leave a black band; ask Safari to lay it out again
+const vpMeta = document.querySelector('meta[name=viewport]'), VP = vpMeta.content;
+let vpBusy = 0;
+function gapPx() { const sa = navigator.standalone === true, land = innerWidth > innerHeight; return sa && land ? Math.min(screen.width, screen.height) - innerHeight : 0; }
+function fixViewport(tries = 4) {
+  if (gapPx() < 8 || tries <= 0) { vpBusy = 0; size(); return; }
+  vpBusy = 1; vpMeta.content = VP.replace('viewport-fit=cover', 'viewport-fit=auto');
+  setTimeout(() => { vpMeta.content = VP; scrollTo(0, 0); setTimeout(() => fixViewport(tries - 1), 250); }, 60);
+}
+['orientationchange', 'pageshow'].forEach((ev) => addEventListener(ev, () => setTimeout(() => { if (!vpBusy) fixViewport(); }, 350)));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !vpBusy) setTimeout(fixViewport, 350); });
+setTimeout(fixViewport, 600);
 const lensCam = new THREE.PerspectiveCamera(22, 1, .002, 2);   // about 2.5 times
 let last = performance.now(), lastSec = 99;
 function loop(now) {
