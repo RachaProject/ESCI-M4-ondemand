@@ -40,6 +40,8 @@
   #ready { margin-top: 10px; width: 100%; border: 0; border-radius: 10px; padding: 8px; font: inherit; font-size: 14px; background: #22303b; color: #cfe3f2; }
   #fold { float: right; border: 0; background: none; color: #9aa3ad; font: inherit; font-size: 13px; }
   #qcard.folded .body { display: none; }
+  #jump { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; margin-top: 12px; } #jump button { background: #222a33; color: #fff; border: 1px solid #ffffff2a; border-radius: 8px; padding: 7px 0; font: inherit; }
+  #nextBtn { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: 124px; z-index: 4; background: #0b0d10cc; color: #cfd6dd; border: 1px solid #ffffff2a; border-radius: 18px; padding: 6px 12px; font: inherit; font-size: 13px; display: none; } body.exam #nextBtn { display: block; }
   #choices.two { grid-template-columns: 1fr 1fr; }
   .pbar { height: 5px; border-radius: 3px; background: #ffffff22; margin: 2px 0 7px; overflow: hidden; } .pbar i { display: block; height: 100%; background: #46c06f; }
   #qcard .pdone { opacity: .6; font-size: .9em; margin-bottom: 4px; } #qcard .pnow { color: #fff; font-size: 1.15em; } #qcard .pnow b { color: #f6b04a; }
@@ -86,6 +88,7 @@
     #qcard h2 { font-size: 15px; margin: 3px 0 1px; } #qcard .q { font-size: 13px; margin: 3px 0; } #qcard .how { font-size: 11px; }
     #choices { gap: 4px; margin-top: 5px; } #choices button { font-size: 12px; padding: 5px 8px; }
     #ready { font-size: 11px; padding: 5px; margin-top: 5px; }
+    #nextBtn { bottom: 84px; font-size: 12px; padding: 4px 10px; }
     #qcard { width: 250px; } #choices button { line-height: 1.25; }
     #qcard.exam h2, #qcard.exam #ready { display: none; } #qcard.tight .how { display: none; } #qcard.tight .q { font-size: 12px; } #qcard.tight #choices button { font-size: 11.5px; padding: 3px 8px; }
     #sheet { top: 48px; width: 140px; max-height: calc(100% - 48px - 80px); }
@@ -124,13 +127,14 @@
 </div>
 
 <div id="sheet"><h3>กระดาษคำตอบ</h3><div id="rows"></div></div>
+<button id="nextBtn">โต๊ะถัดไป ⏭</button>
 <div id="tray"></div>
 <div id="force">แรงกด<div id="fbar"><div class="z" style="top:0;height:15%;background:#5a1d1d"></div><div class="z" style="top:15%;height:50%;background:#1d4a2c"></div><div id="ffill"></div></div><span id="fz">เบา</span></div>
 <div id="toast"></div>
 
 <div class="ov" id="startOv"><div class="card">
   <h1>🔔 แล็บกริ๊ง · ห้องสอบจำลอง</h1>
-  <div><b>โหมดทดลอง</b> มี 5 โต๊ะให้ลอง: โต๊ะ 1 ความแข็ง · โต๊ะ 4 แร่คาร์บอเนต · โต๊ะ 6 สีผง · โต๊ะ 12 สีเนื้อแร่กับสีผง · โต๊ะ 13 ขนาดผลึก · ยังไม่บันทึกคะแนน</div>
+  <div><b>โหมดทดลอง</b> ครบ 20 โต๊ะ · ยังไม่บันทึกคะแนน · แตะเลขโต๊ะเพื่อเริ่มที่โต๊ะนั้น</div>
   <ul>
     <li>โต๊ะละ <b>90 วินาที</b> หมดเวลามีเสียง <b>กริ๊ง!</b> แล้วเดินไปโต๊ะถัดไปเอง ย้อนกลับไม่ได้ · <b>สลับไปแอปอื่น เวลาก็ยังเดิน</b></li>
     <li>แตะเครื่องมือที่โต๊ะด้านล่างเพื่อหยิบขึ้นมาถือ แล้วใช้นิ้วพาเครื่องมือไปทดสอบกับแร่เอง <b>ระบบไม่บอกผล ต้องสังเกตเอง</b></li>
@@ -140,6 +144,7 @@
   <div class="tip hide" id="iosTip">📱 <b>iPhone / iPad ให้เปิดเต็มจอก่อน:</b> แตะปุ่มแชร์ <span class="nw">(สี่เหลี่ยมมีลูกศรขึ้น)</span> → <b class="nw">เพิ่มไปยังหน้าจอโฮม</b> แล้วเปิดจากไอคอน "แล็บกริ๊ง"</div>
   <div class="tip hide" id="andTip">📱 อยากได้ไอคอนเปิดเต็มจอ: เมนู ⋮ ของ Chrome → <b class="nw">เพิ่มลงในหน้าจอหลัก</b></div>
   <button class="big" id="startBtn">กำลังโหลด…</button> <button class="tbtn" id="skipBtn" style="margin-left:10px">ข้ามการฝึก ไปสอบเลย</button>
+  <div id="jump"></div>
 </div></div>
 <div class="ov hide" id="emOv"><div class="card"><h1>⚠️ กรดกระเด็นโดนมือ!</h1><div>ต้องทำอะไรเป็นอย่างแรก (เวลายังเดินอยู่)</div><div class="opts" id="emOpts"></div></div></div>
 <div class="ov hide" id="hintOv"><div class="card"><h1>💡 คำใบ้</h1><div id="hintTxt"></div><button class="big" id="hintOk">เข้าใจแล้ว</button></div></div>
@@ -176,6 +181,7 @@ const MIN = {
 };
 // plates on the desk: the student carries a mineral onto one and rubs it (glass 5.5 for hardness, tiles for streak; a tile is about 6.5)
 const PLATE = { glass: { h: 5.5, w: .066, d: .038, t: .006 }, unglazed: { h: 6.5, w: .062, d: .036, t: .006 }, glazed: { h: 6.5, w: .062, d: .036, t: .006, slick: 1 } };
+const MODEL_KEYS = Object.keys(MIN);
 const STREAK_NAME = { 0x8a3b2b: 'น้ำตาลแดง', 0x161616: 'ดำ', 0x121212: 'ดำ', 0xf4f2ee: 'ขาว' };
 // tools: every desk has all of them (decoys included); hover = how high the tip floats above the surface
 const TOOLS = [
@@ -192,7 +198,7 @@ const TOOLS = [
 ];
 const toolDef = (k) => TOOLS.find((t) => t.k === k);
 
-// ---------- desks (ready: 1, 4, 6, 12, 13) ----------
+// ---------- desks (1, 4, 6, 12, 13; the others are at the end of the file) ----------
 const DESKS = {
   1: {
     title: 'แร่ก้อนนี้แข็งเท่าไหร่', how: 'หยิบเครื่องมือขูด กดค้างบนแร่ให้แรงพอ แล้วลากถู หรือลากแร่ไปถูบนแผ่นกระจก สังเกตรอยเอง',
@@ -271,6 +277,7 @@ const pm = new THREE.PMREMGenerator(R), es = new THREE.Scene(); es.background = 
 scene.environment = pm.fromScene(es, .04).texture;
 scene.add(new THREE.HemisphereLight(0xfff4e6, 0x2a2520, .5));
 const lamp = new THREE.DirectionalLight(0xffffff, .95); lamp.position.set(1, 4, 2); scene.add(lamp); scene.add(lamp.target);
+const deskLight = new THREE.PointLight(0xfff1d8, 0, 1.2, 1); scene.add(deskLight);   // the lamp over the luster desks
 const W = 14, D = 10;
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(W + 2, D + 2), new THREE.MeshStandardMaterial({ color: lin(0x6f6a62), roughness: .9 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
 const wallM = new THREE.MeshStandardMaterial({ color: lin(0xdcd6cb), roughness: 1 });
@@ -307,8 +314,10 @@ let curDesk = null, camT = 1, camDur = 1.4, camFrom = V3(0, 0, 0), camTo = V3(0,
 function boundsOf(objs) { const b = new THREE.Box3(); objs.forEach((o) => b.expandByObject(o)); return { c: b.getCenter(V3()), r: Math.max(.02, b.getSize(V3()).length() / 2) }; }
 // main view: the mineral(s) fill the screen; plates (if any) peek in at the right edge, they come fully into view while a mineral is carried
 function mainFrame(d) {
-  const main = items.filter((it) => it.key || it.rock), n = items.filter((it) => it.key || it.rock).length, f = boundsOf(main.map((it) => it.group));
-  f.frac = n === 1 ? .95 : n === 2 ? .85 : 1.02;
+  const main = items.filter((it) => it.key || it.rock || it.board), n = items.filter((it) => it.key || it.rock || it.board).length, f = boundsOf(main.map((it) => it.group));
+  f.frac = n === 1 ? .95 : n === 2 ? (cur && cur.rocks ? .85 : 1.05) : .96;
+  if (cur && cur.def && cur.def.frac) f.frac = cur.def.frac;
+  if (cur && cur.scale) { f.c.y += .03; f.r = Math.max(f.r, .175); f.c.addScaledVector(d.inward, -.05); }
   if (plates.length) { const toPl = V3(1, 0, 0).applyAxisAngle(V3(0, 1, 0), d.ry); f.c.addScaledVector(toPl, f.r * .5); f.frac = .92; }
   return f;
 }
@@ -472,18 +481,19 @@ async function placeMinerals(d, mins, ox = 0) {
   const n = mins.length;
   for (let i = 0; i < n; i++) {
     const m = mins[i], P = MIN[m.k], base = await model(m.k), o = base.clone(true);
-    o.traverse((x) => { if (x.isMesh) { x.material = new THREE.MeshPhysicalMaterial({ map: x.material.map, metalness: P.metal, roughness: P.rough, color: P.tint || 0xffffff, clearcoat: P.coat || 0, clearcoatRoughness: .08, envMapIntensity: P.metal > .3 ? 1.1 : .6 }); if (P.grain && window.grainySkin) grainySkin(x.material, x.geometry); x.userData.item = items.length; pickables.push(x); } });
-    const box = new THREE.Box3().setFromObject(o), s = box.getSize(V3()), c = box.getCenter(V3()), sc = (n === 1 ? .11 : .085) / Math.max(s.x, s.y, s.z);
+    o.traverse((x) => { if (x.isMesh) { x.material = new THREE.MeshPhysicalMaterial({ map: x.material.map, metalness: P.metal, roughness: P.rough, color: P.tint || 0xffffff, clearcoat: P.coat || 0, clearcoatRoughness: .08, envMapIntensity: P.metal > .3 ? 1.1 : .6 }); if (P.grain && window.grainySkin) { grainySkin(x.material, x.geometry); if (cur && cur.def && cur.def.spin) { x.material.metalness = 1; x.material.roughness = .2; x.material.color.setScalar(1.35); x.material.envMapIntensity = 1.6; } }   // under the luster lamp the metal shine must be plain to see
+      x.userData.item = items.length; pickables.push(x); } });
+    const box = new THREE.Box3().setFromObject(o), s = box.getSize(V3()), c = box.getCenter(V3()), L = cur && cur.lay && cur.lay(i), sc = (L ? L[2] : n === 1 ? .11 : .085) / Math.max(s.x, s.y, s.z);
     o.scale.setScalar(sc); o.position.set(-c.x * sc, -box.min.y * sc, -c.z * sc);
     const g = new THREE.Group(); g.add(o);
     // four minerals sit in a 2 x 2 group so each one can be shown large
-    const lx = n === 1 ? ox : n === 4 ? (i % 2 ? .08 : -.08) : -.21 + i * (.42 / (n - 1)), lz = n === 4 ? (i < 2 ? -.08 : .08) : 0;
+    const lx = L ? L[0] : n === 1 ? ox : n === 2 ? (i ? .062 : -.062) : n === 4 ? (i % 2 ? .08 : -.08) : -.21 + i * (.42 / (n - 1)), lz = L ? L[1] : n === 4 ? (i < 2 ? -.08 : .08) : 0;
     g.position.copy(toWorld(d, lx, lz)); g.rotation.y = d.ry + Math.random() * 6;
     deskObjs.add(g);
     // in the 2 x 2 group each card sits beside its mineral
-    if (m.label) { const lab = cardLabel(m.label); lab.position.copy(n === 4 ? toWorld(d, lx - .068, lz + .02, TOP + .0012) : toWorld(d, lx, lz + .062, TOP + .0012)); lab.rotation.z = -d.ry; deskObjs.add(lab); }
+    if (m.label) { const lab = m.label.length > 1 ? wideLabel(m.label) : cardLabel(m.label); if (L) lab.scale.setScalar(.8); lab.position.copy(L ? toWorld(d, lx, L[3], TOP + .0012) : n === 4 ? toWorld(d, lx - .068, lz + .02, TOP + .0012) : toWorld(d, lx, lz + .062, TOP + .0012)); lab.rotation.z = d.ry; deskObjs.add(lab); }
     const mats = []; o.traverse((x) => { if (x.isMesh) mats.push(x.material); });
-    items.push({ group: g, rest: g.position.clone(), key: m.k, mats });
+    items.push({ group: g, rest: g.position.clone(), home: g.position.clone(), key: m.k, mats });
   }
 }
 // what each plate looks like (no labels: the look tells them apart)
@@ -547,7 +557,7 @@ function placeRocks(d, rocks) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(.15, .03, .1125), [side, side, top, side, side, side]);
     m.position.copy(toWorld(d, i ? .095 : -.095, -.01, TOP + .015)); m.rotation.y = d.ry; m.userData.item = items.length;
     deskObjs.add(m); pickables.push(m); items.push({ group: m, rest: m.position.clone(), rock: kind, mats: [top, side] });
-    const lab = cardLabel('AB'[i]); lab.position.copy(toWorld(d, i ? .095 : -.095, .085, TOP + .0012)); lab.rotation.z = -d.ry; deskObjs.add(lab);
+    const lab = cardLabel('AB'[i]); lab.position.copy(toWorld(d, i ? .095 : -.095, .085, TOP + .0012)); lab.rotation.z = d.ry; deskObjs.add(lab);
   });
   const rt = canvasTex(2400, 200, (g, w, h) => {   // steel ruler, 1 mm ticks
     g.fillStyle = '#e9edf0'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.strokeStyle = '#111';
@@ -610,10 +620,10 @@ function spawnBubble(f) {
 let deskEnd = 0, order = [], step = 0, cur = null, timeLeft = DESK_TIME, running = false, hintsLeft = 3, worn = { goggles: 0, gloves: 0 };
 let sheet = {}, emergencyAt = null, emergencyDone = false;
 const log = [];
-function startExam() {
+function startExam(from) {
   audio(); practice = false; $('#ready').style.background = ''; $('#ready').style.color = '';
   try { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
-  const start = Math.floor(Math.random() * READY.length);
+  const start = from ? READY.indexOf(from) : Math.floor(Math.random() * READY.length);
   order = READY.slice(start).concat(READY.slice(0, start));
   emergencyAt = pick(READY.filter((n) => DESKS[n].emergency));
   hide('startOv'); running = true; step = 0; enterDesk(true);
@@ -651,7 +661,7 @@ function startPractice() {
   clearDesk(); setHand(null); worn = { goggles: 0, gloves: 0 }; drawWorn(); drawTray();
   cur = { no: 0, def: { title: 'ฝึกใช้เครื่องมือ', how: '', hint: '' }, mins: [{ k: 'galena', label: '' }], plates: ['unglazed', 'glazed', 'glass'], q: 'ไม่จับเวลา ไม่นับคะแนน', opts: ['ตัวเลือก ก', 'ตัวเลือก ข', 'ตัวเลือก ค', 'ตัวเลือก ง'], ans: -1, pick: null, flags: {}, used: [], hints: 0 };
   zoomOn = false; focusItem = -1; frame = null; wideFrame = null; autoZoomT = 0; curDesk = PRACTICE_DESK; moveCam(true);
-  const d = DESKPOS[curDesk]; lamp.position.copy(d.center).add(V3(.3, 1.2, 0)).addScaledVector(d.inward, .5); lamp.target.position.copy(d.center);
+  const d = DESKPOS[curDesk]; lamp.position.copy(d.center).add(V3(.3, 1.2, 0)).addScaledVector(d.inward, .5); lamp.target.position.copy(d.center); deskLight.position.copy(toWorld(d, -.16, -.06, TOP + .24));
   $('#dn').textContent = 'ฝึก'; $('#dprog').textContent = ''; $('#stepTag').textContent = 'โต๊ะฝึก'; $('#dTitle').textContent = cur.def.title; $('#dQ').textContent = cur.q;
   $('#choices').innerHTML = cur.opts.map((o, i) => `<button data-i="${i}">${o}</button>`).join('');
   [...$('#choices').children].forEach((b) => b.onclick = () => choose(+b.dataset.i));
@@ -659,9 +669,9 @@ function startPractice() {
   placeMinerals(d, cur.mins, -.06).then(() => { placePlates(d, cur.plates); placeClip(d, .025, -.075); frame = mainFrame(d); });
 }
 function clearDesk() {
-  const keep = new Set([...Object.values(plateTex), ...Object.values(decalTex)]), dec = new Set(decals.map((d) => d.m)), own = new Set(items.filter((it) => it.key).map((it) => it.group));
+  const keep = new Set([...Object.values(plateTex), ...Object.values(decalTex)]), dec = new Set(decals.map((d) => d.m)), own = new Set(items.filter((it) => it.key && !it.slab).map((it) => it.group));
   deskObjs.traverse((o) => {
-    if (!o.isMesh) return; let min = false; for (let q = o; q; q = q.parent) if (own.has(q)) min = true;
+    if (!o.isMesh) return; let min = false; for (let q = o; q; q = q.parent) if (own.has(q) || q.userData.shared) min = true;
     const scan = min && !dec.has(o);   // scanned minerals keep their shape and picture (shared by every desk), only the material copy goes
     if (!scan) o.geometry.dispose();
     [].concat(o.material).forEach((m) => { if (!scan && m.map && !keep.has(m.map)) m.map.dispose(); m.dispose(); });
@@ -676,7 +686,7 @@ async function enterDesk(instant) {
   timeLeft = DESK_TIME; deskEnd = Date.now() + (DESK_TIME + (instant ? 0 : 2.2)) * 1000;   // a wall clock: leaving the page or a slow phone does not stop it
   zoomOn = false; focusItem = -1; frame = null; wideFrame = null; autoZoomT = 0; yawOff = 0; pitchOff = 0;
   curDesk = no - 1; moveCam(instant, 2.2);
-  const d = DESKPOS[curDesk]; lamp.position.copy(d.center).add(V3(.3, 1.2, 0)).addScaledVector(d.inward, .5); lamp.target.position.copy(d.center);
+  const d = DESKPOS[curDesk]; lamp.position.copy(d.center).add(V3(.3, 1.2, 0)).addScaledVector(d.inward, .5); lamp.target.position.copy(d.center); deskLight.position.copy(toWorld(d, -.16, -.06, TOP + .24));
   $('#dn').textContent = no; $('#dprog').textContent = `· ข้อที่ ${step + 1} จาก ${order.length}`;
   $('#stepTag').textContent = 'โต๊ะ ' + no; $('#dTitle').textContent = def.title; $('#dQ').textContent = cur.q; $('#dHow').textContent = def.how; $('#choices').style.display = '';
   $('#choices').innerHTML = cur.opts.map((o, i) => `<button data-i="${i}">${o}</button>`).join('');
@@ -686,10 +696,15 @@ async function enterDesk(instant) {
   if (cur.mins) await placeMinerals(d, cur.mins, cur.plates ? -.06 : 0);
   if (cur.plates) placePlates(d, cur.plates);
   if (cur.rocks) placeRocks(d, cur.rocks);
+  if (cur.slabs) placeSlabs(d, cur.slabs);
+  if (cur.arrow) placeArrow(d);
+  if (cur.products) placeProducts(d, cur.products);
+  if (def.scale) placeBalance(d);
+  if (cur.screen) placeBoard(d, cur.screen);
   frame = mainFrame(d);
 }
 function layCard() {   // short choices go two by two; if a phone still cannot show all four, the how-to line gives way
-  const q = $('#qcard'); $('#choices').classList.toggle('two', cur.opts.every((o) => o.length <= 13)); q.classList.toggle('exam', !practice); q.classList.remove('tight');
+  const q = $('#qcard'); $('#choices').classList.toggle('two', cur.opts.every((o) => o.length <= 13)); q.classList.toggle('exam', !practice); document.body.classList.toggle('exam', !practice); q.classList.remove('tight');
   if (!practice && q.scrollHeight > q.clientHeight + 1) q.classList.add('tight');
 }
 function choose(i) { if (!running || !cur) return; cur.pick = i; [...$('#choices').children].forEach((b, j) => b.classList.toggle('sel', j === i)); sheet[cur.no] = { pick: i, text: cur.opts[i] }; drawSheet(); }
@@ -704,15 +719,15 @@ function endDesk() {
   setTimeout(() => enterDesk(false), 700);
 }
 function finish() {
-  let total = 0;
+  let total = 0; const zone = [['แล็บแร่', 1, 8, 0, 0], ['เนื้อหาแร่', 9, 12, 0, 0], ['หินและปิโตรเลียม', 13, 20, 0, 0]];
   const rows = log.map((r) => {
     let s = r.ok ? 1 : 0; const notes = [];
     if (r.flags.unsafe) { s -= .5; notes.push('ใช้กรดโดยไม่ใส่อุปกรณ์ป้องกัน −0.5'); }
     if (r.flags.emWrong) { s -= .5; notes.push('รับมือกรดกระเด็นไม่ถูกหรือไม่ตอบ −0.5'); }
-    s = Math.max(0, s) - r.hints * .5; total += s; if (r.hints) notes.push(`ใช้คำใบ้ ${r.hints} ครั้ง −${r.hints * .5}`);
+    s = Math.max(0, s) - r.hints * .5; total += s; const z = zone.find((q) => r.no >= q[1] && r.no <= q[2]); z[3] += s; z[4]++; if (r.hints) notes.push(`ใช้คำใบ้ ${r.hints} ครั้ง −${r.hints * .5}`);
     return `<tr><td>โต๊ะ ${r.no}</td><td>${r.ok ? '✅' : '❌'} ${r.pick == null ? 'ไม่ได้ตอบ' : r.opts[r.pick]}</td><td>${r.opts[r.ans]}</td><td>${s}</td></tr>` + (notes.length ? `<tr><td></td><td colspan="3" style="color:#f6b04a;font-size:13px">${notes.join(' · ')}</td></tr>` : '');
   }).join('');
-  $('#endCard').innerHTML = `<h1>🔔 หมดเวลาสอบ</h1><div style="font-size:30px"><b>${total}</b> / ${log.length} คะแนน</div><div style="color:#9aa3ad">(โหมดทดลอง แสดงเฉลยทันที · สอบจริงเฉลยขึ้นหลังครูกดเปิด)</div><table class="res"><tr><th>โต๊ะ</th><th>คำตอบ</th><th>เฉลย</th><th>คะแนน</th></tr>${rows}</table><button class="big" onclick="location.reload()">ลองอีกครั้ง</button>`;
+  $('#endCard').innerHTML = `<h1>🔔 หมดเวลาสอบ</h1><div style="font-size:30px"><b>${total}</b> / ${log.length} คะแนน</div><div>${zone.filter((z) => z[4]).map((z) => `${z[0]} <b>${z[3]}</b>/${z[4]}`).join(' · ')}</div><div style="color:#9aa3ad">(โหมดทดลอง แสดงเฉลยทันที · สอบจริงเฉลยขึ้นหลังครูกดเปิด)</div><table class="res"><tr><th>โต๊ะ</th><th>คำตอบ</th><th>เฉลย</th><th>คะแนน</th></tr>${rows}</table><button class="big" onclick="location.reload()">ลองอีกครั้ง</button>`;
   show('endOv'); console.log('exam log', JSON.stringify(log));
 }
 
@@ -742,7 +757,7 @@ let press = null, aim = null, ptr = { x: 0, y: 0 };
 function hitAt(cx, cy) {
   const r = cv.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam);
   const h = ray.intersectObjects(pickables, false)[0];
-  if (h) { const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : V3(0, 1, 0); return { p: h.point, n, obj: h.object, item: h.object.userData.item }; }
+  if (h) { const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : V3(0, 1, 0); return { p: h.point, n, obj: h.object, item: h.object.userData.item, uv: h.uv }; }
   const p = V3(); if (ray.ray.intersectPlane(deskPlane, p)) return { p, n: V3(0, 1, 0), obj: null, item: -1 };
   return null;
 }
@@ -777,8 +792,9 @@ cv.addEventListener('pointerdown', (e) => {
   ptr = { x: e.clientX, y: e.clientY }; const hit = hitAt(e.clientX, e.clientY); aim = hit;
   const t = handKey ? toolDef(handKey) : null;
   press = { id: e.pointerId, t0: e.timeStamp, dist: 0, f: 0, moving: false, item: hit ? hit.item : -1, path: [], tool: t ? t.k : null, mode: 'none' };
+  if (hit && hit.item >= 0 && items[hit.item].board) { press.mode = 'look'; press.uv = hit.uv; return; }   // a screen answers to a touch, whatever is in the hand
   if (!t) {   // bare hand: press on a mineral to pick it up and rub it on a plate; anywhere else looks around
-    if (hit && hit.item >= 0 && items[hit.item].key) { press.mode = 'carry'; press.lift = hit.p.clone(); items[press.item].carry = items[press.item].rest.clone().add(V3(0, .012, 0)); showForce(e.clientX, e.clientY); }
+    if (hit && hit.item >= 0 && items[hit.item].key) { if (cur.def.spin) { press.mode = 'spin'; return; } press.mode = 'carry'; press.lift = hit.p.clone(); items[press.item].carry = items[press.item].rest.clone().add(V3(0, .012, 0)); if (!cur.scale) showForce(e.clientX, e.clientY); }
     else press.mode = 'look';
     return;
   }
@@ -795,6 +811,7 @@ cv.addEventListener('pointermove', (e) => {
     press.dist += Math.hypot(dx, dy);
     if (press.mode === 'look') { yawOff = Math.max(-.3, Math.min(.3, yawOff - dx * .003)); pitchOff = Math.max(-.12, Math.min(.15, pitchOff - dy * .002)); return; }
     if (press.mode === 'carry') { carryMove(e); return; }
+    if (press.mode === 'spin') { const g = items[press.item].group; g.rotateOnWorldAxis(V3(0, 1, 0), dx * .012); g.rotateOnWorldAxis(V3(1, 0, 0).applyQuaternion(cam.quaternion), dy * .008); return; }
   }
   const hit = hitAt(e.clientX, e.clientY); if (!hit) return; aim = hit;
   if (press && press.mode === 'scratch') {
@@ -811,14 +828,23 @@ function carryMove(e) {   // the mineral follows the finger; on a plate, pressed
   if (p.dist > 12 && !p.moving) { p.moving = true; p.f = Math.min(1.05, (e.timeStamp - p.t0) / FORCE_MS); if (plates.length) { zoomOn = false; autoZoomT = 0; wideFrame = boundsOf(items.map((x) => x.group)); } }
   $('#force').style.left = (e.clientX + 40) + 'px'; $('#force').style.top = (e.clientY - 150) + 'px';
   const h = ray.intersectObjects(plates, false)[0], q = V3();
+  if (cur.def.pair) {   // rubbed on the other mineral
+    const o = ray.intersectObjects(pickables.filter((m) => m.userData.item !== p.item), false)[0];
+    if (o) {
+      const ok = p.moving && p.f >= .35 && p.f <= .85, n = o.face.normal.clone().transformDirection(o.object.matrixWorld), away = o.point.clone().sub(cam.position).setY(0).normalize();
+      it.carry = o.point.clone().addScaledVector(away, .035).add(V3(0, ok ? .004 : .014, 0)); if (ok) { p.path.push({ p: o.point.clone(), n, obj: o.object, item: o.object.userData.item }); scrape(); } return;
+    }
+  }
   if (h) {
     const ok = p.moving && p.f >= .35 && p.f <= .85, top = h.object.position.y + PLATE[h.object.userData.plate].t / 2;
     const away = h.object.position.clone().sub(cam.position).setY(0).normalize();
     it.carry = h.point.clone().addScaledVector(away, .045).setY(top + (ok ? 0 : .01));   // its near edge touches the plate, so the line stays in view
     if (ok) { p.path.push({ p: V3(h.point.x, top, h.point.z), obj: h.object }); scrape(); }
-  } else if (ray.ray.intersectPlane(new THREE.Plane(V3(0, 1, 0), -(TOP + .012)), q)) it.carry = q;
+  } else if (ray.ray.intersectPlane(new THREE.Plane(V3(0, 1, 0), -(TOP + (cur.scale ? .05 : .012))), q)) it.carry = q;
 }
 function finishRub(p) {
+  if (cur.scale) { if (p.moving) dropOnBalance(items[p.item]); else items[p.item].carry = null; return; }
+  if (cur.def.pair) { finishPair(p); return; }
   const it = items[p.item], M = MIN[it.key]; it.carry = null; wideFrame = null;
   if (!p.moving) return;
   if (p.f > .85 && p.path.length < 2) { toast('กดแรงเกินไป แร่ลื่นหลุดมือ ลองใหม่'); clink(); return; }
@@ -840,6 +866,7 @@ function endPress() {
   if (p.mode === 'carry') { finishRub(p); return; }
   if (p.mode === 'look' && p.dist < 10) {   // a tap: on a plate zooms to it; again (or on the desk) zooms back
     const it = items[p.item];
+    if (it && it.board) { tapBoard(p.uv); return; }
     if (it && it.plate && !(zoomOn && focusItem === p.item)) { zoomOn = true; focusItem = p.item; autoZoomT = 0; cur.flags.plateZoom = 1; }
     else if (zoomOn) { zoomOn = false; autoZoomT = 0; }
     return;
@@ -865,7 +892,7 @@ function finishScratch(p) {
   const n = V3(); p.path.forEach((q) => n.add(q.n)); n.normalize();
   const L = Math.min(.05, a.distanceTo(b) + .004);
   cur.used.push('scr:' + t.k);
-  const dark = it.key === 'magnetite' || it.key === 'pyrolusite';   // black minerals: the groove shows as a bright fresh line
+  const dark = it.key === 'magnetite' || it.key === 'pyrolusite' || P.dark;   // black minerals: the groove shows as a bright fresh line
   if (t.h > P.h) { addDecal(mid.obj, mid.p, n, dir, L * 1.05, .013, 'minpow', P.streak); addDecal(mid.obj, mid.p, n, dir, L, .0095, dark ? 'grooveLit' : 'groove'); decals[decals.length - 1].m.renderOrder = 3; }   // the mineral's own powder around a clear groove, until wiped   // harder tool: a real groove, full of the mineral's own powder until wiped
   else if (t.k !== 'nail') addDecal(mid.obj, mid.p, n, dir, L, .008, t.k === 'coin' ? 'copper' : 'steel');   // softer tool: powder that wipes off
 }
@@ -875,7 +902,7 @@ function dropLiquid(k, hit) {
   drops.push({ m, from, to: hit.p.clone(), n: hit.n.clone(), obj: hit.obj, item: hit.item, k, t: 0 });
   cur.used.push('drop:' + k);
   if (k === 'acid') {
-    if (cur.def.safety && !(worn.goggles && worn.gloves)) cur.flags.unsafe = 1;
+    if (!practice && !(worn.goggles && worn.gloves)) cur.flags.unsafe = 1;
     if (cur.def.emergency && cur.no === emergencyAt && !emergencyDone && timeLeft > 10) { emergencyDone = true; const at = cur; setTimeout(() => { if (cur === at) emergency(); }, 1500); }   // not in the last 10 s: there must be time to answer
   }
 }
@@ -927,7 +954,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 // load every model before the exam starts, so no desk waits on the network
 async function tryLoad(f) { for (let n = 0; ; n++) { try { return await f(); } catch (e) { if (n >= 4) throw e; await new Promise((r) => setTimeout(r, 700 * (n + 1))); } } }
 function loadAll() {
-  const jobs = [...Object.keys(MIN).map((k) => () => model(k)), () => HAND.root || loadHand()]; let n = 0, bad = false;
+  const jobs = [...MODEL_KEYS.map((k) => () => model(k)), () => HAND.root || loadHand()]; let n = 0, bad = false;
   $('#startBtn').disabled = true; $('#skipBtn').style.display = 'none'; $('#startBtn').textContent = 'กำลังโหลด…';
   Promise.all(jobs.map((f) => tryLoad(f).then(() => { n++; if (!bad) $('#startBtn').textContent = `กำลังโหลด… ${n}/${jobs.length}`; })))
     .then(() => { ready = true; $('#startBtn').disabled = false; $('#skipBtn').style.display = ''; $('#startBtn').textContent = 'เริ่มฝึกใช้เครื่องมือ'; })
@@ -980,6 +1007,8 @@ function loop(now) {
   for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.t += dt * 2.6; d.m.position.lerpVectors(d.from, d.to, Math.min(1, d.t * d.t)); if (d.t >= 1) { drops.splice(i, 1); landDrop(d); } }
   for (const f of fizzers) if (now < f.until) { f.acc += dt * f.rate * (1 - (now - f.start) / 9000); while (f.acc > 1) { f.acc--; spawnBubble(f); } }
   for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i], u = b.userData; u.life += dt; b.position.addScaledVector(u.n, u.v * dt); b.scale.setScalar(u.size * Math.min(1, u.life / .15)); b.material.opacity = 1 - Math.max(0, (u.life - u.max * .7) / (u.max * .3)); if (u.life > u.max) { scene.remove(b); bubbles.splice(i, 1); } }
+  if (cur) { tickBalance(dt); drawBoard(now); }
+  if (deskLight) deskLight.intensity = cur && cur.def && cur.def.spin ? 1.1 : 0;
   items.forEach((it) => {   // a magnet pulls a magnetic mineral to its poles; other minerals stay put
     if (!it.key && !it.mag) return;
     let target = it.carry || it.rest;
@@ -1011,6 +1040,326 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 cam.position.set(0, 2.2, 3); look.set(0, 1, -4);
+</script>
+<script>
+// ---------- desks 2, 3, 5, 7-11, 14-20 ----------
+// rock slabs behave like minerals (scratch, acid, lens): they only need hardness, carbonate and powder colour
+Object.assign(MIN, {
+  r_granite: { h: 6.5, streak: 0xe8e2da }, r_gneiss: { h: 6.5, streak: 0xe8e2da }, r_quartzite: { h: 7, streak: 0xf4f0ea }, r_marble: { h: 3, carb: 1, streak: 0xf8f8f6 }, r_slate: { h: 3, streak: 0xb9bec2 },
+  r_sandstone: { h: 6, streak: 0xd9b98c }, r_conglomerate: { h: 6, streak: 0xd2b48a }, r_basalt: { h: 6, streak: 0x8d9092, dark: 1 },
+  r_peat: { h: 1, streak: 0x5a3d25 }, r_lignite: { h: 2, streak: 0x3d2a1c }, r_bituminous: { h: 2.2, streak: 0x1c1a19, dark: 1 }, r_anthracite: { h: 2.8, streak: 0x101012, dark: 1 },
+});
+const SKIN = { r_marble: { rough: .35, coat: .3 }, r_quartzite: { rough: .4, coat: .35 }, r_slate: { rough: .8 }, r_basalt: { rough: .9 }, r_peat: { rough: 1 }, r_lignite: { rough: .95 }, r_bituminous: { rough: .42 }, r_anthracite: { rough: .16, metal: .45 } };
+// rock pictures, 10 cm across
+function slabCanvas(kind) {
+  const W = 1024, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'), R1 = Math.random, rr = (a, b) => a + R1() * (b - a);
+  const base = (col) => { g.fillStyle = col; g.fillRect(0, 0, W, W); };
+  const grains = (n, cols, a, b) => { for (let i = 0; i < n; i++) { g.fillStyle = cols[Math.floor(R1() * cols.length)]; const s = rr(a, b); g.fillRect(R1() * W, R1() * W, s, s * rr(.6, 1.3)); } };
+  const wave = (x, y0, p, amp) => y0 + Math.sin(x * .008 + p) * amp + Math.sin(x * .021 + p * 2.3) * amp * .4;
+  const band = (y0, h, p, amp, col) => { g.fillStyle = col; g.beginPath(); for (let x = 0; x <= W; x += 8) g.lineTo(x, wave(x, y0, p, amp)); for (let x = W; x >= 0; x -= 8) g.lineTo(x, wave(x, y0 + h, p + .15, amp)); g.fill(); };
+  const blob = (x, y, r, col, sq = .75) => { const k = 9, a0 = R1() * 6; g.beginPath(); for (let i = 0; i <= k; i++) { const a = a0 + i * 6.283 / k, q = r * rr(.86, 1.08); g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q * sq); } g.closePath(); g.fillStyle = col; g.fill(); };
+  if (kind === 'r_granite') return rockCanvas('granite', W, W, 62, 1 + Math.floor(R1() * 9999));
+  if (kind === 'r_gneiss') {   // the same minerals as granite, drawn out into light and dark bands
+    base('#d6cbc1'); let y = -60, k = 0; const p = R1() * 6;
+    while (y < W + 60) { const dk = k++ % 2, h = dk ? rr(8, 34) : rr(22, 88); band(y, h, p + rr(-.12, .12), 30, dk ? ['#57504d', '#3f3a39', '#6d645f'][k % 3] : ['#e2d8ce', '#d8b5a5', '#c9beb4'][k % 3]); y += h; }
+    for (let i = 0; i < 15000; i++) { const x = R1() * W, y0 = R1() * W, q = R1(); g.save(); g.translate(x, y0); g.rotate(Math.cos(x * .008 + p) * .22); g.fillStyle = q < .4 ? 'rgba(248,240,232,.55)' : q < .72 ? 'rgba(38,33,32,.5)' : 'rgba(206,150,130,.5)'; g.fillRect(0, 0, rr(6, 26), rr(3, 8)); g.restore(); }
+  } else if (kind === 'r_marble') {   // sugary crystals, soft grey veins
+    base('#f3f2ef'); grains(16000, ['rgba(255,255,255,.7)', 'rgba(222,222,220,.5)', 'rgba(236,234,230,.6)'], 4, 12);
+    for (let v = 0; v < 7; v++) { let x = R1() * W, y = -20; const s = rr(-.9, .9); while (y < W + 20) { g.fillStyle = `rgba(120,126,134,${rr(.03, .14)})`; g.beginPath(); g.arc(x, y, rr(3, 15), 0, 7); g.fill(); y += 5; x += s * 5 + rr(-6, 6); } }
+  } else if (kind === 'r_quartzite') { base('#e9ddd2'); grains(26000, ['rgba(255,252,246,.8)', 'rgba(226,204,190,.7)', 'rgba(205,190,178,.6)', 'rgba(240,226,214,.8)'], 4, 10); g.fillStyle = 'rgba(190,140,115,.13)'; for (let i = 0; i < 4; i++) band(rr(0, W), rr(20, 60), R1() * 6, 12, 'rgba(196,140,112,.16)');
+  } else if (kind === 'r_slate') { base('#444a50'); for (let y = 0; y < W; y += rr(2, 7)) { g.fillStyle = `rgba(${R1() < .5 ? '20,24,28' : '130,140,148'},${rr(.05, .3)})`; g.fillRect(0, y, W, rr(1, 3)); } for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(12,14,16,.75)'; g.fillRect(rr(-200, W * .6), R1() * W, rr(300, 900), rr(2, 4)); }
+  } else if (kind === 'r_sandstone') { base('#d3ac79'); let y = 0; while (y < W) { const h = rr(26, 90); band(y, h, 1, 7, ['rgba(176,120,70,.35)', 'rgba(236,206,158,.4)', 'rgba(200,150,98,.3)'][Math.floor(R1() * 3)]); y += h; } grains(42000, ['rgba(120,78,44,.45)', 'rgba(255,232,190,.5)', 'rgba(170,120,74,.5)', 'rgba(220,180,130,.5)'], 3, 7);
+  } else if (kind === 'r_conglomerate') {   // rounded pebbles held in sand
+    base('#b2936a'); grains(30000, ['rgba(90,62,38,.4)', 'rgba(236,212,170,.4)', 'rgba(160,122,82,.5)'], 3, 7);
+    for (let i = 0; i < 95; i++) { const x = R1() * W, y = R1() * W, r = rr(18, 78) * (i < 30 ? 1 : .6), col = ['#8f5a45', '#d9d4c8', '#6b6f72', '#b98a62', '#e9e4da', '#4d5254', '#a86f58'][i % 7]; blob(x + 3, y + 5, r * 1.04, 'rgba(50,32,18,.55)'); blob(x, y, r, col); blob(x - r * .2, y - r * .2, r * .5, 'rgba(255,255,255,.1)'); }
+  } else if (kind === 'r_basalt') { base('#3b3d40'); grains(26000, ['rgba(20,21,23,.5)', 'rgba(92,96,100,.4)', 'rgba(66,70,74,.5)'], 2, 5); for (let i = 0; i < 60; i++) { const x = R1() * W, y = R1() * W, r = rr(5, 20); blob(x, y, r, '#141516', .8); g.strokeStyle = 'rgba(140,146,150,.4)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, .3, 2.4); g.stroke(); }
+  } else if (kind === 'r_peat') { base('#6a4a2e'); grains(16000, ['rgba(40,25,14,.5)', 'rgba(140,102,64,.5)', 'rgba(96,66,40,.5)'], 3, 9); for (let i = 0; i < 420; i++) { const x = R1() * W, y = R1() * W, a = rr(-.8, .8), L = rr(30, 170); g.strokeStyle = ['rgba(196,154,98,.8)', 'rgba(44,28,16,.8)', 'rgba(150,108,62,.8)'][i % 3]; g.lineWidth = rr(2, 7); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * L * .5 + rr(-20, 20), y + Math.sin(a) * L * .5 + rr(-20, 20), x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
+  } else if (kind === 'r_lignite') { base('#432e20'); for (let y = 0; y < W; y += rr(4, 14)) { g.fillStyle = `rgba(${R1() < .5 ? '24,15,9' : '106,74,50'},${rr(.1, .4)})`; g.fillRect(0, y, W, rr(2, 8)); } for (let i = 0; i < 26; i++) { let x = R1() * W, y = R1() * W; g.strokeStyle = 'rgba(12,7,4,.9)'; g.lineWidth = rr(2, 6); g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 6; j++) g.lineTo(x += rr(-50, 50), y += rr(10, 46)); g.stroke(); }
+  } else if (kind === 'r_bituminous') { base('#1b1b1d'); let y = 0, k = 0; while (y < W) { const h = rr(10, 46); g.fillStyle = k++ % 2 ? '#0b0b0c' : '#3a3a3e'; g.fillRect(0, y, W, h); y += h; } grains(7000, ['rgba(90,90,96,.3)', 'rgba(0,0,0,.4)'], 3, 9); for (let i = 0; i < 22; i++) { g.fillStyle = 'rgba(0,0,0,.8)'; g.fillRect(R1() * W, R1() * W, 3, rr(40, 160)); }
+  } else { base('#2b2d31'); for (let i = 0; i < 150; i++) { blob(R1() * W, R1() * W, rr(30, 120), ['rgba(96,102,112,.28)', 'rgba(8,8,10,.35)', 'rgba(150,158,170,.16)'][i % 3], .5); } }
+  return c;
+}
+function slabMesh(kind, size, thick = .02) {   // an uneven cut piece of rock, not a tile
+  const k = 9, a0 = Math.random() * 6, sh = new THREE.Shape(), rx = size / 2, ry = size * .4, c = [];
+  for (let i = 0; i < k; i++) { const a = a0 + (i + Math.random() * .5) * 6.283 / k, q = .8 + Math.random() * .2; c.push([Math.cos(a) * rx * q, Math.sin(a) * ry * q]); }
+  c.forEach(([x, y], i) => { const [x2, y2] = c[(i + 1) % k]; for (let j = 0; j < 5; j++) { const f = j / 5, w = j ? size * .011 : 0; sh[i || j ? 'lineTo' : 'moveTo'](x + (x2 - x) * f + (Math.random() - .5) * w, y + (y2 - y) * f + (Math.random() - .5) * w); } });   // broken edges
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: thick, bevelEnabled: true, bevelSize: .0015, bevelThickness: .0015, bevelSegments: 2 });
+  const t = new THREE.CanvasTexture(slabCanvas(kind)); t.encoding = THREE.sRGBEncoding; t.anisotropy = MAXANI; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(10, 10); t.offset.set(.5, .5);
+  const s = SKIN[kind] || {}, m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: t, roughness: s.rough || .7, metalness: s.metal || 0, clearcoat: s.coat || 0, envMapIntensity: .8 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = .0015; const g = new THREE.Group(); g.add(m); g.userData.mesh = m; return g;
+}
+function wideLabel(text, w = .062, h = .021) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, '#ffffff', '#1a1206', 384, 130, text.length > 9 ? 58 : 74) })); m.rotation.x = -Math.PI / 2; return m; }
+function lay(d, m, x, z, y = TOP + .0012) { m.position.copy(toWorld(d, x, z, y)); m.rotation.z = d.ry; deskObjs.add(m); }
+function placeSlabs(d, list) {
+  const n = list.length;
+  list.forEach((s, i) => {
+    const size = n === 1 ? .13 : n === 2 ? .1 : .088, g = slabMesh(s.k, size), x = n === 1 ? 0 : n === 2 ? (i ? .09 : -.09) : i % 2 ? .08 : -.08, z = n > 2 ? (i < 2 ? -.05 : .055) : 0;
+    g.position.copy(toWorld(d, x, z)); g.rotation.y = d.ry; deskObjs.add(g);
+    const m = g.userData.mesh; m.userData.item = items.length; pickables.push(m); items.push({ group: g, rest: g.position.clone(), key: s.k, slab: 1, mats: [m.material] });
+    if (s.label) lay(d, s.label.length > 1 ? wideLabel(s.label) : cardLabel(s.label), n > 2 ? x - .066 : x, n > 2 ? z + .025 : z + .062);
+  });
+}
+// a flat arrow between two samples
+function placeArrow(d) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(.06, .03), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(256, 128, (g) => { g.fillStyle = '#f6b04a'; g.beginPath(); [[10, 44], [160, 44], [160, 12], [246, 64], [160, 116], [160, 84], [10, 84]].forEach(([x, y]) => g.lineTo(x, y)); g.fill(); g.fillStyle = '#1a1206'; g.font = '700 54px Sarabun, sans-serif'; g.textAlign = 'center'; g.fillText('?', 95, 82); }) })); m.rotation.x = -Math.PI / 2; lay(d, m, 0, 0);
+}
+
+// ---------- desk 7: a two-pan balance ----------
+function placeBalance(d) {
+  const g = new THREE.Group(), steel = metalM(0xb9c0c7, .3), brass = metalM(0xc79a4b, .35), add = (geo, m, x, y, z, p = g) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); p.add(q); return q; };
+  add(new THREE.BoxGeometry(.1, .008, .045), plainM(0x39424c), 0, .004, 0); add(new THREE.CylinderGeometry(.003, .004, .085, 16), steel, 0, .05, 0);
+  const beam = new THREE.Group(); beam.position.y = .092; g.add(beam); add(new THREE.BoxGeometry(.19, .005, .007), brass, 0, 0, 0, beam); add(new THREE.SphereGeometry(.006, 16, 12), brass, 0, 0, 0, beam);
+  const pans = [-1, 1].map((s) => { const p = new THREE.Group(); add(new THREE.CylinderGeometry(.036, .031, .004, 32), brass, 0, -.062, 0, p); for (let i = 0; i < 3; i++) { const a = i * 2.09 + .5, q = add(new THREE.CylinderGeometry(.0008, .0008, .066, 6), brass, Math.cos(a) * .017, -.03, Math.sin(a) * .017, p); q.rotation.set(-Math.sin(a) * .55, 0, Math.cos(a) * .55); } g.add(p); return p; });
+  g.position.copy(toWorld(d, 0, -.055)); g.rotation.y = d.ry; deskObjs.add(g); g.updateMatrixWorld(true);
+  cur.scale = { g, beam, pans, a: 0, on: null };
+  // quartz stays on the left pan for comparison
+  model('quartz').then((base) => { if (!cur || !cur.scale || cur.scale.g !== g) return; const o = base.clone(true), P = MIN.quartz; o.traverse((x) => { if (x.isMesh) x.material = new THREE.MeshPhysicalMaterial({ map: x.material.map, roughness: P.rough, clearcoat: 1, envMapIntensity: .6 }); }); const b = new THREE.Box3().setFromObject(o), s = b.getSize(V3()), c = b.getCenter(V3()), k = .05 / Math.max(s.x, s.y, s.z); o.scale.setScalar(k); o.position.set(-c.x * k, -b.min.y * k - .06, -c.z * k); o.userData.shared = 1; pans[0].add(o); });
+  lay(d, wideLabel('ควอตซ์', .046, .016), -.095, .0);
+}
+const DENS = { quartz: 2.65, calcite: 2.71, gypsum: 2.32, fluorite: 3.18, galena: 7.5 };
+function tickBalance(dt) {
+  const s = cur && cur.scale; if (!s) return;
+  const want = s.on == null ? .2 : Math.max(-.3, Math.min(.3, (DENS.quartz - DENS[items[s.on].key]) * .1));   // empty right pan: the quartz side is down
+  s.a += (want - s.a) * Math.min(1, dt * 3.5); s.beam.rotation.z = s.a;
+  s.pans.forEach((p, i) => { const x = i ? .092 : -.092; p.position.set(Math.cos(s.a) * x, .092 + Math.sin(s.a) * x, 0); });
+  if (s.on != null) { s.g.updateMatrixWorld(true); items[s.on].rest.copy(s.pans[1].localToWorld(V3(0, -.06, 0))); }
+}
+function dropOnBalance(it) {
+  const s = cur.scale, i = items.indexOf(it), pan = s.pans[1].localToWorld(V3(0, -.06, 0)), at = it.group.position.clone(); it.carry = null;
+  if (Math.hypot(at.x - pan.x, at.z - pan.z) < .06) { if (s.on != null && s.on !== i) items[s.on].rest.copy(items[s.on].home); s.on = i; cur.used.push('weigh:' + it.key); clink(); }
+  else { if (s.on === i) s.on = null; it.rest.copy(it.home); }
+}
+
+// ---------- desk 3: one mineral rubbed on another ----------
+function finishPair(p) {
+  const it = items[p.item]; it.carry = null; if (!p.moving) return;
+  if (p.f > .85 && p.path.length < 2) { toast('กดแรงเกินไป แร่ลื่นหลุดมือ ลองใหม่'); clink(); return; }
+  const pts = p.path; if (pts.length < 3) return; let len = 0; for (let i = 1; i < pts.length; i++) len += pts[i].p.distanceTo(pts[i - 1].p); if (len < .01) return;
+  const tgt = items[pts[0].item], A = MIN[it.key], B = MIN[tgt.key], [a, b] = farPair(pts), c0 = a.clone().add(b).multiplyScalar(.5), mid = pts.reduce((m, q) => q.p.distanceTo(c0) < m.p.distanceTo(c0) ? q : m), dir = b.clone().sub(a), L = Math.min(.045, a.distanceTo(b) + .006);
+  cur.used.push(`pair:${it.key}>${tgt.key}`);
+  if (A.h > B.h) { addDecal(mid.obj, mid.p, mid.n, dir, L * 1.05, .013, 'minpow', B.streak); addDecal(mid.obj, mid.p, mid.n, dir, L, .0095, 'groove'); decals[decals.length - 1].m.renderOrder = 3; return; }
+  addDecal(mid.obj, mid.p, mid.n, dir, L, .009, 'streak', A.streak);   // the softer one leaves its powder ...
+  const at = cur; setTimeout(() => {   // ... and carries the scratch itself
+    if (cur !== at) return; const meshes = pickables.filter((m) => m.userData.item === p.item), box = new THREE.Box3().setFromObject(it.group), c = box.getCenter(V3());
+    const rc = new THREE.Raycaster(cam.position.clone(), c.sub(cam.position).normalize()), h = rc.intersectObjects(meshes, false)[0]; if (!h) return;
+    const n = h.face.normal.clone().transformDirection(h.object.matrixWorld), r = V3(1, .2, .3).applyQuaternion(cam.quaternion); addDecal(h.object, h.point, n, r, .034, .013, 'minpow', A.streak); addDecal(h.object, h.point, n, r, .032, .0095, 'groove'); decals[decals.length - 1].m.renderOrder = 3;
+  }, 900);
+}
+
+// ---------- desk 11: things made from minerals ----------
+const PRODUCT = {
+  galena: { n: 'แบตเตอรี่รถ', make(add) { add(new THREE.BoxGeometry(.055, .032, .034), plainM(0x23272c, .5), 0, .016, 0); add(new THREE.BoxGeometry(.057, .005, .036), plainM(0xc0392b, .5), 0, .034, 0); add(new THREE.CylinderGeometry(.0035, .0035, .007, 16), metalM(0xb8bcc2), -.019, .04, 0); add(new THREE.CylinderGeometry(.0035, .0035, .007, 16), metalM(0xb8bcc2), .019, .04, 0); } },
+  quartz: { n: 'แก้วน้ำ', make(add) { add(new THREE.CylinderGeometry(.02, .016, .05, 40, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xdff2f5, transparent: true, opacity: .42, roughness: .03, clearcoat: 1, side: THREE.DoubleSide, envMapIntensity: 2 }), 0, .026, 0); add(new THREE.CylinderGeometry(.0175, .016, .03, 40), new THREE.MeshPhysicalMaterial({ color: 0x8fd0ea, transparent: true, opacity: .55, roughness: .05 }), 0, .017, 0); } },
+  gypsum: { n: 'ปูนปลาสเตอร์', make(add) { const b = add(new THREE.BoxGeometry(.044, .054, .018), plainM(0xe9e3d2, .9), 0, .027, 0); b.rotation.x = -.15; const f = add(new THREE.PlaneGeometry(.036, .022), new THREE.MeshBasicMaterial({ map: labelTex('PLASTER', '#2f6db0', '#ffffff', 384, 230, 78) }), 0, .03, .0095); f.rotation.x = -.15; add(new THREE.ConeGeometry(.02, .013, 32), plainM(0xfbfaf6, 1), .034, .0065, .012); } },
+  hematite: { n: 'เหล็กเส้น', make(add) { for (let i = 0; i < 5; i++) { const r = add(new THREE.CylinderGeometry(.0042, .0042, .066, 14), metalM(0x7d838a, .45), 0, i < 3 ? .0045 : .0118, i < 3 ? (i - 1) * .009 : (i - 3.5) * .009); r.rotation.z = Math.PI / 2; for (let j = -4; j <= 4; j++) { const q = add(new THREE.TorusGeometry(.0043, .0006, 6, 16), metalM(0x646a70, .5), j * .0072, r.position.y, r.position.z); q.rotation.y = Math.PI / 2; } } } },
+};
+function placeProducts(d, ks) {
+  ks.forEach((k, i) => {
+    const g = new THREE.Group(), id = items.length; PRODUCT[k].make((geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.userData.item = id; g.add(q); pickables.push(q); return q; });
+    const x = -.12 + i * .08; g.position.copy(toWorld(d, x, -.06)); g.rotation.y = d.ry; deskObjs.add(g); items.push({ group: g, rest: g.position.clone(), rock: 'product', mats: [] }); lay(d, cardLabel('ABCD'[i]), x, -.022);
+  });
+}
+
+// ---------- desks 18-20: a screen the student works by touch ----------
+const BW = 1024, BH = 640;
+function placeBoard(d, B) {
+  const c = document.createElement('canvas'); c.width = BW; c.height = BH; const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = MAXANI; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
+  const g = new THREE.Group(), tilt = new THREE.Group(); g.add(tilt); tilt.rotation.x = -.9; tilt.position.y = .056;
+  const back = new THREE.Mesh(new THREE.BoxGeometry(.274, .176, .008), plainM(0x20262d, .5)); back.position.z = -.0045; tilt.add(back);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(.26, .1625), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); face.userData.item = items.length; tilt.add(face); pickables.push(face);
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(.12, .05, .04), plainM(0x2b323a, .6)); foot.position.set(0, .025, -.035); g.add(foot);
+  g.position.copy(toWorld(d, 0, 0)); g.rotation.y = d.ry; deskObjs.add(g); items.push({ group: g, rest: g.position.clone(), board: 1, mats: [] });
+  cur.board = { ...B, ctx: c.getContext('2d'), t, last: 0 }; drawBoard(performance.now(), true);
+}
+function drawBoard(now, force) {
+  const b = cur && cur.board; if (!b || (!force && now - b.last < 50)) return;   // 20 pictures a second is enough and easy on phones
+  if (!force && b.still && b.still(now)) return; b.last = now; const g = b.ctx; g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; b.draw(g, now); g.restore(); b.t.needsUpdate = true;
+}
+function tapBoard(uv) { const b = cur.board; if (!uv) return; if (b.tap(uv.x * BW, (1 - uv.y) * BH, performance.now())) { clink(); cur.used.push('board'); } drawBoard(performance.now(), true); }
+const F = (n, w = 600) => `${w} ${n}px Sarabun, sans-serif`;
+const box = (g, x, y, w, h, r, fill) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fillStyle = fill; g.fill(); };
+const BUTTON = (g, x, y, w, h, text, on) => { box(g, x, y, w, h, 16, on ? '#3f8f5c' : '#f6b04a'); g.fillStyle = on ? '#fff' : '#1a1206'; g.font = F(34, 700); g.fillText(text, x + w / 2, y + h / 2 + 3); };
+// 18: send a wave down at each station, read how long the echo takes
+function seismicBoard(crest) {
+  const X = [215, 435, 655, 875], T0 = 175, TB = 610, T2 = X.map((_, i) => .7 + Math.min(3, Math.abs(i - crest)) * .36), st = X.map(() => 0);   // two-way time in seconds
+  const wob = X.map(() => Array.from({ length: 220 }, () => Math.random() - .5));
+  return {
+    still: (now) => st.every((s) => !s || now - s > 2700),
+    tap(x, y, now) { const i = X.findIndex((q) => Math.abs(q - x) < 105); if (i < 0) return false; st[i] = now; return true; },
+    draw(g, now) {
+      g.fillStyle = '#f4f1e8'; g.fillRect(0, 0, BW, BH); g.fillStyle = '#bfe0ee'; g.fillRect(0, 0, BW, 118); g.fillStyle = '#7a5a38'; g.fillRect(0, 118, BW, 14); g.fillStyle = '#6d9a4a'; g.fillRect(0, 112, BW, 8);
+      g.fillStyle = '#1d2630'; g.font = F(27, 700); g.save(); g.translate(24, 390); g.rotate(-Math.PI / 2); g.fillText('เวลาที่คลื่นสะท้อนกลับ (วินาที)', 0, 0); g.restore();
+      for (let s = 0; s <= 2; s += .5) { const y = T0 + s / 2 * (TB - T0); g.strokeStyle = '#0002'; g.lineWidth = 2; g.beginPath(); g.moveTo(105, y); g.lineTo(1000, y); g.stroke(); g.fillStyle = '#1d2630'; g.font = F(28); g.fillText(s.toFixed(1), 74, y); }
+      X.forEach((x, i) => {
+        const el = st[i] ? (now - st[i]) / 1000 : 0, p = Math.min(1, el / 2.4), shake = el > 0 && el < .35 ? Math.sin(el * 90) * 5 : 0;
+        box(g, x - 34, 34 + shake, 68, 62, 12, '#f6b04a'); g.fillStyle = '#1a1206'; g.font = F(46, 700); g.fillText('ABCD'[i], x, 68 + shake); g.fillStyle = '#333'; g.fillRect(x - 5, 96 + shake, 10, 20);
+        g.strokeStyle = '#0003'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, T0); g.lineTo(x, TB); g.stroke(); if (!st[i]) return;
+        const yEnd = T0 + p * (TB - T0), ye = T0 + T2[i] / 2 * (TB - T0), am = (y) => { const k = wob[i][Math.floor((y - T0) / 2)] || 0, q = (y - ye) / 13; return k * 9 + Math.cos(q * 2.4) * Math.exp(-q * q) * 62; };
+        g.beginPath(); g.moveTo(x, T0); for (let y = T0; y <= yEnd; y += 2) g.lineTo(x + Math.max(0, am(y)), y); g.lineTo(x, yEnd); g.fillStyle = '#1f4f8a'; g.fill();
+        g.beginPath(); for (let y = T0; y <= yEnd; y += 2) g.lineTo(x + am(y), y); g.strokeStyle = '#14273d'; g.lineWidth = 3; g.stroke();
+        if (p < 1) { g.fillStyle = '#d23b2f'; g.beginPath(); g.arc(x, yEnd, 7, 0, 7); g.fill(); }
+      });
+      if (st.every((s) => !s)) { box(g, 250, 360, 590, 66, 16, '#1d2630e8'); g.fillStyle = '#fff'; g.font = F(34, 700); g.fillText('แตะสถานี A–D เพื่อส่งคลื่นลงดิน', 545, 395); }
+    },
+  };
+}
+// 19: open a valve and watch what runs out
+function towerBoard(letters) {
+  const Y = [140, 262, 384, 520], open = [0, 0, 0, 0], prod = [{ c: '#dff1ff', gas: 1 }, { c: '#f6e58a', v: 1.5 }, { c: '#c98a2b', v: 1 }, { c: '#15110f', v: .38 }];
+  return {
+    still: () => open.every((o) => !o),
+    tap(x, y, now) { const i = Y.findIndex((q) => Math.abs(q - y) < 58); if (i < 0 || x < 400) return false; open[i] = now; return true; },
+    draw(g, now) {
+      g.fillStyle = '#e8eef2'; g.fillRect(0, 0, BW, BH); g.fillStyle = '#9aa7b1'; g.fillRect(0, 600, BW, 40);
+      const gr = g.createLinearGradient(0, 70, 0, 600); gr.addColorStop(0, '#7fb2dc'); gr.addColorStop(.45, '#e9c46a'); gr.addColorStop(1, '#d1492e');
+      box(g, 250, 62, 170, 540, 60, '#55616c'); box(g, 264, 76, 142, 514, 50, gr); g.fillStyle = '#55616c'; Y.forEach((y) => { g.fillRect(264, y + 36, 58, 7); g.fillRect(350, y + 36, 56, 7); });
+      for (let i = 0; i < 16; i++) { const q = ((now / 4200 + i / 16) % 1), y = 575 - q * 480; g.fillStyle = `rgba(255,255,255,${.5 * (1 - q)})`; g.beginPath(); g.arc(300 + (i * 37) % 76 + Math.sin(now / 400 + i) * 4, y, 4 + q * 5, 0, 7); g.fill(); }
+      box(g, 40, 500, 150, 92, 12, '#4a4038'); for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#ffb347' : '#ff6a3c'; g.beginPath(); g.moveTo(62 + i * 28, 584); g.quadraticCurveTo(60 + i * 28, 540, 76 + i * 28 + Math.sin(now / 160 + i) * 6, 520); g.quadraticCurveTo(92 + i * 28, 545, 90 + i * 28, 584); g.fill(); } g.fillStyle = '#2a2521'; g.fillRect(188, 540, 66, 22);
+      g.fillStyle = '#1d2630'; g.font = F(27, 700); g.fillText('น้ำมันดิบ', 114, 476); g.font = F(30, 700); [['30 °C', 96], ['350 °C', 440]].forEach(([t, y]) => g.fillText(t, 178, y)); g.strokeStyle = '#1d2630'; g.lineWidth = 4; g.beginPath(); g.moveTo(178, 122); g.lineTo(178, 414); g.stroke(); g.beginPath(); g.moveTo(168, 398); g.lineTo(178, 416); g.lineTo(188, 398); g.stroke();
+      Y.forEach((y, i) => {
+        const P = prod[i], el = open[i] ? (now - open[i]) / 1000 : 0, fill = Math.min(1, Math.max(0, el - .5) * (P.gas ? .5 : .32 * P.v)), fx = 690;
+        g.fillStyle = '#6f7c87'; g.fillRect(416, y - 9, 190, 18); g.fillRect(590, y - 9, 18, 30);
+        g.save(); g.translate(512, y); g.rotate(open[i] ? Math.min(1, el * 3) * Math.PI / 2 : 0); box(g, -8, -34, 16, 68, 6, '#c0392b'); g.restore();
+        box(g, 440, y - 34, 46, 46, 10, '#f6b04a'); g.fillStyle = '#1a1206'; g.font = F(36, 700); g.fillText(letters[i], 463, y - 9);
+        if (P.gas) { const r = 16 + fill * 36; g.fillStyle = 'rgba(255,255,255,.75)'; g.strokeStyle = '#6a8ba3'; g.lineWidth = 3; g.fillRect(604, y - 6, fx - 604, 12); g.beginPath(); g.ellipse(fx + r * .6, y, r * 1.15, r, 0, 0, 7); g.fill(); g.stroke(); if (el > .4) for (let j = 0; j < 6; j++) { g.fillStyle = 'rgba(130,175,205,.6)'; g.beginPath(); g.arc(fx + r * .6 + Math.sin(now / 300 + j * 2) * r * .7, y + Math.cos(now / 370 + j * 3) * r * .6, 4, 0, 7); g.fill(); } }
+        else {
+          const bx = 562, bw = 78, by = y + 88, top = y + 32, h = (by - top) * fill * .86;
+          g.fillStyle = 'rgba(255,255,255,.65)'; g.fillRect(bx, top, bw, by - top); g.fillStyle = P.c; g.fillRect(bx + 3, by - h, bw - 6, h);
+          g.strokeStyle = '#4f5d68'; g.lineWidth = 4; g.beginPath(); g.moveTo(bx, top); g.lineTo(bx, by); g.lineTo(bx + bw, by); g.lineTo(bx + bw, top); g.stroke();
+          if (el > .3 && fill < 1) { const w = P.v > 1 ? 7 : P.v === 1 ? 10 : 16, len = Math.min(1, (el - .3) * P.v * 2); g.fillStyle = P.c; g.fillRect(599 - w / 2, y + 20, w, (by - h - y - 20) * len); }
+          // a close look at the liquid: colour and how thick it runs
+          if (fill > .15) { g.save(); g.beginPath(); g.arc(760, y + 40, 48, 0, 7); g.clip(); g.fillStyle = '#fff'; g.fillRect(700, y - 20, 120, 120); g.fillStyle = P.c; g.beginPath(); g.moveTo(700, y + 100); for (let x = 700; x <= 820; x += 6) g.lineTo(x, y + 40 + Math.sin(x * .07 + now / (P.v > 1 ? 130 : P.v === 1 ? 260 : 1500)) * (P.v > 1 ? 9 : P.v === 1 ? 6 : 11)); g.lineTo(820, y + 100); g.fill(); g.restore(); g.strokeStyle = '#2b323a'; g.lineWidth = 6; g.beginPath(); g.arc(760, y + 40, 48, 0, 7); g.stroke(); }
+        }
+      });
+      if (open.every((o) => !o)) { box(g, 640, 268, 350, 100, 16, '#1d2630e8'); g.fillStyle = '#fff'; g.font = F(32, 700); g.fillText('แตะวาล์ว A–D', 815, 300); g.fillText('เพื่อเปิดดู', 815, 340); }
+    },
+  };
+}
+// 20: run an experiment and name the impact
+function impactBoard(kind) {
+  let t0 = 0; const mix = (a, b, q) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * q))})`;
+  return {
+    still: (now) => !t0 || now - t0 > 9000,
+    tap(x, y, now) { if (y < 520) return false; t0 = now; return true; },
+    draw(g, now) {
+      const el = t0 ? (now - t0) / 1000 : 0, q = Math.max(0, Math.min(1, (el - 1.5) / 6)); g.fillStyle = '#dcebf2'; g.fillRect(0, 0, BW, BH);
+      if (kind === 'acid') {
+        g.fillStyle = '#8aa06a'; g.fillRect(0, 440, BW, 90); box(g, 60, 340, 130, 110, 8, '#5b524b'); g.fillStyle = '#4a423c'; g.fillRect(105, 210, 40, 140); g.fillStyle = '#1d2630'; g.font = F(28, 700); g.fillText('เผาถ่านหิน', 125, 482);
+        if (el > 0) { g.fillStyle = '#ff8a3c'; g.fillRect(85, 400, 80, 30); for (let i = 0; i < 22; i++) { const p = (now / 3800 + i / 22) % 1; if (p * 4 > el) continue; g.fillStyle = `rgba(96,88,60,${.5 * (1 - p)})`; g.beginPath(); g.arc(125 + p * 330, 205 - Math.sin(p * 2) * 110, 14 + p * 30, 0, 7); g.fill(); } }
+        const cl = Math.min(1, el / 2.5); g.fillStyle = mix([245, 248, 250], [120, 122, 112], cl); [[470, 105, 58], [545, 80, 72], [640, 88, 74], [725, 110, 56], [600, 122, 66]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
+        if (el > 2) { g.strokeStyle = '#5f86a0'; g.lineWidth = 4; for (let i = 0; i < 46; i++) { const x = 430 + (i * .618 % 1) * 430, y = 170 + ((now / 2.2 + (i * i * .137 % 1) * 285) % 285); g.beginPath(); g.moveTo(x, y); g.lineTo(x - 5, y + 17); g.stroke(); } }
+        // a marble statue wears away, indicator paper turns red
+        const col = mix([246, 245, 241], [198, 190, 172], q); g.fillStyle = col; g.fillRect(520, 415, 130, 32); g.beginPath(); g.moveTo(545, 415); g.lineTo(552 + q * 5, 300 + q * 10); g.lineTo(618 - q * 7, 300 + q * 12); g.lineTo(625 - q * 3, 415); g.fill(); g.beginPath(); g.ellipse(585, 268 + q * 10, 30 - q * 7, 36 - q * 8, 0, 0, 7); g.fill();
+        for (let i = 0; i < 20; i++) if (i / 20 < q) { g.fillStyle = '#8d8570'; g.beginPath(); g.arc(556 + (i * 37) % 60, 312 + (i * 53) % 95, 3 + i % 4 * 1.8, 0, 7); g.fill(); }
+        g.fillStyle = '#1d2630'; g.font = F(28, 700); g.fillText('รูปปั้นหินอ่อน', 585, 482); const ph = q < .5 ? mix([98, 168, 72], [240, 196, 60], q * 2) : mix([240, 196, 60], [220, 62, 44], q * 2 - 1); box(g, 800, 290, 60, 150, 6, '#fffdf5'); g.fillStyle = ph; g.fillRect(806, 350, 48, 84); g.fillStyle = '#1d2630'; g.fillText('กระดาษวัด', 830, 470); g.fillText('กรด-เบส', 830, 502);
+      } else if (kind === 'heat') {
+        g.fillStyle = '#c8b48c'; g.fillRect(0, 470, BW, 60);
+        [[90, 'อากาศปกติ', .22], [560, 'เติมแก๊สจากการเผาไหม้', 1]].forEach(([x, name, k]) => {
+          g.fillStyle = k === 1 ? `rgba(206,196,178,${.25 + .5 * Math.min(1, el / 2)})` : 'rgba(235,246,250,.6)'; g.fillRect(x, 150, 370, 320); g.strokeStyle = '#51707f'; g.lineWidth = 6; g.strokeRect(x, 150, 370, 320); g.fillStyle = '#7d5c39'; g.fillRect(x + 6, 420, 358, 48);
+          if (k === 1 && el > 0) for (let i = 0; i < 34; i++) { g.fillStyle = 'rgba(80,72,60,.5)'; g.beginPath(); g.arc(x + 25 + (i * 97 + Math.sin(now / 900 + i) * 20) % 320, 175 + (i * 61 + Math.cos(now / 800 + i) * 15) % 220, 6, 0, 7); g.fill(); }
+          g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(x + 185, 62, 34, 0, 7); g.fill(); if (el > 0) { g.strokeStyle = '#ffb52e'; g.lineWidth = 6; for (let i = -1; i < 2; i++) { g.setLineDash([22, 16]); g.lineDashOffset = -now / 22; g.beginPath(); g.moveTo(x + 185 + i * 30, 104); g.lineTo(x + 185 + i * 75, 415); g.stroke(); } g.strokeStyle = '#d9482b'; for (let i = -1; i < 2; i += 2) { g.lineDashOffset = now / 26; g.beginPath(); g.moveTo(x + 185 + i * 100, 412); g.lineTo(x + 185 + i * 120, k === 1 ? 250 : 125); if (k === 1) g.lineTo(x + 185 + i * 145, 412); g.stroke(); } g.setLineDash([]); }
+          const h = 60 + 150 * q * k; box(g, x + 305, 170, 34, 250, 17, '#fff'); g.fillStyle = '#d23b2f'; g.beginPath(); g.arc(x + 322, 405, 22, 0, 7); g.fill(); g.fillRect(x + 314, 400 - h, 16, h); g.strokeStyle = '#333'; g.lineWidth = 2; for (let j = 0; j < 8; j++) { g.beginPath(); g.moveTo(x + 339, 195 + j * 25); g.lineTo(x + 352, 195 + j * 25); g.stroke(); }
+          g.fillStyle = '#1d2630'; g.font = F(30, 700); g.fillText(name, x + 185, 500);
+        });
+      } else {
+        g.fillStyle = mix([92, 176, 214], [44, 76, 88], q); g.fillRect(40, 170, 700, 330); g.fillStyle = '#c9a56c'; g.fillRect(40, 470, 700, 32);
+        g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(120, 62, 36, 0, 7); g.fill(); g.strokeStyle = `rgba(255,236,150,${.85 - q * .75})`; g.lineWidth = 16; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(190 + i * 120, 172); g.lineTo(240 + i * 120, 172 + 290 * (1 - q * .85)); g.stroke(); }
+        for (let i = 0; i < 6; i++) { g.strokeStyle = mix([46, 140, 66], [122, 108, 62], q); g.lineWidth = 8; g.beginPath(); g.moveTo(100 + i * 24, 472); g.quadraticCurveTo(90 + i * 24 + Math.sin(now / 600 + i) * 10 * (1 - q), 420, 104 + i * 24, 370 + q * 50); g.stroke(); }
+        if (el > 0) { const w = 700 * Math.min(1, el / 2.5); g.fillStyle = '#17120e'; g.fillRect(740 - w, 158, w, 24); g.fillStyle = '#3a2e22'; for (let i = 0; i < 10; i++) if (i * 70 < w) g.fillRect(720 - i * 70 - 30, 160, 34, 5); }
+        [[330, 330], [470, 270], [580, 380]].forEach(([x, y], i) => { const fy = y + (212 + i * 6 - y) * q, s = 1 - q, dx = Math.sin(now / 900 + i * 2) * 26 * s; g.save(); g.translate(x + dx, fy); g.rotate(q * -.5); g.fillStyle = mix([240, 140, 52], [150, 128, 110], q); g.beginPath(); g.ellipse(0, 0, 34, 16, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(28, 0); g.lineTo(54, -16); g.lineTo(54, 16); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(-20, -4, 3.5, 0, 7); g.fill(); g.restore(); });
+        box(g, 830, 170, 80, 300, 10, '#fff'); const h = 280 * (.9 - .72 * q); g.fillStyle = mix([66, 150, 210], [206, 70, 50], q); g.fillRect(840, 460 - h, 60, h); g.fillStyle = '#1d2630'; g.font = F(27, 700); g.fillText('ออกซิเจนในน้ำ', 870, 498); g.fillText('มาก', 955, 190); g.fillText('น้อย', 955, 450);
+      }
+      g.fillStyle = '#2b323a'; g.fillRect(0, 525, BW, 115); BUTTON(g, 332, 545, 360, 76, t0 ? 'เริ่มใหม่' : 'เริ่มการทดลอง', !!t0);
+    },
+  };
+}
+
+const ABCD = ['ก้อน A', 'ก้อน B', 'ก้อน C', 'ก้อน D'], abcd = (ks) => ks.map((k, i) => ({ k, label: 'ABCD'[i] }));
+Object.assign(DESKS, {
+  2: {
+    title: 'เครื่องมือไหนขูดเข้า', how: 'ลองขูดด้วยเล็บ เหรียญ และตะปู เช็ดผงออก แล้วดูว่าชิ้นใดทำให้เกิดร่อง',
+    hint: 'เริ่มจากเครื่องมือที่อ่อนที่สุดคือเล็บ แล้วไล่ไปเหรียญและตะปู ชิ้นแรกที่ทำให้เกิดร่องคือคำตอบ ถ้าเช็ดแล้วรอยหายหมด แปลว่าเป็นแค่ผงของเครื่องมือ',
+    setup() { const k = pick(['gypsum', 'galena', 'fluorite', 'magnetite']), h = MIN[k].h; return { mins: [{ k, label: '' }], q: 'เครื่องมืออ่อนที่สุดที่ขูดแร่นี้เข้า', opts: ['เล็บ', 'เหรียญทองแดง', 'ตะปูเหล็ก', 'ไม่มีชิ้นใด'], ans: h < 2.5 ? 0 : h < 3.5 ? 1 : h < 5.5 ? 2 : 3 }; },
+  },
+  3: {
+    title: 'แร่ 2 ก้อนนี้ ก้อนไหนแข็งกว่า', how: 'กดค้างที่แร่ก้อนหนึ่งจนแถบแรงเป็นสีเขียว แล้วลากไปถูบนอีกก้อน ดูว่าก้อนใดเป็นร่อง',
+    hint: 'แร่ที่แข็งกว่าจะขูดแร่ที่อ่อนกว่าเป็นร่อง ก้อนที่มีร่องคือก้อนที่อ่อนกว่า ผงที่ติดอยู่ให้เช็ดออกก่อนดู', pair: 1,
+    setup() { const p = shuffle(pick([['quartz', 'calcite'], ['fluorite', 'calcite'], ['quartz', 'fluorite'], ['fluorite', 'gypsum']])); return { mins: abcd(p), q: 'แร่ก้อนใดแข็งกว่า', opts: ['A แข็งกว่า B', 'B แข็งกว่า A', 'แข็งเท่ากัน', 'บอกไม่ได้'], ans: MIN[p[0]].h > MIN[p[1]].h ? 0 : 1 }; },
+  },
+  5: {
+    title: 'ก้อนไหนดูดติดแม่เหล็ก', how: 'หยิบแม่เหล็ก แล้วจ่อที่แร่ทีละก้อน สังเกตว่าก้อนใดขยับเข้าหาแม่เหล็ก',
+    hint: 'ในแร่ทั้ง 4 ก้อน มีเพียงแมกนีไทต์ที่แม่เหล็กดูดติดชัดเจน สีคล้ายกันดูด้วยตาอย่างเดียวไม่ได้ ต้องจ่อแม่เหล็กทุกก้อน',
+    setup() { const ks = shuffle(['magnetite', 'hematite', 'galena', 'pyrolusite']); return { mins: abcd(ks), q: 'แร่ก้อนใดดูดติดแม่เหล็ก', opts: ABCD, ans: ks.indexOf('magnetite') }; },
+  },
+  7: {
+    title: 'ก้อนไหนหนักผิดปกติ', how: 'ลากแร่ทีละก้อนไปวางบนจานขวา เทียบกับควอตซ์บนจานซ้าย ทุกก้อนมีปริมาตรใกล้กัน',
+    hint: 'เมื่อปริมาตรใกล้กัน ก้อนที่หนักกว่ามากคือก้อนที่มีความหนาแน่นสูง จานขวาจะตกลงแรงที่สุด', scale: 1,
+    setup() { const ks = shuffle(['galena', 'calcite', 'fluorite', 'gypsum']); return { mins: abcd(ks), lay: (i) => [-.12 + i * .08, .055, .052, .095], q: 'แร่ก้อนใดหนักกว่าควอตซ์มากที่สุด', opts: ABCD, ans: ks.indexOf('galena') }; },
+  },
+  8: {
+    title: 'แยกแคลไซต์ออกจากควอตซ์', how: 'เลือกวิธีทดสอบเองแล้วลงมือทำ ระวังเรื่องความปลอดภัยเมื่อใช้สารเคมี',
+    hint: 'แคลไซต์เป็นแร่คาร์บอเนต ส่วนควอตซ์ไม่ใช่ ลองหยดกรดแล้วดูว่าก้อนใดเกิดฟอง',
+    setup() { const ks = shuffle(['calcite', 'quartz']); return { mins: abcd(ks), q: 'ก้อนใดเป็นแคลไซต์ และใช้วิธีใดแยกได้', opts: ['ก้อน A · หยดกรดดูฟอง', 'ก้อน A · จ่อแม่เหล็กดูการดูด', 'ก้อน B · หยดกรดดูฟอง', 'ก้อน B · จ่อแม่เหล็กดูการดูด'], ans: ks[0] === 'calcite' ? 0 : 2 }; },
+  },
+  9: {
+    title: 'ความวาวของแร่', how: 'ลากที่ก้อนแร่เพื่อหมุนใต้โคมไฟ สังเกตว่าผิวสะท้อนแสงอย่างไร', spin: 1,
+    hint: 'วาวแบบโลหะ ผิวสะท้อนแสงเป็นประกายสีเงินทึบแสง · วาวแบบแก้ว ผิวใสหรือโปร่งแสงเงาเหมือนแก้ว · ด้านแบบดิน ผิวไม่สะท้อนแสงเป็นประกาย',
+    setup() { const k = pick(['galena', 'hematite']); return { mins: [{ k, label: '' }], q: 'แร่ก้อนนี้มีความวาวแบบใด', opts: ['แบบโลหะ', 'แบบแก้ว', 'แบบมุก', 'ด้านแบบดิน'], ans: k === 'galena' ? 0 : 3 }; },
+  },
+  10: {
+    title: 'ก้อนไหนวาวแบบแก้ว', how: 'ลากที่ก้อนแร่แต่ละก้อนเพื่อหมุนใต้โคมไฟ เทียบแสงสะท้อนกัน', spin: 1,
+    hint: 'แร่ที่วาวแบบแก้วจะเงาและดูโปร่งแสง ไม่ทึบเหมือนโลหะ และไม่ด้านเหมือนดิน',
+    setup() { const ks = shuffle(['fluorite', 'galena', 'hematite', 'pyrolusite']); return { mins: abcd(ks), q: 'แร่ก้อนใดวาวแบบแก้ว', opts: ABCD, ans: ks.indexOf('fluorite') }; },
+  },
+  11: {
+    title: 'แร่นี้ใช้ทำอะไร', how: 'ดูแร่ด้านหน้าและป้ายชื่อ แล้วเลือกของใช้ด้านหลังที่ทำจากแร่นี้',
+    hint: 'กาลีนาเป็นแร่ตะกั่ว · ฮีมาไทต์เป็นแร่เหล็ก · ควอตซ์คือซิลิกา · ยิปซัมเผาแล้วได้ผงที่ผสมน้ำแล้วแข็งตัว',
+    setup() { const k = pick(['galena', 'quartz', 'gypsum', 'hematite']), ps = shuffle(['galena', 'quartz', 'gypsum', 'hematite']), nm = { galena: 'กาลีนา', quartz: 'ควอตซ์', gypsum: 'ยิปซัม', hematite: 'ฮีมาไทต์' }; return { mins: [{ k, label: nm[k] }], lay: () => [0, .05, .075, .1], products: ps, q: `${nm[k]}เป็นวัตถุดิบหลักของสิ่งใด`, opts: ps.map((p, i) => 'ABCD'[i] + ' ' + PRODUCT[p].n), ans: ps.indexOf(k) }; },
+  },
+  14: {
+    title: 'หิน 3 ประเภท', how: 'หยิบแว่นขยายส่องเนื้อหินทั้ง 4 ก้อน ดูว่าเป็นผลึก เป็นเม็ดตะกอน หรือเป็นริ้วลาย',
+    hint: 'หินอัคนีมีผลึกแร่เกาะประสานกัน · หินตะกอนมีเม็ดกรวดทรายเชื่อมติดกันหรือเป็นชั้น · หินแปรหลายชนิดมีแร่เรียงตัวเป็นริ้วขนาน',
+    setup() { const [t, k, x] = pick([['หินอัคนี', 'r_granite', 'r_sandstone'], ['หินตะกอน', 'r_conglomerate', 'r_basalt'], ['หินแปร', 'r_gneiss', 'r_sandstone']]), ks = shuffle(['r_granite', 'r_conglomerate', 'r_gneiss', x]); return { slabs: abcd(ks), q: `หินก้อนใดเป็น${t}`, opts: ABCD, ans: ks.indexOf(k) }; },
+  },
+  15: {
+    title: 'หินแปรก้อนนี้มาจากหินใด', how: 'ส่องด้วยแว่นขยาย ขูดด้วยตะปู และหยดกรด แล้วสรุปว่าหินเดิมคืออะไร ระวังเรื่องความปลอดภัย',
+    hint: 'หินปูนแปรเป็นหินอ่อน (ฟองกับกรด) · หินทรายแปรเป็นควอร์ตไซต์ (แข็ง ตะปูขูดไม่เข้า) · หินดินดานแปรเป็นหินชนวน (เนื้อละเอียดเป็นแผ่น) · แกรนิตแปรเป็นหินไนส์ (ริ้วสลับสี)',
+    setup() { const ks = ['r_marble', 'r_quartzite', 'r_slate', 'r_gneiss'], k = pick(ks); return { slabs: [{ k }], q: 'หินแปรก้อนนี้เปลี่ยนมาจากหินใด', opts: ['หินปูน', 'หินทราย', 'หินดินดาน', 'หินแกรนิต'], ans: ks.indexOf(k) }; },
+  },
+  16: {
+    title: 'วัฏจักรหิน', how: 'ส่องเนื้อหินก้อน A และ B แล้วคิดว่าเกิดอะไรขึ้นระหว่างทาง',
+    hint: 'หลอมแล้วเย็นตัวได้หินอัคนี · ผุพัง พัดพา ทับถมได้หินตะกอน · ร้อนและดันสูงโดยไม่หลอมได้หินแปร',
+    setup() { const [a, b, na, nb, ans] = pick([['r_granite', 'r_sandstone', 'แกรนิต', 'หินทราย', 2], ['r_sandstone', 'r_quartzite', 'หินทราย', 'ควอร์ตไซต์', 1], ['r_gneiss', 'r_granite', 'หินไนส์', 'แกรนิต', 0]]); return { slabs: [{ k: a, label: 'A ' + na }, { k: b, label: 'B ' + nb }], arrow: 1, q: 'หิน A กลายเป็นหิน B ผ่านกระบวนการใด', opts: ['หลอมเหลวแล้วเย็นตัว', 'ได้รับความร้อนและแรงดัน', 'ผุพัง พัดพา ทับถม', 'ละลายน้ำแล้วตกผลึก'], ans }; },
+  },
+  17: {
+    title: 'เรียงอันดับถ่านหิน', how: 'ส่องดูซากพืช สี และความมันวาวของทั้ง 4 ก้อน แล้วเรียงจากคาร์บอนน้อยไปมาก',
+    hint: 'พีตยังเห็นซากพืช สีน้ำตาล · ลิกไนต์สีน้ำตาลเข้ม ผิวด้าน · บิทูมินัสสีดำเป็นแถบ · แอนทราไซต์ดำ วาวมาก คาร์บอนสูงสุด',
+    setup() {
+      const rank = ['r_peat', 'r_lignite', 'r_bituminous', 'r_anthracite'], ks = shuffle(rank), s = (o) => o.map((r) => 'ABCD'[ks.indexOf(rank[r])]).join(' → ');
+      const right = s([0, 1, 2, 3]), opts = shuffle([right, s([3, 2, 1, 0]), s([1, 0, 2, 3]), s([0, 1, 3, 2])]); return { slabs: abcd(ks), q: 'ข้อใดเรียงจากคาร์บอนน้อยไปมาก', opts, ans: opts.indexOf(right) };
+    },
+  },
+  18: {
+    title: 'อ่านคลื่นไหวสะเทือน', how: 'แตะสถานีบนจอเพื่อส่งคลื่นลงดิน แล้วเทียบเวลาที่คลื่นสะท้อนกลับ', frac: 1.27,
+    hint: 'คลื่นสะท้อนกลับเร็ว แปลว่าชั้นหินอยู่ตื้น ยอดของโครงสร้างประทุนคว่ำคือจุดที่ตื้นที่สุด ปิโตรเลียมมักสะสมอยู่ใต้ยอดนั้น',
+    setup() { const c = Math.floor(Math.random() * 4); return { screen: seismicBoard(c), q: 'ยอดประทุนคว่ำอยู่ใต้สถานีใด', opts: ['สถานี A', 'สถานี B', 'สถานี C', 'สถานี D'], ans: c }; },
+  },
+  19: {
+    title: 'หอกลั่นน้ำมันดิบ', how: 'แตะวาล์วบนจอเพื่อเปิดดูสิ่งที่ไหลออกมา สังเกตสี ความข้น และตำแหน่งในหอกลั่น', frac: 1.27,
+    hint: 'สารที่จุดเดือดต่ำลอยขึ้นไปออกด้านบน สารที่จุดเดือดสูงและข้นออกด้านล่าง เรียงจากบนลงล่าง: แก๊สหุงต้ม เบนซิน ดีเซล ยางมะตอย',
+    setup() { const L = shuffle(['A', 'B', 'C', 'D']), i = Math.floor(Math.random() * 4); return { screen: towerBoard(L), q: `${['แก๊สหุงต้ม', 'น้ำมันเบนซิน', 'น้ำมันดีเซล', 'ยางมะตอย'][i]}ออกจากวาล์วใด`, opts: ['วาล์ว A', 'วาล์ว B', 'วาล์ว C', 'วาล์ว D'], ans: 'ABCD'.indexOf(L[i]) }; },
+  },
+  20: {
+    title: 'ผลกระทบจากการใช้เชื้อเพลิง', how: 'แตะปุ่มเริ่มการทดลองบนจอ แล้วสังเกตสิ่งที่เปลี่ยนไป', frac: 1.27,
+    hint: 'ดูว่าสิ่งใดเปลี่ยน: หินอ่อนสึกและกระดาษวัดเป็นสีแดง · เทอร์โมมิเตอร์สูงขึ้น · หรือออกซิเจนในน้ำลดลง',
+    setup() { const ks = ['acid', 'heat', 'oil'], k = pick(ks); return { screen: impactBoard(k), q: 'การทดลองนี้จำลองผลกระทบใด', opts: ['ฝนกรด จากแก๊สซัลเฟอร์ไดออกไซด์', 'โลกร้อน จากแก๊สคาร์บอนไดออกไซด์', 'น้ำขาดออกซิเจน จากคราบน้ำมันรั่ว', 'โอโซนถูกทำลาย จากสารซีเอฟซี'], ans: ks.indexOf(k) }; },
+  },
+});
+READY.splice(0, READY.length, ...Object.keys(DESKS).map(Number).sort((a, b) => a - b));
+// trial mode: jump to any desk
+$('#jump').innerHTML = READY.map((n) => `<button data-n="${n}">${n}</button>`).join('');
+[...$('#jump').children].forEach((b) => b.onclick = () => { if (ready) startExam(+b.dataset.n); else toast('รอโหลดให้เสร็จก่อน'); });
+$('#nextBtn').onclick = () => { if (running && cur && !practice && camT >= 1) deskEnd = 0; };
 </script>
 </body>
 </html>

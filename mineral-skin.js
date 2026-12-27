@@ -17,9 +17,9 @@ vec3 gCell(vec3 p) {   // the nearest grain centre: irregular grains, not square
 }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
 vec3 grain = gCell(vGrain); vec3 patchy = gCell(vGrain * .16);
-float tone = dot(diffuseColor.rgb, vec3(.333));
-diffuseColor.rgb = vec3(.105, .115, .148) * mix(.5, 1.5, grain.x) * mix(.85, 1.15, patchy.y) * mix(.85, 1.15, smoothstep(.02, .4, tone));`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = grain.z > .9 ? .18 : .6;')
+float tone = dot(diffuseColor.rgb, vec3(.333)); float lift = max(diffuse.r, 1.);
+diffuseColor.rgb = lift * vec3(.105, .115, .148) * mix(.5, 1.5, grain.x) * mix(.85, 1.15, patchy.y) * mix(.85, 1.15, smoothstep(.02, .4, tone));`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = grain.z > .9 ? .18 : roughness * 1.2;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + (grain - .5) * .95);');
   };
   material.customProgramCacheKey = () => 'grainy';
