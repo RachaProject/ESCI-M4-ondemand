@@ -129,7 +129,8 @@ function lessonCtx(n, sid, token) {   // for the GitHub site: who is this and is
 }
 /* API for the web pages hosted on GitHub Pages: POST {fn, args} -> {ok, data | error} */
 function doPost(e) {
-  const F = { checkId, setPassword, login, myProgress, saveResult, lessonCtx, getDashboard, resetPassword, resetTestUsers };
+  const F = { checkId, setPassword, login, myProgress, saveResult, lessonCtx, getDashboard, resetPassword, resetTestUsers,
+    examInfo, examStart, examSave, examSubmit, examAdmin, examSet, examReset, examDemo };   // อยู่ในไฟล์ Exam
   let out;
   try { const q = JSON.parse(e.postData.contents); if (!F[q.fn]) throw new Error('unknown'); out = { ok: true, data: F[q.fn].apply(null, q.args || []) }; }
   catch (err) { out = { ok: false, error: String((err && err.message) || err) }; }

@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script src="config.js"></script>
+<script src="api.js"></script>
 <link rel="manifest" href="app/labgring.webmanifest">
 <meta name="theme-color" content="#0d0f12">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="แล็บกริ๊ง">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<title>แล็บกริ๊ง · ห้องสอบจำลอง (ทดลอง)</title>
+<title>แล็บกริ๊ง · ห้องสอบ</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -43,6 +45,9 @@
   #qcard.folded .body { display: none; }
   #jump { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; margin-top: 12px; } #jump button { background: #222a33; color: #fff; border: 1px solid #ffffff2a; border-radius: 8px; padding: 7px 0; font: inherit; }
   #nextBtn { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: 124px; z-index: 4; background: #0b0d10cc; color: #cfd6dd; border: 1px solid #ffffff2a; border-radius: 18px; padding: 6px 12px; font: inherit; font-size: 13px; display: none; } body.exam #nextBtn { display: block; }
+  #gate { background: #1d242c; border-radius: 12px; padding: 12px 14px; margin: 8px 0 4px; line-height: 1.55; } #gate input { font: inherit; font-size: 16px; padding: 8px 11px; border-radius: 9px; border: 1px solid #ffffff33; background: #0d1116; color: #fff; width: 150px; margin: 4px 6px 4px 0; user-select: text; -webkit-user-select: text; } #gate button { font: inherit; padding: 8px 14px; border-radius: 9px; border: 0; background: #f6b04a; color: #1a1206; font-weight: 700; } #gate button.ghost { background: #2b343e; color: #dfe5ea; font-weight: 400; } #gate .err { color: #ff9d8a; } #gate .open { color: #7fdc9a; font-weight: 700; }
+  .nw { white-space: nowrap; } .zones { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0; } .dim { color: #9aa3ad; } .cut { color: #f6b04a; font-size: 13px; }
+  #skipBtn.big2 { background: #46c06f; color: #06220f; font-weight: 700; font-size: 16px; padding: 11px 18px; border-radius: 12px; } #skipBtn:disabled { opacity: .45; }
   #choices.two { grid-template-columns: 1fr 1fr; }
   .pbar { height: 5px; border-radius: 3px; background: #ffffff22; margin: 2px 0 7px; overflow: hidden; } .pbar i { display: block; height: 100%; background: #46c06f; }
   #qcard .pdone { opacity: .6; font-size: .9em; margin-bottom: 4px; } #qcard .pnow { color: #fff; font-size: 1.15em; } #qcard .pnow b { color: #f6b04a; }
@@ -134,19 +139,20 @@
 <div id="toast"></div>
 
 <div class="ov" id="startOv"><div class="card">
-  <h1>🔔 แล็บกริ๊ง · ห้องสอบจำลอง</h1>
-  <div><b>โหมดทดลอง</b> ครบ 20 โต๊ะ · ยังไม่บันทึกคะแนน</div>
+  <h1>🔔 แล็บกริ๊ง · ห้องสอบ</h1>
+  <div id="gate"></div>
+  <div style="margin:10px 0 2px"><button class="big" id="startBtn">กำลังโหลด…</button> <button class="tbtn" id="skipBtn" style="margin-left:10px">เข้าห้องสอบ</button></div>
   <ul>
-    <li>โต๊ะละ <b>90 วินาที</b> หมดเวลามีเสียง <b>กริ๊ง!</b> แล้วเดินไปโต๊ะถัดไปเอง ย้อนกลับไม่ได้ · <b>สลับไปแอปอื่น เวลาก็ยังเดิน</b></li>
+    <li>โต๊ะละ <b>90 วินาที</b> หมดเวลามีเสียง <b>กริ๊ง!</b> แล้วเดินไปโต๊ะถัดไปเอง ย้อนกลับไม่ได้ · <b>ห้ามสลับไปแอปอื่น</b> ครั้งแรกเตือน ครั้งที่ 2 ส่งข้อสอบทันที</li>
     <li>แตะเครื่องมือที่โต๊ะด้านล่างเพื่อหยิบขึ้นมาถือ แล้วใช้นิ้วพาเครื่องมือไปทดสอบกับแร่เอง <b>ระบบไม่บอกผล ต้องสังเกตเอง</b></li>
     <li>ขูด: <b>กดค้างให้แรงพอ แล้วลากถู</b> · ไม่ถือเครื่องมือ: <b>กดค้างที่แร่แล้วลากไปถูบนแผ่น</b> · แตะที่แผ่นเพื่อซูมดู · ดูแร่ใกล้ ๆ ใช้แว่นขยาย</li>
     <li>เลือกคำตอบในการ์ดซ้ายบน คำตอบลงกระดาษคำตอบ แก้ได้จนกว่าจะกริ๊ง · คำใบ้ใช้ได้รวม 3 ครั้ง หักครั้งละ 0.5</li>
   </ul>
   <div class="tip hide" id="iosTip">📱 <b>iPhone / iPad ให้เปิดเต็มจอก่อน:</b> แตะปุ่มแชร์ <span class="nw">(สี่เหลี่ยมมีลูกศรขึ้น)</span> → <b class="nw">เพิ่มไปยังหน้าจอโฮม</b> แล้วเปิดจากไอคอน "แล็บกริ๊ง"</div>
   <div class="tip hide" id="andTip">📱 อยากได้ไอคอนเปิดเต็มจอ: เมนู ⋮ ของ Chrome → <b class="nw">เพิ่มลงในหน้าจอหลัก</b></div>
-  <button class="big" id="startBtn">กำลังโหลด…</button> <button class="tbtn" id="skipBtn" style="margin-left:10px">ข้ามการฝึก ไปสอบเลย</button>
   <div id="jump"></div>
 </div></div>
+<div class="ov hide" id="warnOv"><div class="card"><h1>⚠️ ออกจากหน้าสอบ</h1><div id="warnTxt"></div><button class="big" id="warnOk">กลับไปสอบต่อ</button></div></div>
 <div class="ov hide" id="emOv"><div class="card"><h1>⚠️ กรดกระเด็นโดนมือ!</h1><div>ต้องทำอะไรเป็นอย่างแรก (เวลายังเดินอยู่)</div><div class="opts" id="emOpts"></div></div></div>
 <div class="ov hide" id="hintOv"><div class="card"><h1>💡 คำใบ้</h1><div id="hintTxt"></div><button class="big" id="hintOk">เข้าใจแล้ว</button></div></div>
 <div class="ov hide" id="endOv"><div class="card" id="endCard"></div></div>
@@ -183,7 +189,6 @@ const MIN = {
 // plates on the desk: the student carries a mineral onto one and rubs it (glass 5.5 for hardness, tiles for streak; a tile is about 6.5)
 const PLATE = { glass: { h: 5.5, w: .066, d: .038, t: .006 }, unglazed: { h: 6.5, w: .062, d: .036, t: .006 }, glazed: { h: 6.5, w: .062, d: .036, t: .006, slick: 1 } };
 const MODEL_KEYS = Object.keys(MIN);
-const STREAK_NAME = { 0x8a3b2b: 'น้ำตาลแดง', 0x161616: 'ดำ', 0x121212: 'ดำ', 0xf4f2ee: 'ขาว' };
 // tools: every desk has all of them (decoys included); hover = how high the tip floats above the surface
 const TOOLS = [
   { g: 'ขูดหาความแข็ง', k: 'nail', n: 'เล็บ', h: 2.5, scr: 1, hover: .006 },
@@ -204,46 +209,23 @@ const DESKS = {
   1: {
     title: 'แร่ก้อนนี้แข็งเท่าไหร่', how: 'หยิบเครื่องมือขูด กดค้างบนแร่ให้แรงพอ แล้วลากถู หรือลากแร่ไปถูบนแผ่นกระจก สังเกตรอยเอง',
     hint: 'เทียบกับเครื่องมือ: เล็บ 2.5 · เหรียญ 3.5 · ตะปูและกระจก 5.5 ถ้าเครื่องมือขูดแร่เป็นร่องได้ แปลว่าแร่อ่อนกว่าเครื่องมือนั้น ถ้าแร่ขีดกระจกเป็นรอยได้ แปลว่าแร่แข็งกว่า 5.5 ผงที่เหลือให้เช็ดออกก่อนดู',
-    setup() {
-      const k = pick(['gypsum', 'calcite', 'fluorite', 'quartz']);
-      return { mins: [{ k, label: '' }], plates: ['glass'], q: 'แร่ก้อนนี้มีความแข็งอยู่ในช่วงใด (มาตราโมส์)',
-        opts: ['น้อยกว่า 2.5', '2.5 – 3.5', '3.5 – 5.5', 'มากกว่า 5.5'], ans: MIN[k].h < 2.5 ? 0 : MIN[k].h < 3.5 ? 1 : MIN[k].h < 5.5 ? 2 : 3 };
-    },
   },
   4: {
     title: 'ก้อนไหนเป็นแร่คาร์บอเนต', how: 'ทดสอบแร่ทั้ง 4 ก้อน สังเกตผลบนผิวแร่เอง ระวังเรื่องความปลอดภัยเมื่อใช้สารเคมี',
     hint: 'แร่คาร์บอเนตทำปฏิกิริยากับกรด เกิดฟองแก๊สคาร์บอนไดออกไซด์ อย่าลืมใส่แว่นตาและถุงมือก่อนใช้กรด',
     safety: 1, emergency: 1,
-    setup() {
-      const ks = shuffle(['calcite', 'quartz', 'gypsum', 'fluorite']);
-      return { mins: ks.map((k, i) => ({ k, label: 'ABCD'[i] })), q: 'แร่ก้อนใดเป็นแร่คาร์บอเนต', opts: ['ก้อน A', 'ก้อน B', 'ก้อน C', 'ก้อน D'], ans: ks.indexOf('calcite') };
-    },
   },
   6: {
     title: 'สีผงของแร่ก้อนนี้', how: 'ลากแร่ไปวางบนแผ่นกระเบื้อง กดค้างให้แรงพอ แล้วถูเป็นเส้น สังเกตสีของเส้นผงเอง',
     hint: 'ต้องถูบนกระเบื้องด้านที่ไม่เคลือบ (ผิวด้าน) กระเบื้องเคลือบผิวลื่น ผงไม่ติด สีผงคือสีของเส้นบนกระเบื้อง ไม่ใช่สีของก้อนแร่',
-    setup() {
-      const k = pick(['hematite', 'magnetite', 'pyrolusite', 'fluorite']), opts = ['น้ำตาลแดง', 'ดำ', 'ขาว', 'เหลือง'];
-      return { mins: [{ k, label: '' }], plates: shuffle(['unglazed', 'glazed']), q: 'สีผงของแร่ก้อนนี้เป็นสีใด', opts, ans: opts.indexOf(STREAK_NAME[MIN[k].streak]) };
-    },
   },
   12: {
     title: 'สีเนื้อแร่กับสีผง', how: 'ถูแร่บนกระเบื้องไม่เคลือบ แล้วเทียบสีเส้นผงกับสีของก้อนแร่',
     hint: 'แร่ที่แข็งกว่ากระเบื้อง (ราว 6.5) จะไม่ทิ้งผง แต่ขีดกระเบื้องเป็นรอยแทน แร่ที่อ่อนกว่าทิ้งผง ซึ่งอาจเป็นคนละสีกับเนื้อแร่',
-    setup() {
-      const k = pick(['fluorite', 'quartz']);
-      return { mins: [{ k, label: '' }], plates: ['unglazed'], q: 'ถูแร่บนกระเบื้อง แล้วข้อใดสรุปถูกต้อง',
-        opts: ['สีผงต่างจากสีเนื้อแร่ จึงต้องดูสีผงประกอบการระบุแร่', 'สีผงเหมือนสีเนื้อแร่ทุกครั้ง จึงดูแค่สีเนื้อแร่ก็พอ', 'แร่ไม่ทิ้งสีผง เพราะแร่แข็งกว่าแผ่นกระเบื้อง', 'สีผงเปลี่ยนไปตามแรงกด จึงใช้ระบุชนิดแร่ไม่ได้'], ans: k === 'fluorite' ? 0 : 2 };
-    },
   },
   13: {
     title: 'หินก้อนไหนเย็นตัวช้ากว่า', how: 'หยิบแว่นขยายแล้วส่องหินทั้ง 2 ก้อน เทียบขนาดผลึกกับไม้บรรทัด (ขีดเล็ก = 1 มม.)',
     hint: 'แมกมาที่เย็นตัวช้า ผลึกมีเวลาโต จึงมีขนาดใหญ่ เย็นตัวเร็วผลึกจะเล็กมาก',
-    setup() {
-      const slowA = Math.random() < .5;
-      return { rocks: slowA ? ['granite', 'rhyolite'] : ['rhyolite', 'granite'], q: 'หินก้อนใดเย็นตัวช้ากว่า เพราะอะไร',
-        opts: ['หิน A เพราะผลึกใหญ่', 'หิน A เพราะผลึกเล็ก', 'หิน B เพราะผลึกใหญ่', 'หิน B เพราะผลึกเล็ก'], ans: slowA ? 0 : 2 };
-    },
   },
 };
 const READY = Object.keys(DESKS).map(Number).sort((a, b) => a - b);
@@ -621,13 +603,18 @@ function spawnBubble(f) {
 let deskEnd = 0, order = [], step = 0, cur = null, timeLeft = DESK_TIME, running = false, hintsLeft = 3, worn = { goggles: 0, gloves: 0 };
 let sheet = {}, emergencyAt = null, emergencyDone = false;
 const log = [];
+const PER = 93;   // seconds per desk: 2.2 walking + 90 working + the bell (same number as EX_PER on the server)
+let EX = null;   // { mode: 'exam' | 'demo', paper, t0, ans, leaves, idle }
 function startExam(from) {
   audio(); practice = false; $('#ready').style.background = ''; $('#ready').style.color = '';
   try { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
-  const start = from ? READY.indexOf(from) : Math.floor(Math.random() * READY.length);
-  order = READY.slice(start).concat(READY.slice(0, start));
-  emergencyAt = pick(READY.filter((n) => DESKS[n].emergency));
-  hide('startOv'); running = true; step = 0; enterDesk(true);
+  order = EX.paper.order.slice(); if (from) { const k = order.indexOf(from); order = order.slice(k).concat(order.slice(0, k)); }
+  EX.over = 0; sheet = {}; log.length = 0; emergencyAt = READY.find((n) => DESKS[n].emergency); emergencyDone = !!(EX.ans[emergencyAt] && EX.ans[emergencyAt].e != null);
+  let used = 0; Object.keys(EX.ans).forEach((n) => { const a = EX.ans[n]; used += a.h || 0; if (a.p != null) sheet[n] = { pick: a.p, text: EX.paper.desks[n].opts[a.p] }; });
+  hintsLeft = Math.max(0, 3 - used); $('#hintBtn').textContent = `💡 คำใบ้ (${hintsLeft})`;
+  step = Math.max(0, Math.floor((Date.now() - EX.t0) / 1000 / PER)); ['startOv', 'endOv'].forEach(hide); keepAwake();
+  if (step >= order.length) { running = false; finish(); return; }
+  running = true; guardOn(); enterDesk(true);
 }
 // ---------- practice desk: learn every move before the clock starts ----------
 let practice = false, pCheckT = 0;
@@ -649,11 +636,11 @@ function drawPractice() {
   const done = P_STEPS.map(([, f]) => !!f()), all = done.every(Boolean);
   const at = done.indexOf(false), n = done.filter(Boolean).length, html = `<div class="pbar"><i style="width:${n / done.length * 100}%"></i></div>` +
     (cur.lastStep != null && cur.lastStep !== at && P_STEPS[cur.lastStep] && done[cur.lastStep] ? `<div class="pdone">✅ ${P_STEPS[cur.lastStep][0]}</div>` : '') +
-    (all ? '<div class="pnow">ครบทุกข้อแล้ว กดเริ่มสอบได้เลย</div>' : `<div class="pnow"><b>${at + 1}/${done.length}</b> ${P_STEPS[at][0]}</div>`);
+    (all ? '<div class="pnow">ครบทุกข้อแล้ว กดกลับหน้าแรกได้เลย</div>' : `<div class="pnow"><b>${at + 1}/${done.length}</b> ${P_STEPS[at][0]}</div>`);
   if (at !== cur.nowStep) { cur.lastStep = cur.nowStep; cur.nowStep = at; }
   if (html !== cur.pHtml) { cur.pHtml = html; $('#dHow').innerHTML = html; }
   $('#choices').style.display = at === P_STEPS.length - 1 || all ? '' : 'none';
-  $('#ready').textContent = all ? '✅ ฝึกครบแล้ว · เริ่มสอบ' : 'ข้ามการฝึก · เริ่มสอบ'; $('#ready').style.background = all ? '#f6b04a' : ''; $('#ready').style.color = all ? '#1a1206' : '';
+  $('#ready').textContent = all ? '✅ ฝึกครบแล้ว · กลับหน้าแรก' : 'จบการฝึก · กลับหน้าแรก'; $('#ready').style.background = all ? '#f6b04a' : ''; $('#ready').style.color = all ? '#1a1206' : '';
 }
 function startPractice() {
   audio();
@@ -681,10 +668,11 @@ function clearDesk() {
   bubbles.forEach((b) => scene.remove(b)); bubbles.length = 0; fizzers.length = 0; drops.forEach((d) => scene.remove(d.m)); drops.length = 0;
 }
 async function enterDesk(instant) {
+  if (!running) return;
   const no = order[step], def = DESKS[no];
   clearDesk(); setHand(null); worn = { goggles: 0, gloves: 0 }; drawWorn(); drawTray();
-  cur = { no, def, ...def.setup(), pick: null, flags: {}, used: [], hints: 0 };
-  timeLeft = DESK_TIME; deskEnd = Date.now() + (DESK_TIME + (instant ? 0 : 2.2)) * 1000;   // a wall clock: leaving the page or a slow phone does not stop it
+  cur = { no, def, ...fromPaper(no), pick: null, flags: {}, used: [], hints: 0 };
+  timeLeft = DESK_TIME; deskEnd = EX.t0 + (step * PER + 2.2 + DESK_TIME) * 1000;   // a wall clock: leaving the page, a reload or a slow phone does not stop it
   zoomOn = false; focusItem = -1; frame = null; wideFrame = null; autoZoomT = 0; yawOff = 0; pitchOff = 0;
   curDesk = no - 1; moveCam(instant, 2.2);
   const d = DESKPOS[curDesk]; lamp.position.copy(d.center).add(V3(.3, 1.2, 0)).addScaledVector(d.inward, .5); lamp.target.position.copy(d.center); deskLight.position.copy(toWorld(d, -.16, -.06, TOP + .24));
@@ -693,7 +681,7 @@ async function enterDesk(instant) {
   $('#choices').innerHTML = cur.opts.map((o, i) => `<button data-i="${i}">${o}</button>`).join('');
   [...$('#choices').children].forEach((b) => b.onclick = () => choose(+b.dataset.i));
   $('#ready').disabled = false; $('#ready').textContent = 'พร้อมแล้ว · รอเสียงกริ๊ง'; $('#qcard').classList.remove('folded'); $('#fold').textContent = 'ย่อ ▲'; layCard(); size();
-  drawSheet();
+  restorePick(); drawSheet();
   if (cur.mins) await placeMinerals(d, cur.mins, cur.plates ? -.06 : 0);
   if (cur.plates) placePlates(d, cur.plates);
   if (cur.rocks) placeRocks(d, cur.rocks);
@@ -710,28 +698,37 @@ function layCard() {   // short choices go two by two; if a phone still cannot s
   const q = $('#qcard'); $('#choices').classList.toggle('two', cur.opts.every((o) => o.length <= 13)); q.classList.toggle('exam', !practice); document.body.classList.toggle('exam', !practice); q.classList.remove('tight');
   if (!practice && q.scrollHeight > q.clientHeight + 1) q.classList.add('tight');
 }
-function choose(i) { if (!running || !cur) return; cur.pick = i; cur.at = Math.max(1, Math.round(DESK_TIME - timeLeft)); [...$('#choices').children].forEach((b, j) => b.classList.toggle('sel', j === i)); sheet[cur.no] = { pick: i, text: cur.opts[i] }; drawSheet(); }
+function choose(i) { if (!running || !cur) return; cur.pick = i; cur.at = Math.max(1, Math.round(DESK_TIME - timeLeft)); [...$('#choices').children].forEach((b, j) => b.classList.toggle('sel', j === i)); if (!practice) { sheet[cur.no] = { pick: i, text: cur.opts[i] }; note(); } drawSheet(); }
 function drawSheet() { let h = ''; for (let n = 1; n <= N_DESK; n++) { const a = sheet[n], isCur = cur && cur.no === n; h += `<div class="row${isCur ? ' cur' : ''}"><b>${n}</b><span>${a ? a.text : ''}</span></div>`; } $('#rows').innerHTML = h; }
 function endDesk() {
   bell(); press = null; $('#force').style.display = 'none';
   log.push({ no: cur.no, pick: cur.pick, ans: cur.ans, ok: cur.pick === cur.ans, flags: cur.flags, used: cur.used, hints: cur.hints, opts: cur.opts, answeredAt: cur.at || null, timeUsed: Math.round(DESK_TIME - Math.max(0, timeLeft)) });
   if (!sheet[cur.no]) sheet[cur.no] = { pick: null, text: '–' };
   [...$('#choices').children].forEach((b) => b.disabled = true);
-  step++; cur = null;
+  note(); saveSoon(); step = Math.max(step + 1, Math.floor((Date.now() - EX.t0) / 1000 / PER)); cur = null;   // skips desks whose time went by while the page was away
   if (step >= order.length) { running = false; setTimeout(finish, 900); return; }
   setTimeout(() => enterDesk(false), 700);
 }
+const ZONES = [['แล็บแร่', 1, 8], ['เนื้อหาแร่', 9, 12], ['หินและปิโตรเลียม', 13, 20]];
 function finish() {
-  let total = 0, acidDone = false; const zone = [['แล็บแร่', 1, 8, 0, 0], ['เนื้อหาแร่', 9, 12, 0, 0], ['หินและปิโตรเลียม', 13, 20, 0, 0]];
-  const rows = log.map((r) => {
-    let s = r.ok ? 1 : 0; const notes = [];
-    if (r.flags.unsafe && !acidDone) { acidDone = true; s -= .5; notes.push('ใช้กรดโดยไม่ใส่อุปกรณ์ป้องกัน −0.5 (หักครั้งเดียวทั้งข้อสอบ)'); }
-    if (r.flags.emWrong) { s -= .5; notes.push('รับมือกรดกระเด็นไม่ถูกหรือไม่ตอบ −0.5'); }
-    s = Math.max(0, s) - r.hints * .5; total += s; const z = zone.find((q) => r.no >= q[1] && r.no <= q[2]); z[3] += s; z[4]++; if (r.hints) notes.push(`ใช้คำใบ้ ${r.hints} ครั้ง −${r.hints * .5}`);
-    return `<tr><td style="white-space:nowrap">โต๊ะ ${r.no}</td><td>${r.ok ? '✅' : '❌'} ${r.pick == null ? 'ไม่ได้ตอบ' : r.opts[r.pick]}</td><td>${r.opts[r.ans]}</td><td>${r.at || r.answeredAt || '–'}</td><td>${s}</td></tr>` + (notes.length ? `<tr><td></td><td colspan="4" style="color:#f6b04a;font-size:13px">${notes.join(' · ')}</td></tr>` : '');
-  }).join('');
-  $('#endCard').innerHTML = `<h1>🔔 หมดเวลาสอบ</h1><div style="font-size:30px"><b>${total}</b> / ${log.length} คะแนน</div><div>${zone.filter((z) => z[4]).map((z) => `${z[0]} <b>${z[3]}</b>/${z[4]}`).join(' · ')}</div><div style="color:#9aa3ad">(โหมดทดลอง แสดงเฉลยทันที · สอบจริงเฉลยขึ้นหลังครูกดเปิด)</div><table class="res"><tr><th>โต๊ะ</th><th>คำตอบ</th><th>เฉลย</th><th>ตอบวินาทีที่</th><th>คะแนน</th></tr>${rows}</table><button class="big" onclick="location.reload()">ลองอีกครั้ง</button>`;
-  show('endOv'); console.log('exam log', JSON.stringify(log));
+  if (EX.over) return; EX.over = 1; running = false; guardOff();
+  if (EX.mode === 'exam') { submitExam(); return; }
+  // the teacher's trial: marked here with the same rules as the server
+  let total = 0, acidDone = false; const zone = ZONES.map((z) => ({ n: z[0], got: 0, max: 0 }));
+  const desks = log.map((r) => {
+    let cut = 0; if (r.flags.unsafe && !acidDone) { acidDone = true; cut += .5; } if (r.flags.emWrong) cut += .5;
+    const s = Math.max(0, (r.ok ? 1 : 0) - cut) - r.hints * .5, z = zone[ZONES.findIndex((q) => r.no >= q[1] && r.no <= q[2])]; z.got += s; z.max++; total += s;
+    return { n: r.no, pick: r.pick == null ? '' : r.opts[r.pick], ans: r.opts[r.ans], ok: r.ok, s, h: r.hints, cut, t: r.answeredAt };
+  });
+  showResult({ total, zone: zone.filter((z) => z.max), desks }, log.length); console.log('exam log', JSON.stringify(log));
+}
+function showResult(r, max = 20) {
+  const row = (d) => { const note = [d.cut ? `ความปลอดภัย −${d.cut}` : '', d.h ? `คำใบ้ −${d.h * .5}` : ''].filter(Boolean).join(' · '); return `<tr><td class="nw">โต๊ะ ${d.n}</td><td>${d.ok ? '✅' : '❌'} ${d.pick || 'ไม่ได้ตอบ'}${note ? `<div class="cut">${note}</div>` : ''}</td><td>${d.ans}</td>${EX && EX.mode === 'demo' ? `<td>${d.t || '–'}</td>` : ''}<td>${d.s}</td></tr>`; };
+  $('#endCard').innerHTML = `<h1>🔔 ผลสอบกลางภาค</h1><div style="font-size:30px"><b>${r.total}</b> / ${max} คะแนน</div><div class="zones">${r.zone.map((z) => `<span class="nw">${z.n} <b>${z.got}</b>/${z.max}</span>`).join('')}</div>` +
+    (r.hints ? `<div class="dim">ใช้คำใบ้ ${r.hints} ครั้ง หัก ${r.hints * .5}</div>` : '') + (r.safe ? `<div class="dim">หักเรื่องความปลอดภัย ${r.safe}</div>` : '') +
+    (r.desks ? `<table class="res"><tr><th>โต๊ะ</th><th>คำตอบ</th><th>เฉลย</th>${EX && EX.mode === 'demo' ? '<th>ตอบวินาทีที่</th>' : ''}<th>คะแนน</th></tr>${r.desks.map(row).join('')}</table>` : '<div class="dim">โต๊ะไหนถูกหรือผิด ดูได้หลังครูเปิดเฉลย</div>') +
+    '<button class="big" id="endBack">กลับหน้าแรก</button>';
+  $('#endBack').onclick = () => location.reload(); show('endOv');
 }
 
 // ---------- tray ----------
@@ -905,8 +902,8 @@ function dropLiquid(k, hit) {
   drops.push({ m, from, to: hit.p.clone(), n: hit.n.clone(), obj: hit.obj, item: hit.item, k, t: 0 });
   cur.used.push('drop:' + k);
   if (k === 'acid') {
-    if (!practice && !(worn.goggles && worn.gloves)) cur.flags.unsafe = 1;
-    if (cur.def.emergency && cur.no === emergencyAt && !emergencyDone && timeLeft > 10) { emergencyDone = true; const at = cur; setTimeout(() => { if (cur === at) emergency(); }, 1500); }   // not in the last 10 s: there must be time to answer
+    if (!practice && !(worn.goggles && worn.gloves)) { cur.flags.unsafe = 1; note(); }
+    if (cur.def.emergency && cur.no === emergencyAt && !emergencyDone && timeLeft > 10) { emergencyDone = true; cur.flags.em = 1; const at = cur; setTimeout(() => { if (cur === at) emergency(); }, 1500); }   // not in the last 10 s: there must be time to answer
   }
 }
 function landDrop(d) {
@@ -924,8 +921,8 @@ function emergency() {
   $('#splash').style.opacity = 1; setTimeout(() => $('#splash').style.opacity = 0, 350);
   const opts = shuffle([['ล้างด้วยน้ำสะอาดที่ไหลผ่านทันที', 1], ['เช็ดด้วยกระดาษทิชชูให้แห้ง', 0], ['ทาครีมหรือยาสีฟันทับ', 0], ['รอให้แห้งเองแล้วทำต่อ', 0]]);
   $('#emOpts').innerHTML = opts.map(([t, ok]) => `<button data-ok="${ok}">${t}</button>`).join('');
-  $('#emOpts').querySelectorAll('button').forEach((b) => b.onclick = () => { if (cur) { if (b.dataset.ok === '1') cur.flags.emWrong = 0; cur.used.push('emergency:' + b.dataset.ok); } hide('emOv'); });
-  show('emOv');
+  $('#emOpts').querySelectorAll('button').forEach((b) => b.onclick = () => { if (cur) { if (b.dataset.ok === '1') cur.flags.emWrong = 0; cur.used.push('emergency:' + b.dataset.ok); } note(); hide('emOv'); });
+  note(); show('emOv');
 }
 
 // ---------- buttons ----------
@@ -935,10 +932,10 @@ $('#hintBtn').onclick = () => {
   if (practice) { toast('คำใบ้ใช้ได้ตอนสอบจริง'); return; }
   if (hintsLeft <= 0) { toast('ใช้คำใบ้ครบ 3 ครั้งแล้ว'); return; }
   if (!confirmHint) { confirmHint = true; toast('แตะอีกครั้งเพื่อดูคำใบ้ (หัก 0.5 คะแนน)'); setTimeout(() => confirmHint = false, 2500); return; }
-  confirmHint = false; hintsLeft--; cur.hints++; $('#hintBtn').textContent = `💡 คำใบ้ (${hintsLeft})`; $('#hintTxt').textContent = cur.def.hint; show('hintOv');
+  confirmHint = false; hintsLeft--; cur.hints++; note(); $('#hintBtn').textContent = `💡 คำใบ้ (${hintsLeft})`; $('#hintTxt').textContent = cur.def.hint; show('hintOv');
 };
 $('#hintOk').onclick = () => hide('hintOv');
-$('#ready').onclick = () => { if (practice) { practice = false; startExam(); return; } $('#ready').disabled = true; $('#ready').textContent = 'รอเสียงกริ๊ง…'; };
+$('#ready').onclick = () => { if (practice) { practice = false; running = false; press = null; cur = null; show('startOv'); drawGate(); return; } $('#ready').disabled = true; $('#ready').textContent = 'รอเสียงกริ๊ง…'; };
 $('#sheetBtn').onclick = () => $('#sheet').classList.toggle('open');
 $('#camBtn').onclick = () => {   // zoom is for the plates only; minerals are looked at with the magnifier
   if (curDesk == null || camT < 1 || !cur) return;
@@ -949,7 +946,7 @@ $('#camBtn').onclick = () => {   // zoom is for the plates only; minerals are lo
 $('#fold').onclick = () => { const f = $('#qcard').classList.toggle('folded'); $('#fold').textContent = f ? 'ขยาย ▼' : 'ย่อ ▲'; size(); };
 let ready = false;
 $('#startBtn').onclick = () => { if (ready) startPractice(); else loadAll(); };
-$('#skipBtn').onclick = () => { if (ready) startExam(); };
+$('#skipBtn').onclick = () => enterRoom();
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
 if (!standalone) { if (isIOS) show('iosTip'); else if (/Android/.test(navigator.userAgent)) show('andTip'); }
@@ -958,9 +955,9 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 async function tryLoad(f) { for (let n = 0; ; n++) { try { return await f(); } catch (e) { if (n >= 4) throw e; await new Promise((r) => setTimeout(r, 700 * (n + 1))); } } }
 function loadAll() {
   const jobs = [...MODEL_KEYS.map((k) => () => model(k)), () => HAND.root || loadHand()]; let n = 0, bad = false;
-  $('#startBtn').disabled = true; $('#skipBtn').style.display = 'none'; $('#startBtn').textContent = 'กำลังโหลด…';
+  $('#startBtn').disabled = true; $('#startBtn').textContent = 'กำลังโหลด…';
   Promise.all(jobs.map((f) => tryLoad(f).then(() => { n++; if (!bad) $('#startBtn').textContent = `กำลังโหลด… ${n}/${jobs.length}`; })))
-    .then(() => { ready = true; $('#startBtn').disabled = false; $('#skipBtn').style.display = ''; $('#startBtn').textContent = 'เริ่มฝึกใช้เครื่องมือ'; })
+    .then(() => { ready = true; $('#startBtn').disabled = false; drawGate(); $('#startBtn').textContent = 'เริ่มฝึกใช้เครื่องมือ'; })
     .catch(() => { bad = true; $('#startBtn').disabled = false; $('#startBtn').textContent = 'โหลดไม่ครบ · แตะเพื่อลองใหม่'; });
 }
 loadAll();
@@ -1300,95 +1297,185 @@ function impactBoard(kind) {
   };
 }
 
-const ABCD = ['ก้อน A', 'ก้อน B', 'ก้อน C', 'ก้อน D'], abcd = (ks) => ks.map((k, i) => ({ k, label: 'ABCD'[i] }));
+// where things stand on some desks: [x, z, size, label z]
+const LAY = { 7: (i) => [-.12 + i * .08, .055, .052, .095], 9: () => [0, .06, .082, .1], 11: () => [0, .055, .08, .1] };
+function fromPaper(no) {   // one desk of the paper -> what enterDesk needs
+  const x = EX.paper.desks[no], c = { ...x.d, q: x.q, opts: x.opts, ans: x.ans };
+  if (LAY[no]) c.lay = LAY[no]; if (c.seismic != null) c.screen = seismicBoard(c.seismic); if (c.tower) c.screen = towerBoard(c.tower); if (c.impact) c.screen = impactBoard(c.impact);
+  return c;
+}
 Object.assign(DESKS, {
   2: {
     title: 'เครื่องมือชิ้นแรกที่ขูดเข้า', how: 'ขูดด้วยเล็บ แล้วเหรียญ แล้วตะปู ตามลำดับ เช็ดผงออกทุกครั้งก่อนดูร่อง',
     hint: 'ถ้าเช็ดแล้วรอยหายหมด แปลว่าเป็นแค่ผงของเครื่องมือ แร่นั้นแข็งกว่า ชิ้นแรกที่เช็ดแล้วยังเหลือร่องคือคำตอบ',
-    setup() { const k = pick(['gypsum', 'calcite', 'fluorite', 'quartz']), h = MIN[k].h; return { mins: [{ k, label: '' }], q: 'เครื่องมือชิ้นแรกที่ขูดแล้วเกิดร่องคือข้อใด', opts: ['เล็บ', 'เหรียญทองแดง', 'ตะปูเหล็ก', 'ไม่มีชิ้นใด'], ans: h < 2.5 ? 0 : h < 3.5 ? 1 : h < 5.5 ? 2 : 3 }; },
   },
   3: {
     title: 'แร่ 2 ก้อนนี้ ก้อนไหนแข็งกว่า', how: 'กดค้างที่แร่ก้อนหนึ่งจนแถบแรงเป็นสีเขียว แล้วลากไปถูบนอีกก้อน ดูว่าก้อนใดเป็นร่อง',
     hint: 'แร่ที่แข็งกว่าจะขูดแร่ที่อ่อนกว่าเป็นร่อง ก้อนที่มีร่องคือก้อนที่อ่อนกว่า ผงที่ติดอยู่ให้เช็ดออกก่อนดู', pair: 1,
-    setup() { const p = shuffle(pick([['quartz', 'calcite'], ['fluorite', 'calcite'], ['quartz', 'fluorite'], ['fluorite', 'gypsum']])); return { mins: abcd(p), q: 'แร่ก้อนใดแข็งกว่า และรู้ได้อย่างไร', opts: ['A แข็งกว่า เพราะ B เป็นร่อง', 'B แข็งกว่า เพราะ A เป็นร่อง', 'A แข็งกว่า เพราะ A เป็นร่อง', 'B แข็งกว่า เพราะ B เป็นร่อง'], ans: MIN[p[0]].h > MIN[p[1]].h ? 0 : 1 }; },
   },
   5: {
     title: 'ก้อนไหนคือแมกนีไทต์', how: 'เลือกเครื่องมือทดสอบเอง สังเกตผลที่เกิดกับแร่แต่ละก้อน',
     hint: 'แมกนีไทต์เป็นแร่ชนิดเดียวใน 4 ก้อนนี้ที่ดูดติดแม่เหล็ก สีแดงคล้ำคล้ายฮีมาไทต์ ดูด้วยตาอย่างเดียวไม่ได้',
-    setup() { const ks = shuffle(['magnetite', 'hematite', 'galena', 'pyrolusite']); return { mins: abcd(ks), q: 'แร่ก้อนใดคือแมกนีไทต์', opts: ABCD, ans: ks.indexOf('magnetite') }; },
   },
   7: {
     title: 'ก้อนไหนหนักผิดปกติ', how: 'ลากแร่ทีละก้อนไปวางบนจานขวา เทียบกับควอตซ์บนจานซ้าย ทุกก้อนมีปริมาตรใกล้กัน',
     hint: 'เมื่อปริมาตรใกล้กัน ก้อนที่หนักกว่ามากคือก้อนที่มีความหนาแน่นสูง จานขวาจะตกลงแรงที่สุด', scale: 1,
-    setup() { const ks = shuffle(['galena', 'calcite', 'fluorite', 'gypsum']); return { mins: abcd(ks), lay: (i) => [-.12 + i * .08, .055, .052, .095], q: 'แร่ก้อนใดหนักกว่าควอตซ์มากที่สุด', opts: ABCD, ans: ks.indexOf('galena') }; },
   },
   8: {
     title: 'แยกแคลไซต์ออกจากควอตซ์', how: 'เลือกวิธีทดสอบเองแล้วลงมือทำ ระวังเรื่องความปลอดภัยเมื่อใช้สารเคมี',
     hint: 'แคลไซต์เป็นแร่คาร์บอเนต ส่วนควอตซ์ไม่ใช่ ลองหยดกรดแล้วดูว่าก้อนใดเกิดฟอง',
-    setup() { const ks = shuffle(['calcite', 'quartz']); return { mins: abcd(ks), q: 'ก้อนใดเป็นแคลไซต์ และใช้วิธีใดแยกได้', opts: ['ก้อน A · หยดกรดดูฟอง', 'ก้อน A · จ่อแม่เหล็กดูการดูด', 'ก้อน B · หยดกรดดูฟอง', 'ก้อน B · จ่อแม่เหล็กดูการดูด'], ans: ks[0] === 'calcite' ? 0 : 2 }; },
   },
   9: {
     title: 'ความวาวของแร่', how: 'ลากที่ก้อนแร่เพื่อหมุนใต้โคมไฟ แล้วเทียบกับตัวอย่าง 3 แบบด้านหลัง', spin: 1,
     hint: 'แบบโลหะ เป็นประกายสีเงินทึบแสง · แบบแก้ว เงาและแสงผ่านได้ · แบบดิน ด้าน ไม่มีประกาย',
-    setup() { const k = pick(['galena', 'hematite', 'fluorite']); return { mins: [{ k, label: '' }], lay: () => [0, .06, .082, .1], refs: 1, q: 'แร่ก้อนหน้าวาวเหมือนตัวอย่างใด', opts: ['แบบโลหะ', 'แบบแก้ว', 'แบบดิน (ด้าน)', 'ไม่เหมือนทั้ง 3 แบบ'], ans: { galena: 0, fluorite: 1, hematite: 2 }[k] }; },
   },
   10: {
     title: 'ก้อนไหนวาวแบบแก้ว', how: 'ลากที่ก้อนแร่แต่ละก้อนเพื่อหมุนใต้โคมไฟ เทียบแสงสะท้อนกัน', spin: 1,
     hint: 'แร่ที่วาวแบบแก้วจะเงาและดูโปร่งแสง ไม่ทึบเหมือนโลหะ และไม่ด้านเหมือนดิน',
-    setup() { const ks = shuffle(['fluorite', 'galena', 'hematite', 'pyrolusite']); return { mins: abcd(ks), q: 'แร่ก้อนใดวาวแบบแก้ว', opts: ABCD, ans: ks.indexOf('fluorite') }; },
   },
   11: {
     title: 'แร่นี้ใช้ทำอะไร', how: 'ทดสอบเองว่าก้อนหน้าคือแร่อะไร แล้วเลือกของใช้ด้านหลังที่ทำจากแร่นั้น',
     hint: 'ก้อนสีขาว: เล็บขูดเข้าคือยิปซัม ตะปูขูดไม่เข้าคือควอตซ์ · สีเทามีประกายคือกาลีนา (ตะกั่ว) · สีแดงอิฐคือฮีมาไทต์ (เหล็ก)',
-    setup() { const ps = shuffle(['galena', 'quartz', 'gypsum', 'hematite']), k = pick(ps); return { mins: [{ k, label: '' }], lay: () => [0, .055, .08, .1], products: ps, q: 'แร่ก้อนหน้าเป็นวัตถุดิบหลักของสิ่งใด', opts: ps.map((p, i) => 'ABCD'[i] + ' ' + PRODUCT[p].n), ans: ps.indexOf(k) }; },
   },
   14: {
     title: 'หิน 3 ประเภท', how: 'หยิบแว่นขยายส่องเนื้อหินทั้ง 4 ก้อน ดูว่าเป็นผลึก เป็นเม็ดตะกอน หรือเป็นริ้วลาย',
     hint: 'หินอัคนีมีผลึกแร่เกาะประสานกัน · หินตะกอนมีเม็ดกรวดทรายเชื่อมติดกันหรือเป็นชั้น · หินแปรหลายชนิดมีแร่เรียงตัวเป็นริ้วขนาน',
-    setup() { const [t, k, x] = pick([['หินอัคนี', 'r_granite', 'r_sandstone'], ['หินตะกอน', 'r_conglomerate', 'r_basalt'], ['หินแปร', 'r_gneiss', 'r_sandstone']]), ks = shuffle(['r_granite', 'r_conglomerate', 'r_gneiss', x]); return { slabs: abcd(ks), q: `หินก้อนใดเป็น${t}`, opts: ABCD, ans: ks.indexOf(k) }; },
   },
   15: {
     title: 'หินแปรก้อนนี้มาจากหินใด', how: 'ส่องด้วยแว่นขยาย ขูดด้วยตะปู และหยดกรด แล้วสรุปว่าหินเดิมคืออะไร ระวังเรื่องความปลอดภัย',
     hint: 'หินปูนแปรเป็นหินอ่อน (ฟองกับกรด) · หินทรายแปรเป็นควอร์ตไซต์ (แข็ง ตะปูขูดไม่เข้า) · หินดินดานแปรเป็นหินชนวน (เนื้อละเอียดเป็นแผ่น) · แกรนิตแปรเป็นหินไนส์ (ริ้วสลับสี)',
-    setup() { const ks = ['r_marble', 'r_quartzite', 'r_slate', 'r_gneiss'], k = pick(ks); return { slabs: [{ k }], q: 'หินแปรก้อนนี้เปลี่ยนมาจากหินใด', opts: ['หินปูน', 'หินทราย', 'หินดินดาน', 'หินแกรนิต'], ans: ks.indexOf(k) }; },
   },
   16: {
     title: 'วัฏจักรหิน', how: 'ส่องเนื้อหินก้อน A และ B แล้วคิดว่าเกิดอะไรขึ้นระหว่างทาง',
     hint: 'หลอมแล้วเย็นตัวได้หินอัคนี · ผุพัง พัดพา ทับถมได้หินตะกอน · ร้อนและดันสูงโดยไม่หลอมได้หินแปร',
-    setup() { const [a, b, na, nb, ans] = pick([['r_granite', 'r_sandstone', 'แกรนิต', 'หินทราย', 2], ['r_sandstone', 'r_quartzite', 'หินทราย', 'ควอร์ตไซต์', 1], ['r_gneiss', 'r_granite', 'หินไนส์', 'แกรนิต', 0]]); return { slabs: [{ k: a, label: 'A ' + na }, { k: b, label: 'B ' + nb }], arrow: 1, q: 'หิน A กลายเป็นหิน B ผ่านกระบวนการใด', opts: ['หลอมเหลวแล้วเย็นตัว', 'ได้รับความร้อนและแรงดัน', 'ผุพัง พัดพา ทับถม', 'ละลายน้ำแล้วตกผลึก'], ans }; },
   },
   17: {
     title: 'เรียงอันดับถ่านหิน', how: 'ส่องดูซากพืช สี และความมันวาวของทั้ง 4 ก้อน แล้วเรียงจากคาร์บอนน้อยไปมาก',
     hint: 'พีตยังเห็นซากพืช สีน้ำตาล · ลิกไนต์สีน้ำตาลเข้ม ผิวด้าน · บิทูมินัสสีดำเป็นแถบ · แอนทราไซต์ดำ วาวมาก คาร์บอนสูงสุด',
-    setup() {
-      const rank = ['r_peat', 'r_lignite', 'r_bituminous', 'r_anthracite'], ks = shuffle(rank), s = (o) => o.map((r) => 'ABCD'[ks.indexOf(rank[r])]).join(' → ');
-      const right = s([0, 1, 2, 3]), opts = shuffle([right, s([3, 2, 1, 0]), s([1, 0, 2, 3]), s([0, 1, 3, 2])]); return { slabs: abcd(ks), q: 'ข้อใดเรียงจากคาร์บอนน้อยไปมาก', opts, ans: opts.indexOf(right) };
-    },
   },
   18: {
     title: 'อ่านคลื่นไหวสะเทือน', how: 'แตะสถานี A–D บนจอเพื่อส่งคลื่นลงดิน แล้วอ่านเวลาที่คลื่นสะท้อนกลับ', frac: 1.27,
     hint: 'แถบสีน้ำเงินคือเวลาที่คลื่นสะท้อนกลับมาถึง ยิ่งใช้เวลาน้อย ชั้นหินยิ่งอยู่ตื้น',
-    setup() { const c = Math.floor(Math.random() * 4); return { screen: seismicBoard(c), q: 'ชั้นหินใต้สถานีใดอยู่ตื้นที่สุด', opts: ['สถานี A', 'สถานี B', 'สถานี C', 'สถานี D'], ans: c }; },
   },
   19: {
     title: 'หอกลั่นน้ำมันดิบ', how: 'เทียบช่วงจุดเดือดกับอุณหภูมิข้างวาล์ว แตะวาล์วเพื่อเปิดดูสารที่ไหลออกมา', frac: 1.27,
     hint: 'สารจะควบแน่นและไหลออกที่ชั้นซึ่งอุณหภูมิอยู่ในช่วงจุดเดือดของสารนั้น เทียบตัวเลขในโจทย์กับตัวเลขข้างวาล์ว',
-    setup() { const L = shuffle(['A', 'B', 'C', 'D']), i = Math.floor(Math.random() * 4); return { screen: towerBoard(L), q: `${['แก๊สหุงต้ม (จุดเดือดต่ำกว่า 30 °C)', 'น้ำมันเบนซิน (จุดเดือด 40–180 °C)', 'น้ำมันดีเซล (จุดเดือด 250–340 °C)', 'ยางมะตอย (จุดเดือดสูงกว่า 350 °C)'][i]} ออกจากวาล์วใด`, opts: ['วาล์ว A', 'วาล์ว B', 'วาล์ว C', 'วาล์ว D'], ans: 'ABCD'.indexOf(L[i]) }; },
   },
   20: {
     title: 'ผลกระทบจากการใช้เชื้อเพลิง', how: 'แตะปุ่มเริ่มการทดลองบนจอ แล้วสังเกตสิ่งที่เปลี่ยนไป', frac: 1.27,
     hint: 'ดูว่าสิ่งใดเปลี่ยน: หินอ่อนสึกและกระดาษวัดเป็นสีแดง · เทอร์โมมิเตอร์สูงขึ้น · หรือออกซิเจนในน้ำลดลง',
-    setup() { const ks = ['acid', 'heat', 'oil'], k = pick(ks); return { screen: impactBoard(k), q: 'การทดลองนี้จำลองผลกระทบใด', opts: ['ฝนกรด จากแก๊สซัลเฟอร์ไดออกไซด์', 'โลกร้อน จากแก๊สคาร์บอนไดออกไซด์', 'น้ำขาดออกซิเจน จากคราบน้ำมันรั่ว', 'โอโซนถูกทำลาย จากสารซีเอฟซี'], ans: ks.indexOf(k) }; },
   },
 });
 READY.splice(0, READY.length, ...Object.keys(DESKS).map(Number).sort((a, b) => a - b));
 // trial mode: jump to any desk
-if (!/[?&]kru=1/.test(location.search)) { $('#jump').remove(); $('#nextBtn').remove(); }
-else {
-$('#jump').innerHTML = READY.map((n) => `<button data-n="${n}">${n}</button>`).join('');
-[...$('#jump').children].forEach((b) => b.onclick = () => { if (ready) startExam(+b.dataset.n); else toast('รอโหลดให้เสร็จก่อน'); });
-$('#nextBtn').onclick = () => { if (running && cur && !practice && camT >= 1) deskEnd = 0; };
+// ---------- who is here, and is the room open ----------
+const KRU = /[?&]kru=1/.test(location.search);
+if (!KRU) { $('#jump').remove(); $('#nextBtn').remove(); }
+const LSget = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, LSset = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const api = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler((e) => no(e))[fn](...a));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), esc = (t) => String(t).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const NET = (e) => /เชื่อมต่อ|JSON|fetch|lock|หมดเวลา|timeout/i.test(String(e && e.message || e));   // worth another try
+let sess = LSget('esci_sess'), info = null, gateMsg = '', busy = false, tkey = ''; try { tkey = localStorage.getItem('esci_tkey') || ''; } catch (e) {}
+const saveKey = () => 'esci_exam_' + (sess ? sess.me.sid : '');
+function drawGate() {
+  const g = $('#gate'), b = $('#skipBtn'); if (!g) return; const kept = [...g.querySelectorAll('input')].map((x) => [x.id, x.value, x === document.activeElement]);   // redrawing must not wipe what is being typed
+  drawGateNow(g, b); kept.forEach(([id, v, f]) => { const x = $('#' + id); if (x) { x.value = v; if (f) x.focus(); } });
 }
+function drawGateNow(g, b) {
+  const err = gateMsg ? `<div class="err">${esc(gateMsg)}</div>` : '';
+  b.classList.add('big2'); b.disabled = true; b.style.display = '';
+  if (KRU) {
+    if (!EX) { g.innerHTML = `<b>โหมดทดลองของครู</b> เลือกโต๊ะและข้ามโต๊ะได้ ไม่บันทึกคะแนน<br><input id="gk" type="password" placeholder="รหัสครู" value="${esc(tkey)}"><button id="gkGo">${busy ? 'กำลังเปิด…' : 'เปิดข้อสอบทดลอง'}</button>${err}`; $('#gkGo').onclick = openDemo; }
+    else g.innerHTML = '<b>โหมดทดลองของครู</b> แตะเลขโต๊ะเพื่อเริ่มที่โต๊ะนั้น · ทุกครั้งที่เปิดหน้านี้ใหม่จะได้ข้อสอบชุดใหม่';
+    b.textContent = 'เริ่มสอบแบบทดลอง'; b.disabled = !(ready && EX); return;
+  }
+  b.textContent = 'เข้าห้องสอบ';
+  if (!sess) {
+    g.innerHTML = `<b>เข้าสู่ระบบก่อนสอบ</b> ใช้รหัสเดียวกับบทเรียนออนดีมานด์<br><input id="gs" inputmode="numeric" autocomplete="username" placeholder="รหัสนักเรียน"><input id="gp" type="password" autocomplete="current-password" placeholder="รหัสผ่าน"><button id="gGo">${busy ? 'กำลังเข้า…' : 'เข้าสู่ระบบ'}</button>${err}`;
+    $('#gGo').onclick = signIn; $('#gp').onkeydown = (e) => { if (e.key === 'Enter') signIn(); }; return;
+  }
+  const m = sess.me, st = !info ? (busy ? 'กำลังเช็กสถานะห้องสอบ…' : 'ยังเช็กสถานะห้องสอบไม่ได้') : info.state === 'done' ? `ส่งข้อสอบแล้ว ได้ <b>${info.result.total}</b>/20` : info.state === 'doing' ? '<span class="open">กำลังสอบอยู่ เวลายังเดิน กดทำต่อทันที</span>' : info.open ? '<span class="open">ห้องสอบเปิดแล้ว</span> ปิดการแจ้งเตือนและตั้งจอไม่ให้ดับก่อนเข้า' : 'ห้องสอบยังไม่เปิด ฝึกใช้เครื่องมือรอได้';
+  g.innerHTML = `<b>${esc(m.name)}</b> <span class="nw">${esc(m.cls)} เลขที่ ${esc(m.no)}</span><br>${st}${err}<div style="margin-top:6px"><button id="gRe">↻ เช็กอีกครั้ง</button> <button class="ghost" id="gOut">ไม่ใช่ฉัน เปลี่ยนคน</button></div>`;
+  $('#gRe').onclick = refreshInfo; $('#gOut').onclick = () => { sess = info = null; gateMsg = ''; LSset('esci_sess', null); drawGate(); };
+  if (info && info.state === 'done') { b.textContent = info.reveal ? 'ดูคะแนนและเฉลย' : 'ดูคะแนน'; b.disabled = false; }
+  else if (info && info.state === 'doing') { b.textContent = 'ทำข้อสอบต่อ'; b.disabled = !ready; }
+  else b.disabled = !(ready && info && info.open);
+}
+async function openDemo() { if (busy) return; tkey = $('#gk').value.trim(); busy = true; gateMsg = ''; drawGate(); try { const p = await api('examDemo', tkey); EX = { mode: 'demo', paper: p, ans: {}, t0: 0, leaves: 0, idle: 0 }; try { localStorage.setItem('esci_tkey', tkey); } catch (e) {} } catch (e) { gateMsg = e.message; } busy = false; drawGate(); }
+async function signIn() {
+  if (busy) return; const id = $('#gs').value.trim(), pw = $('#gp').value; if (!id || !pw) { gateMsg = 'ใส่รหัสนักเรียนและรหัสผ่านให้ครบ'; drawGate(); $('#gs').value = id; return; }
+  busy = true; gateMsg = ''; drawGate(); $('#gs').value = id;
+  try { sess = await api('login', id, pw); LSset('esci_sess', sess); }
+  catch (e) { gateMsg = e.message; if (!NET(e)) { try { const c = await api('checkId', id); if (!c.hasPw) gateMsg = 'ยังไม่ได้ตั้งรหัสผ่าน ให้เข้าเว็บบทเรียนออนดีมานด์เพื่อตั้งรหัสก่อน'; } catch (x) { gateMsg = x.message; } } }
+  busy = false; drawGate(); if (!sess) { $('#gs').value = id; return; } refreshInfo();
+}
+async function refreshInfo() {
+  if (!sess || busy) return; busy = true; gateMsg = ''; drawGate();
+  try { info = await api('examInfo', sess.me.sid, sess.token); if (info.state === 'done') LSset(saveKey(), null); }
+  catch (e) { if (/SESSION/.test(e.message)) { sess = null; LSset('esci_sess', null); gateMsg = 'กรุณาเข้าสู่ระบบใหม่'; } else gateMsg = /unknown/.test(e.message) ? 'ระบบสอบยังไม่พร้อม รอครูแจ้งอีกครั้ง' : e.message; }
+  busy = false; drawGate();
+}
+async function enterRoom() {
+  if (busy) return; if (KRU) { if (ready && EX) { EX.ans = {}; EX.t0 = Date.now() - 2200; startExam(); } return; }
+  if (info && info.state === 'done') { showResult(info.result); return; }
+  audio(); busy = true; $('#skipBtn').disabled = true; $('#skipBtn').textContent = 'กำลังเปิดข้อสอบ…'; let r = null, last = null;
+  for (let i = 0; i < 6 && !r; i++) { try { r = await api('examStart', sess.me.sid, sess.token); } catch (e) { last = e; if (!NET(e)) break; await wait(1200 * (i + 1) + Math.random() * 1500); } }   // a whole class presses at once: try again a little apart
+  busy = false;
+  if (!r) { gateMsg = { CLOSED: 'ห้องสอบยังไม่เปิด', DONE: 'ส่งข้อสอบไปแล้ว' }[last.message] || last.message; const m = gateMsg; await refreshInfo(); gateMsg = gateMsg || m; drawGate(); return; }
+  const mine = LSget(saveKey()) || {}; const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  if (mine.leaves && nav && nav.type === 'reload' && Math.abs(performance.timeOrigin - (mine.leftAt || 0)) < 4000) mine.leaves--;   // only refreshed the page: not a leave
+  const sv = r.save || {}, ans = { ...(sv.ans || {}) }; if (r.elapsed > 0) Object.keys(mine.ans || {}).forEach((n) => { if (!ans[n] || mine.ans[n].p != null) ans[n] = mine.ans[n]; });
+  EX = { mode: 'exam', paper: r.paper, t0: Date.now() - r.elapsed - 2200, ans, leaves: Math.max(sv.leaves || 0, r.elapsed ? mine.leaves || 0 : 0), idle: Math.max(sv.idle || 0, r.elapsed ? mine.idle || 0 : 0) };
+  startExam();
+}
+// ---------- keeping the answers ----------
+function note() {   // the desk as it stands now, kept on this device at once
+  if (!EX || practice || !cur || !cur.no) return; const old = EX.ans[cur.no] || {};
+  EX.ans[cur.no] = { p: cur.pick, t: cur.at || old.t || 0, h: cur.hints, u: cur.flags.unsafe ? 1 : 0, e: cur.flags.em || old.e != null ? (cur.flags.emWrong ? 1 : 0) : undefined, w: [...new Set(cur.used)].join(' ').slice(0, 150) };
+  if (EX.mode === 'exam') LSset(saveKey(), { ans: EX.ans, leaves: EX.leaves, idle: EX.idle, leftAt: lastLeave });
+}
+function restorePick() {   // back at a desk after a reload: the earlier answer, hints and safety marks are still there
+  const a = EX.ans[cur.no]; if (!a) return; cur.hints = a.h || 0; cur.at = a.t; if (a.u) cur.flags.unsafe = 1; if (a.e != null) { cur.flags.em = 1; cur.flags.emWrong = a.e; }
+  if (a.p != null) { cur.pick = a.p; const b = $('#choices').children[a.p]; if (b) b.classList.add('sel'); }
+}
+const pack = (auto) => ({ sid: sess.me.sid, token: sess.token, ans: EX.ans, leaves: EX.leaves, idle: EX.idle, auto: auto || EX.auto ? 1 : 0 });
+let saveT = 0;
+function saveSoon() { if (!EX || EX.mode !== 'exam' || saveT) return; saveT = setTimeout(() => { saveT = 0; if (running) api('examSave', pack()).catch(() => {}); }, (window.__SAVE_MS || 2000) + Math.random() * (window.__SAVE_MS ? 1 : 25000)); }   // spread out, so a class does not write in the same second
+async function submitExam() {
+  clearTimeout(saveT); saveT = 0; ['emOv', 'hintOv', 'warnOv'].forEach(hide);
+  for (let i = 0; ; i++) {
+    $('#endCard').innerHTML = `<h1>🔔 หมดเวลาสอบ</h1><div>${EX.auto ? 'ออกจากหน้าสอบครบ 2 ครั้ง ระบบส่งข้อสอบให้แล้ว<br>' : ''}กำลังส่งคำตอบ… ห้ามปิดหน้านี้</div>${i > 1 ? '<div class="err" style="color:#ff9d8a">เน็ตมีปัญหา กำลังลองส่งใหม่เรื่อย ๆ คำตอบเก็บอยู่ในเครื่องนี้แล้ว</div>' : ''}`; show('endOv');
+    try { const r = await api('examSubmit', pack()); LSset(saveKey(), null); showResult(r); return; }
+    catch (e) { if (/SESSION/.test(e.message)) { $('#endCard').innerHTML = '<h1>ส่งไม่สำเร็จ</h1><div>รหัสผ่านถูกเปลี่ยนระหว่างสอบ ให้แจ้งครู แล้วเข้าสู่ระบบใหม่เพื่อส่งคำตอบ คำตอบยังอยู่ในเครื่องนี้</div><button class="big" onclick="localStorage.removeItem(\'esci_sess\');location.reload()">เข้าสู่ระบบใหม่</button>'; return; } }
+    await wait(Math.min(20000, 1500 * (i + 1)) + Math.random() * 2000);
+  }
+}
+// ---------- staying in the room ----------
+let guard = false, guardT0 = 0, lastTouch = 0, lastLeave = 0, wl = null, splitOn = false;
+async function keepAwake() { try { if (navigator.wakeLock && !document.hidden) wl = await navigator.wakeLock.request('screen'); } catch (e) {} }
+function guardOn() { guard = EX.mode === 'exam'; guardT0 = Date.now(); lastTouch = Date.now(); }
+function guardOff() { guard = false; try { if (wl) wl.release(); } catch (e) {} wl = null; }
+['pointerdown', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => lastTouch = Date.now(), true));
+function leftRoom(why) {
+  const now = Date.now(); if (!guard || now - guardT0 < 3000 || now - lastLeave < 3000) return; lastLeave = now;
+  if (why === 'hide' && now - lastTouch > 25000) { EX.idle++; note(); saveSoon(); return; }   // untouched for a while and then hidden: most likely the phone switched its own screen off
+  EX.leaves++; note(); LSset(saveKey(), { ans: EX.ans, leaves: EX.leaves, idle: EX.idle, leftAt: now }); saveSoon();
+  if (EX.leaves >= 2) { EX.auto = 1; if (cur) note(); running = false; cur = null; press = null; finish(); return; }
+  $('#warnTxt').innerHTML = `${why === 'split' ? 'ห้ามเปิดจอคู่ระหว่างสอบ' : 'ห้ามสลับไปหน้าอื่นหรือแอปอื่นระหว่างสอบ'} ครูจะเห็นว่าออกจากหน้า 1 ครั้ง<br><b>ถ้าออกอีกครั้ง ระบบจะส่งข้อสอบทันที</b> เวลายังเดินอยู่`; show('warnOv');
+}
+$('#warnOk').onclick = () => { hide('warnOv'); audio(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) leftRoom('hide'); else if (running && !practice) keepAwake(); });
+addEventListener('pagehide', () => leftRoom('hide'));
+setInterval(() => {   // split screen: the window is clearly narrower than the device
+  if (!guard) return; const W = Math.max(screen.width, screen.height), o = screen.orientation && screen.orientation.type, land = o ? o.indexOf('landscape') === 0 : Math.abs(window.orientation || 0) === 90, on = land && innerWidth > 0 && innerWidth < W * .72 && matchMedia('(pointer: coarse)').matches;
+  if (on && !splitOn) leftRoom('split'); splitOn = on;
+}, 500);
+if (KRU) {
+  $('#jump').innerHTML = READY.map((n) => `<button data-n="${n}">${n}</button>`).join('');
+  [...$('#jump').children].forEach((b) => b.onclick = () => { if (!ready) toast('รอโหลดให้เสร็จก่อน'); else if (!EX) toast('ใส่รหัสครูก่อน'); else { EX.ans = {}; EX.t0 = Date.now() - 2200; startExam(+b.dataset.n); } });
+  $('#nextBtn').onclick = () => { if (running && cur && !practice && camT >= 1) { EX.t0 -= Math.max(0, deskEnd - Date.now()); deskEnd = 0; } };
+}
+drawGate(); if (sess && !KRU) refreshInfo();
 </script>
 </body>
 </html>

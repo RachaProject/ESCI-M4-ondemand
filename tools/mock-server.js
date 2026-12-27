@@ -7,11 +7,15 @@ const ctx={SpreadsheetApp:{getActiveSpreadsheet:()=>ss},LockService:{getScriptLo
  PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>props[k]=v})},
  ContentService:{MimeType:{JSON:1},createTextOutput:(t)=>({t,setMimeType(){return this}})},
  Utilities:{formatDate:()=>'x',getUuid:()=>crypto.randomUUID(),DigestAlgorithm:{SHA_256:1},Charset:{UTF_8:1},computeDigest:(a,s)=>[...crypto.createHash('sha256').update(s).digest()].map(b=>b>127?b-256:b)},console};
-vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'..','apps-script','Code.gs'),'utf8')+';this.doPost=doPost;this.sheets=null',ctx);
+vm.createContext(ctx);const gs=(f)=>fs.readFileSync(path.join(__dirname,'..','apps-script',f),'utf8');vm.runInContext(gs('Code.gs')+'\n'+gs('Exam.gs')+';this.doPost=doPost;this.sheets=null',ctx);
+let down=false;   // GET /net?down=1 cuts the API (to test a lost connection), /shift?ms=n moves every exam start back in time
 const D=path.join(__dirname,'..');
-http.createServer((q,r)=>{ if(q.method==='POST'){let b='';q.on('data',d=>b+=d);q.on('end',()=>{const o=ctx.doPost({postData:{contents:b}});r.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});r.end(o.t)});return;}
+http.createServer((q,r)=>{ if(q.url.startsWith('/net')){down=q.url.includes('down=1');r.end(String(down));return;}
+ if(q.url.startsWith('/shift')){const m=+q.url.split('ms=')[1];(sheets['ข้อสอบรายคน']?sheets['ข้อสอบรายคน'].v.slice(1):[]).forEach(x=>x[1]-=m);r.end('ok');return;}
+ if(q.url==='/exam'){r.setHeader('Content-Type','application/json; charset=utf-8');r.end(JSON.stringify({tab:(sheets['สอบกลางภาค']||{v:[]}).v,hid:(sheets['ข้อสอบรายคน']||{v:[]}).v}));return;}
+ if(q.method==='POST'){ if(down){q.resume();r.writeHead(503);r.end();return;}let b='';q.on('data',d=>b+=d);q.on('end',()=>{const o=ctx.doPost({postData:{contents:b}});r.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});r.end(o.t)});return;}
  if(q.url==='/dump'){r.end(JSON.stringify(sheets['ผลการเรียน']?sheets['ผลการเรียน'].v:[]));return;}
  let p=decodeURIComponent(q.url.split('?')[0]); if(p==='/')p='/index.html'; const f=path.join(D,p);
- if(p==='/config.js'){r.writeHead(200,{'Content-Type':'text/javascript'});r.end(fs.readFileSync(f,'utf8').replace(/api: '[^']*'/,"api: 'http://localhost:8765/api'"));return;}
+ if(p==='/config.js'){r.writeHead(200,{'Content-Type':'text/javascript'});r.end(fs.readFileSync(f,'utf8').replace(/api: '[^']*'/,"api: 'http://localhost:"+(process.env.PORT||8765)+"/api'"));return;}
  fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return;} r.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'text/javascript':'video/mp4'});r.end(d);});
-}).listen(8765,()=>console.log('up'));
+}).listen(+process.env.PORT||8765,()=>console.log('up'));

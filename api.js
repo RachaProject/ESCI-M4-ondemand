@@ -2,7 +2,8 @@
    google.script.run.withSuccessHandler(ok).withFailureHandler(err).fn(args...) -> POST {fn, args} to the web app. */
 (function () {
   if (window.google && window.google.script) return;   // inside Apps Script already
-  const FNS = ['checkId', 'setPassword', 'login', 'myProgress', 'saveResult', 'lessonCtx', 'getDashboard', 'resetPassword', 'resetTestUsers'];
+  const FNS = ['checkId', 'setPassword', 'login', 'myProgress', 'saveResult', 'lessonCtx', 'getDashboard', 'resetPassword', 'resetTestUsers',
+    'examInfo', 'examStart', 'examSave', 'examSubmit', 'examAdmin', 'examSet', 'examReset', 'examDemo'];
   function runner(ok, err) {
     const r = { withSuccessHandler: (h) => runner(h, err), withFailureHandler: (h) => runner(ok, h) };
     FNS.forEach((fn) => { r[fn] = (...args) => {

@@ -76,6 +76,7 @@ window.addEventListener('pageshow', hideLoad);
   </div>
   <p class="note" id="wmsg" style="color:#b33a2a"></p>
 </section>
+<div id="examBox"></div>
 <div id="units"></div>
 <p class="note" id="msg">กำลังโหลด...</p>
 </main>
@@ -141,8 +142,16 @@ function render(prog) { hideLoad();
   html = lateBox + `<section class="card"><h2>📊 คะแนนเก็บของฉัน</h2><div class="tot"><b>${got}</b> / ${full} คะแนน · ร้อยละ ${pct} · คิดเป็น ${(pct * 0.2).toFixed(1)} จาก 20</div><div class="scs">${chips}</div><p class="note">คะแนนเก็บ = คะแนนแบบทดสอบครั้งแรกของแต่ละด่าน · ไม่ผ่านตั้งแต่ครั้งที่ 3 หักครั้งละ 1 · ส่งช้าหักวันละ 1 คะแนนต่อด่าน (สูงสุด 5)</p></section>` + html;
   $('#units').innerHTML = html;
 }
+function examCard() {   // midterm lab: shown only while the teacher has the room open, or after this student took it
+  $('#examBox').innerHTML = ''; if (window.__CTX || !run() || !run().examInfo) return; const id = me.sid;
+  run().withSuccessHandler((x) => {
+    if (!me || me.sid !== id || (x.state === 'none' && !x.open)) return; const done = x.state === 'done';
+    $('#examBox').innerHTML = `<section class="card" style="border-color:#c96a3a"><h2>🔔 สอบกลางภาค · แล็บกริ๊ง</h2><p>${done ? `ได้ <b style="font-size:22px">${x.result.total}</b> จาก 20 คะแนน<br><span class="note">${x.result.zone.map((z) => `${z.n} ${z.got}/${z.max}`).join(' · ')}</span>` : x.state === 'doing' ? '<b>กำลังสอบอยู่ เวลายังเดิน</b>' : 'ห้องสอบเปิดแล้ว ใช้เวลาประมาณ 31 นาที ใช้จอแนวนอน'}</p><a href="labgring.html" style="display:inline-block;background:#c96a3a;color:#fff;padding:9px 16px;border-radius:10px;text-decoration:none;font-weight:600">${done ? (x.reveal ? 'ดูคะแนนและเฉลย' : 'ดูคะแนน') : x.state === 'doing' ? 'ทำข้อสอบต่อ' : 'เข้าห้องสอบ'}</a></section>`;
+  }).withFailureHandler(() => {}).examInfo(me.sid, sess.token);
+}
 function load() {
-  if (!me || !sess) return askWho();
+  if (!me || !sess) { $('#examBox').innerHTML = ''; return askWho(); }
+  examCard();
   $('#msg').textContent = 'กำลังโหลดความคืบหน้า...'; showLoad('กำลังโหลดความคืบหน้า…');
   if (run()) run().withSuccessHandler(render).withFailureHandler((e) => { hideLoad(); if (String(e && e.message).includes('SESSION')) { try { localStorage.removeItem('esci_sess'); } catch (x) {} me = sess = null; askWho(); $('#wmsg').textContent = 'กรุณาเข้าสู่ระบบอีกครั้ง'; } else $('#msg').textContent = 'โหลดไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'; }).myProgress(me.sid, sess.token);
   else render({});

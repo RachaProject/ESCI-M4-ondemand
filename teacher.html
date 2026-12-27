@@ -25,6 +25,9 @@ tr.none td.nm{color:#a0948a}
 .pct{font-weight:700}.low{color:#b33a2a}
 #login{max-width:360px;margin:60px auto;background:#fff;padding:20px;border-radius:14px;text-align:center}
 .hide{display:none}#msg{color:#b33a2a;margin-top:8px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{background:#fff;color:#2b2420;border:1px solid #cbbfae}.tabs button.on{background:#2b2420;color:#fff}
+.sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;box-shadow:0 1px 3px #0001}.sw button{background:#fff;color:#2b2420;border:1px solid #cbbfae}.sw button.on{background:#2f8f4e;color:#fff;border-color:#2f8f4e}.sw button.sure{background:#b33a2a;color:#fff;border-color:#b33a2a}
+.bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-bottom:12px}.bars div{background:#fff;border-radius:10px;padding:7px 10px;font-size:13px}.bars i{display:block;height:6px;border-radius:3px;background:#eadfce;margin:4px 0;overflow:hidden}.bars i u{display:block;height:100%;background:#2f8f4e}
 </style>
 </head>
 <body>
@@ -61,6 +64,9 @@ window.addEventListener('pageshow', hideLoad);
   <button class="ghost" id="reset">ล้างผลผู้ทดสอบ</button>
 </header>
 <main>
+  <div class="tabs"><button id="tabL" class="on">บทเรียนออนดีมานด์</button><button id="tabE">🔔 สอบกลางภาค</button></div>
+  <section id="exam" class="hide"></section>
+  <section id="lessons">
   <div class="bar">
     <select id="cls"></select>
     <select id="show">
@@ -75,6 +81,7 @@ window.addEventListener('pageshow', hideLoad);
   <div class="cards" id="cards"></div>
   <div class="wrap"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
   <p style="color:#7a6d60;font-size:13px">ช่องด่าน: ✅ ผ่าน / ⏳ ยังไม่ผ่าน · ตัวเลข = คะแนนเก็บ (ครั้งแรก หักแล้ว) · −n = คะแนนที่ถูกหัก (🚩n = ออกจากหน้าแบบทดสอบ n ครั้ง · x วิ/ข้อ = เวลาเฉลี่ยครั้งแรก · ⚡ = ตอบเร็วผิดปกติ (เฉลี่ยไม่ถึง 2 วิ/ข้อ) · ⏰ = มีหักส่งช้า วันละ 1 สูงสุด 5 · ไม่ผ่านตั้งแต่ครั้งที่ 3 หักครั้งละ 1) · (n) = จำนวนครั้งที่ทำ · คะแนนเต็ม 20 = ร้อยละ × 0.2</p>
+  </section>
 </main>
 </div>
 <script>
@@ -175,9 +182,36 @@ function csv() {
 }
 $('#go').onclick = () => { KEY = $('#key').value.trim(); load(); };
 $('#key').onkeydown = (e) => { if (e.key === 'Enter') $('#go').click(); };
-$('#refresh').onclick = load; $('#csv').onclick = csv;
+$('#refresh').onclick = () => $('#exam').classList.contains('hide') ? load() : loadExam(); $('#csv').onclick = csv;
 $('#cls').onchange = draw; $('#show').onchange = draw; $('#q').oninput = draw;
 $('#reset').onclick = () => { $('#reset').disabled = true; run().withSuccessHandler(() => { $('#reset').disabled = false; load(); }).withFailureHandler((e) => { $('#reset').disabled = false; $('#upd').textContent = String(e.message || e); }).resetTestUsers(KEY); };
+/* ---------- สอบกลางภาค (แล็บกริ๊ง) ---------- */
+let E = null, eMsg = '', eCls = '';
+const ex = (fn, args, then) => { showLoad('กำลังโหลด…'); run().withSuccessHandler((d) => { hideLoad(); then(d); }).withFailureHandler((e) => { hideLoad(); eMsg = /unknown/.test(e.message) ? 'ยังไม่ได้วางไฟล์ Exam ใน Apps Script หรือยังไม่ได้ Deploy เวอร์ชันใหม่' : String(e.message || e); drawExam(); })[fn](KEY, ...args); };
+const loadExam = () => { eMsg = ''; ex('examAdmin', [], (d) => { E = d; drawExam(); }); };
+function tab(x) { $('#exam').classList.toggle('hide', !x); $('#lessons').classList.toggle('hide', x); $('#tabE').classList.toggle('on', x); $('#tabL').classList.toggle('on', !x); ['#nag', '#csv', '#reset'].forEach((q) => $(q).classList.toggle('hide', x)); if (x) { drawExam(); loadExam(); } }
+$('#tabE').onclick = () => tab(true); $('#tabL').onclick = () => tab(false);
+const sure = (b, text, go) => { if (b.dataset.ok === '1') { go(); return; } b.dataset.ok = '1'; const old = b.textContent; b.textContent = text; b.classList.add('sure'); setTimeout(() => { if (b.isConnected) { b.dataset.ok = ''; b.textContent = old; b.classList.remove('sure'); } }, 4000); };   // tap twice for anything students will notice
+function drawExam() {
+  const m = eMsg ? `<p style="color:#b33a2a">${eMsg}</p>` : ''; if (!E) { $('#exam').innerHTML = m || '<p>กำลังโหลด…</p>'; return; }
+  const L = E.people.filter((p) => !eCls || p.cls === eCls), done = L.filter((p) => p.st === 'done' || p.st === 'auto'), doing = L.filter((p) => p.st === 'doing'), avg = done.length ? (done.reduce((a, p) => a + p.total, 0) / done.length).toFixed(1) : '-';
+  const ST = { none: 'ยังไม่สอบ', doing: '⏳ กำลังสอบ', done: '✅ ส่งแล้ว', auto: '⚠️ ไม่ได้ส่ง ระบบปิดให้' };
+  $('#exam').innerHTML = m + `<div class="sw"><b>เปิดห้องสอบ</b>${E.classes.map((c) => `<button class="op ${E.open.includes(c) ? 'on' : ''}" data-c="${c}">${E.open.includes(c) ? '🟢' : '⚪'} ${c}</button>`).join('')}<small style="color:#7a6d60">แตะ 2 ครั้งเพื่อเปิดหรือปิด · ปิดแล้วคนที่เริ่มไปแล้วยังทำต่อจนจบได้</small></div>
+    <div class="sw"><b>เฉลย</b><button id="rev" class="${E.reveal ? 'on' : ''}">${E.reveal ? '🟢 นักเรียนเห็นเฉลยรายโต๊ะแล้ว' : '⚪ ยังไม่เปิดเฉลย'}</button><small style="color:#7a6d60">เปิดหลังทุกห้องสอบเสร็จ มีผลกับทุกห้อง</small> <a href="${SITE_URL}labgring.html?kru=1" target="_blank">ลองเล่นแบบครู</a></div>
+    <div class="bar"><select id="ec"><option value="">ทุกห้อง</option>${E.classes.map((c) => `<option ${c === eCls ? 'selected' : ''}>${c}</option>`).join('')}</select><button class="ghost" id="ecsv">⬇ CSV คะแนนสอบ</button></div>
+    <div class="cards"><div class="card"><small>ส่งแล้ว</small><b>${done.length}/${L.length}</b></div><div class="card"><small>กำลังสอบ</small><b>${doing.length}</b></div><div class="card"><small>คะแนนเฉลี่ย (เต็ม 20)</small><b>${avg}</b></div><div class="card"><small>ต่ำกว่า 10 คะแนน</small><b>${done.filter((p) => p.total < 10).length}</b></div></div>
+    <b>รายโต๊ะ (ทุกห้องรวมกัน ไม่นับผู้ทดสอบ)</b><div class="bars">${E.desks.map((d) => { const r = d.did ? Math.round(d.ok / d.did * 100) : 0; return `<div>โต๊ะ ${d.n} · ถูก ${d.did ? r + '%' : '-'}<i><u style="width:${r}%"></u></i><small>ตอบราววินาทีที่ ${d.mid || '-'} · ไม่ตอบ ${d.blank}</small></div>`; }).join('')}</div>
+    <div class="wrap"><table><thead><tr><th>ห้อง</th><th>เลขที่</th><th>ชื่อ</th><th>สถานะ</th><th>คะแนน</th><th>แล็บแร่ 8</th><th>เนื้อหาแร่ 4</th><th>หิน/ปิโตรเลียม 8</th><th>คำใบ้</th><th>ออกจากหน้า</th><th>นาที</th><th></th></tr></thead><tbody>${L.map((p) => `<tr class="${p.st === 'none' ? 'none' : ''}"><td>${p.cls}</td><td>${p.no}</td><td class="nm">${p.name}<br><small style="color:#7a6d60">${p.sid}</small></td><td>${ST[p.st]}${p.st === 'doing' ? ` ${p.answered}/20` : ''}</td><td class="pct ${p.total < 10 ? 'low' : ''}">${p.total == null ? '' : p.total}</td>${[0, 1, 2].map((i) => `<td>${p.zone ? p.zone[i] : ''}</td>`).join('')}<td>${p.hints || ''}</td><td>${p.leaves ? '🚩' + p.leaves : ''}${p.auto ? ' ส่งอัตโนมัติ' : ''}${p.idle ? ` <small title="หน้าจอหายไปหลังไม่ได้แตะเกิน 25 วินาที ส่วนใหญ่คือจอดับเอง">จอดับ ${p.idle}</small>` : ''}</td><td>${p.min == null ? '' : p.min}</td><td>${p.st === 'none' ? '' : `<button class="ghost er" data-sid="${p.sid}" style="padding:3px 8px;font-size:13px">ให้สอบใหม่</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+  $('#ec').onchange = () => { eCls = $('#ec').value; drawExam(); }; $('#ecsv').onclick = () => examCsv(L);
+  document.querySelectorAll('.op').forEach((b) => b.onclick = () => { const c = b.dataset.c, on = E.open.includes(c); sure(b, on ? `ปิด ${c}?` : `เปิด ${c}?`, () => ex('examSet', [{ open: on ? E.open.filter((x) => x !== c) : E.open.concat(c) }], (d) => { Object.assign(E, d); drawExam(); })); });
+  $('#rev').onclick = (e) => sure(e.currentTarget, E.reveal ? 'ซ่อนเฉลย?' : 'เปิดเฉลยให้ทุกห้อง?', () => ex('examSet', [{ reveal: !E.reveal }], (d) => { Object.assign(E, d); drawExam(); }));
+  document.querySelectorAll('.er').forEach((b) => b.onclick = () => sure(b, 'ลบผลเดิมแล้วให้สอบใหม่?', () => ex('examReset', [b.dataset.sid], loadExam)));
+}
+function examCsv(L) {
+  const head = ['ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'สถานะ', 'คะแนน', 'แล็บแร่', 'เนื้อหาแร่', 'หินและปิโตรเลียม', 'คำใบ้', 'ออกจากหน้า', 'นาที'].concat(E.desks.map((d) => 'โต๊ะ ' + d.n));
+  const v = (x) => x == null ? '' : x, lines = [head].concat(L.map((p) => [p.cls, p.no, p.name, p.sid, { none: 'ยังไม่สอบ', doing: 'กำลังสอบ', done: 'ส่งแล้ว', auto: 'ไม่ได้ส่ง' }[p.st], v(p.total)].concat(p.zone || ['', '', ''], [v(p.hints), v(p.leaves), v(p.min)], p.desks || [])));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'สอบกลางภาค_' + (eCls || 'ทุกห้อง').replace(/[/\\]/g, '-') + '.csv'; a.click();
+}
 if (window.__CTX) $('#homeA').href = window.__CTX.home;
 if (KEY) load();
 </script>
