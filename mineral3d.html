@@ -45,16 +45,17 @@
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="mineral-skin.js"></script>
 <script>
 // metal/rough = how the surface reflects light (luster); coat = glassy shine layer
 const M = {
-  galena:     { n: 'กาลีนา', cl: ['cube', 'แนวแตกเรียบสมบูรณ์ 3 แนว ตั้งฉากกัน → แตกเป็นก้อนลูกบาศก์'],     metal: .95, rough: .22, tint: 0xb9c3d2, by: 'Digital Atlas of Ancient Life (ปรับสี)', lic: 'CC0', src: 'mineral-galena-pbs-627cdc91f20248e7860e9e5363b91147' },
+  galena:     { n: 'กาลีนา', cl: ['cube', 'แนวแตกเรียบสมบูรณ์ 3 แนว ตั้งฉากกัน → แตกเป็นก้อนลูกบาศก์'],     metal: .6, rough: .5, grain: 1, by: 'Digital Atlas of Ancient Life (ปรับสี)', lic: 'CC0', src: 'mineral-galena-pbs-627cdc91f20248e7860e9e5363b91147' },
   quartz:     { n: 'ควอตซ์', cl: [null, 'ไม่มีแนวแตกเรียบ · รอยแตกเว้าโค้งแบบก้นหอย (คล้ายแก้วแตก)'],     metal: 0,   rough: .12, coat: 1, by: 'University Libraries at Virginia Tech', lic: 'CC BY 4.0', src: 'quartz-cluster-8a863657e61949dc8ad519d868b74a02' },
   fluorite:   { n: 'ฟลูออไรต์', cl: ['octa', 'แนวแตกเรียบสมบูรณ์ 4 แนว → แตกเป็นทรงแปดหน้า'],  metal: 0,   rough: .18, coat: 1, by: 'Digital Atlas of Ancient Life', lic: 'CC0', src: 'mineral-fluorite-5ed87d4487be495aac0a86632eb3880c' },
   calcite:    { n: 'แคลไซต์', cl: ['rhomb', 'แนวแตกเรียบสมบูรณ์ 3 แนว ไม่ตั้งฉากกัน → แตกเป็นทรงรอมบ์ (ทรงสี่เหลี่ยมด้านขนานเบ้)'],    metal: 0,   rough: .22, coat: .8, by: 'Digital Atlas of Ancient Life (ปรับสี)', lic: 'CC0', src: 'mineral-calcite-blue-858c88b7efd449b8b1f01ab6ae411c6e' },
   gypsum:     { n: 'ยิปซัม', cl: ['sheet', 'แนวแตกเรียบสมบูรณ์ 1 แนวเด่น → ลอกออกเป็นแผ่นบางได้'],     metal: 0,   rough: .75, by: 'EDUROCK – Aalto University', lic: 'CC BY 4.0', src: 'gypsum-de785119fe014b5e998a17e0fdcf6850' },
   hematite:   { n: 'ฮีมาไทต์', cl: [null, 'ไม่มีแนวแตกเรียบ · รอยแตกขรุขระไม่เรียบ'],   metal: .1, rough: .8,  by: 'EDUROCK – Aalto University (ปรับสี)', lic: 'CC BY 4.0', src: 'hematite-f87123b191804e4bac73ce34a42e073e' },
-  magnetite:  { n: 'แมกนีไทต์', cl: [null, 'ไม่มีแนวแตกเรียบ · รอยแตกขรุขระไม่เรียบ'],  metal: .6,  rough: .42, by: 'rockdoc (ปรับสี)', lic: 'CC BY 4.0', src: 'magnetite-d20fe6274cdd461ea0b4afcd349388d0' },
+  magnetite:  { n: 'แมกนีไทต์', cl: [null, 'ไม่มีแนวแตกเรียบ · รอยแตกขรุขระไม่เรียบ'],  metal: .2,  rough: .6, by: 'rockdoc (ปรับสี)', lic: 'CC BY 4.0', src: 'magnetite-d20fe6274cdd461ea0b4afcd349388d0' },
   pyrolusite: { n: 'ไพโรลูไซต์', cl: [null, 'ไม่มีแนวแตกเรียบให้เห็น (เนื้อมวลรวม) · ผิวร่วน ถูแล้วเปื้อนมือดำ'], metal: .15, rough: .62,  by: 'EDUROCK – Aalto University (ดัดแปลงจากยิปซัม)', lic: 'CC BY 4.0', src: 'gypsum-de785119fe014b5e998a17e0fdcf6850', mock: 1 },
 };
 const cv = document.getElementById('view');
@@ -154,6 +155,7 @@ async function show(k) {
       color: m.tint || 0xffffff, clearcoat: m.coat || 0, clearcoatRoughness: .08,
       envMapIntensity: m.metal > .3 ? 1.1 : .6,
     });
+    if (m.grain && window.grainySkin) grainySkin(o.material, o.geometry);
   });
   // centre and fit to a common size
   const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());

@@ -148,6 +148,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="mineral-skin.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/DecalGeometry.js"></script>
 <script>
 if (!window.THREE || !THREE.GLTFLoader || !THREE.DecalGeometry) { const b = document.getElementById('startBtn'); b.textContent = 'โหลดไม่สำเร็จ · แตะเพื่อโหลดใหม่'; b.onclick = () => location.reload(); }
@@ -164,13 +165,13 @@ const lin = (h) => new THREE.Color(h).convertSRGBToLinear();
 
 // ---------- minerals (real hardness; looks of the scanned models) ----------
 const MIN = {
-  galena:     { h: 2.5, metal: .9, rough: .34, tint: 0xffffff, streak: 0x4b4e54 },
+  galena:     { h: 2.5, metal: .6, rough: .5, grain: 1, streak: 0x4b4e54 },
   quartz:     { h: 7, metal: 0, rough: .12, coat: 1, streak: 0xf4f2ee },
   fluorite:   { h: 4, metal: 0, rough: .18, coat: 1, streak: 0xf4f2ee },
   calcite:    { h: 3, metal: 0, rough: .22, coat: .8, carb: 1, streak: 0xf4f2ee },
   gypsum:     { h: 2, metal: 0, rough: .75, streak: 0xf4f2ee },
   hematite:   { h: 5.5, metal: .1, rough: .8, streak: 0x8a3b2b },
-  magnetite:  { h: 6, metal: .6, rough: .42, mag: 1, streak: 0x161616 },
+  magnetite:  { h: 6, metal: .2, rough: .6, mag: 1, streak: 0x161616 },
   pyrolusite: { h: 2, metal: .15, rough: .62, streak: 0x121212 },
 };
 // plates on the desk: the student carries a mineral onto one and rubs it (glass 5.5 for hardness, tiles for streak; a tile is about 6.5)
@@ -471,7 +472,7 @@ async function placeMinerals(d, mins, ox = 0) {
   const n = mins.length;
   for (let i = 0; i < n; i++) {
     const m = mins[i], P = MIN[m.k], base = await model(m.k), o = base.clone(true);
-    o.traverse((x) => { if (x.isMesh) { x.material = new THREE.MeshPhysicalMaterial({ map: x.material.map, metalness: P.metal, roughness: P.rough, color: P.tint || 0xffffff, clearcoat: P.coat || 0, clearcoatRoughness: .08, envMapIntensity: P.metal > .3 ? 1.1 : .6 }); x.userData.item = items.length; pickables.push(x); } });
+    o.traverse((x) => { if (x.isMesh) { x.material = new THREE.MeshPhysicalMaterial({ map: x.material.map, metalness: P.metal, roughness: P.rough, color: P.tint || 0xffffff, clearcoat: P.coat || 0, clearcoatRoughness: .08, envMapIntensity: P.metal > .3 ? 1.1 : .6 }); if (P.grain && window.grainySkin) grainySkin(x.material, x.geometry); x.userData.item = items.length; pickables.push(x); } });
     const box = new THREE.Box3().setFromObject(o), s = box.getSize(V3()), c = box.getCenter(V3()), sc = (n === 1 ? .11 : .085) / Math.max(s.x, s.y, s.z);
     o.scale.setScalar(sc); o.position.set(-c.x * sc, -box.min.y * sc, -c.z * sc);
     const g = new THREE.Group(); g.add(o);
