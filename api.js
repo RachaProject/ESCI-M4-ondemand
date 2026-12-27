@@ -3,7 +3,7 @@
 (function () {
   if (window.google && window.google.script) return;   // inside Apps Script already
   const FNS = ['checkId', 'setPassword', 'login', 'myProgress', 'saveResult', 'lessonCtx', 'getDashboard', 'resetPassword', 'resetTestUsers',
-    'examInfo', 'examStart', 'examSave', 'examSubmit', 'examAdmin', 'examSet', 'examReset', 'examDemo'];
+    'examInfo', 'examStart', 'examSave', 'examSubmit', 'examAdmin', 'examSet', 'examReset', 'examDemo', 'homeInfo', 'scoreAdmin', 'scoreSet'];
   function runner(ok, err) {
     const r = { withSuccessHandler: (h) => runner(h, err), withFailureHandler: (h) => runner(ok, h) };
     FNS.forEach((fn) => { r[fn] = (...args) => {

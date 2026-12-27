@@ -26,6 +26,9 @@ button{font-family:inherit;font-size:22px;border:0;border-radius:16px;padding:14
 .note{font-size:18px;color:#6a6878}
 .hide{display:none}
 .tot{font-size:18px;margin:6px 0 10px}.tot b{font-size:30px;color:#c96a3a}.scs{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.sc{background:#f3eee6;border-radius:10px;padding:6px;text-align:center;line-height:1.2}.sc b{display:block;font-size:20px}.sc.p{background:#e6f4e8}.sc.w{background:#fdf0dc}@media(max-width:600px){.scs{grid-template-columns:repeat(4,1fr)}}
+.pr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #e3e8e4}.pt{flex:1;min-width:0;font-size:19px}.pt b{font-weight:500}.pt small,.w small{display:block;font-size:15px;color:#6a6878}.pv{white-space:nowrap;font-size:17px;color:#6a6878}.pv b{font-size:26px;color:#21692e}.pv i{font-style:normal;font-size:24px}.pr.bad .pv b{color:#b33a2a}
+.ws{background:#f3eee6;border-radius:12px;padding:4px 12px;margin-bottom:10px}.w{display:flex;gap:10px;align-items:center;padding:8px 0;font-size:16px}.w+.w{border-top:1px solid #e2d9ca}.w>div{flex:1;min-width:0;overflow-wrap:anywhere}.w b{font-weight:500}.w span{white-space:nowrap}.w .k{color:#21692e;font-weight:600}.w .r{color:#b33a2a;font-weight:600}.w .g{color:#6a6878;font-size:15px}
+.fx{background:#fdecea;color:#b33a2a;border-radius:12px;padding:10px 14px;margin-top:8px;font-size:18px}.fx.ok{background:#e6f4e8;color:#21692e}.sb p{margin:6px 0}
 .tbtn{margin-left:auto;color:#ffd27a;border:1px solid #ffd27a;border-radius:10px;padding:4px 10px;text-decoration:none;font-size:15px;white-space:nowrap}
 .lateAlert{margin:12px auto 0;max-width:1100px;background:#c62828;color:#fff;font-size:18px;line-height:1.5;padding:12px 16px;border-radius:14px;text-align:center;animation:lateBlink 1s steps(1,end) infinite}
 .lateAlert.hide{display:none}
@@ -77,6 +80,7 @@ window.addEventListener('pageshow', hideLoad);
   <p class="note" id="wmsg" style="color:#b33a2a"></p>
 </section>
 <div id="examBox"></div>
+<div id="scoreBox"></div>
 <div id="units"></div>
 <p class="note" id="msg">กำลังโหลด...</p>
 </main>
@@ -87,7 +91,7 @@ const run = () => (typeof google !== 'undefined' && google.script && google.scri
 let me = null, sess = null, idInfo = null;
 try { sess = JSON.parse(localStorage.getItem('esci_sess') || 'null'); me = sess && sess.me; } catch (e) {}
 function askWho() {
-  $('#who').classList.remove('hide'); $('#units').innerHTML = ''; $('#meBox').classList.add('hide'); $('#msg').textContent = '';
+  $('#who').classList.remove('hide'); $('#units').innerHTML = $('#examBox').innerHTML = $('#scoreBox').innerHTML = ''; $('#meBox').classList.add('hide'); $('#msg').textContent = '';
   $('#step1').classList.remove('hide'); $('#step2').classList.add('hide'); $('#wmsg').textContent = '';
 }
 function fail(e) { hideLoad(); $('#wmsg').textContent = String((e && e.message) || e); ['#next', '#go'].forEach((b) => $(b).disabled = false); }
@@ -139,21 +143,34 @@ function render(prog) { hideLoad();
   const lateBox = LT.days > 0 && owe.length ? `<section class="card" style="border-color:#b33a2a;background:#fdecea"><h2 style="color:#b33a2a">⏰ เลยกำหนดส่ง (${LT.due}) มาแล้ว ${LT.days} วัน</h2><p>ยังค้าง <b>${owe.map((c) => 'ด่าน ' + c.n).join(', ')}</b> · ตอนนี้หักด่านละ <b>${nowPen}</b> คะแนน และจะหักเพิ่มวันละ ${LT.perDay} คะแนน (สูงสุด ${LT.cap}) จนกว่าจะทำผ่าน <b>รีบทำวันนี้เพื่อหยุดการหัก!</b></p></section>` : '';
   const full = CTX.course.length * 10, got = CTX.course.reduce((a, c) => a + (prog[c.id] ? prog[c.id].net : 0), 0), pct = Math.round(got * 1000 / full) / 10;
   const chips = CTX.course.map((c) => { const r = prog[c.id]; return `<div class="sc ${r ? (r.pass ? 'p' : 'w') : ''}"><small>ด่าน ${c.n}</small><b>${r ? r.net : '–'}</b>${r && r.pen ? `<small style="color:#b33a2a">หัก ${r.pen}</small>` : (!r && nowPen ? `<small style="color:#b33a2a">ค้าง −${nowPen}</small>` : '')}</div>`; }).join('');
-  html = lateBox + `<section class="card"><h2>📊 คะแนนเก็บของฉัน</h2><div class="tot"><b>${got}</b> / ${full} คะแนน · ร้อยละ ${pct} · คิดเป็น ${(pct * 0.2).toFixed(1)} จาก 20</div><div class="scs">${chips}</div><p class="note">คะแนนเก็บ = คะแนนแบบทดสอบครั้งแรกของแต่ละด่าน · ไม่ผ่านตั้งแต่ครั้งที่ 3 หักครั้งละ 1 · ส่งช้าหักวันละ 1 คะแนนต่อด่าน (สูงสุด 5)</p></section>` + html;
+  html = lateBox + `<section class="card"><h2>📊 คะแนนออนดีมานด์รายด่าน</h2><div class="tot"><b>${got}</b> / ${full} คะแนน · ร้อยละ ${pct} · คิดเป็น ${(got / full * 10).toFixed(1)} จาก 10</div><div class="scs">${chips}</div><p class="note">คะแนนเก็บ = คะแนนแบบทดสอบครั้งแรกของแต่ละด่าน · ไม่ผ่านตั้งแต่ครั้งที่ 3 หักครั้งละ 1 · ส่งช้าหักวันละ 1 คะแนนต่อด่าน (สูงสุด 5)</p></section>` + html;
   $('#units').innerHTML = html;
 }
-function examCard() {   // midterm lab: shown only while the teacher has the room open, or after this student took it
-  $('#examBox').innerHTML = ''; if (window.__CTX || !run() || !run().examInfo) return; const id = me.sid;
-  run().withSuccessHandler((x) => {
+function examCard(info) {   // midterm lab: shown only while the teacher has the room open, or after this student took it
+  $('#examBox').innerHTML = ''; const x = info; if (!x || window.__CTX) return; const id = me.sid;
     if (!me || me.sid !== id || (x.state === 'none' && !x.open)) return; const done = x.state === 'done';
     $('#examBox').innerHTML = `<section class="card" style="border-color:#c96a3a"><h2>🔔 สอบกลางภาค · แล็บกริ๊ง</h2><p>${done ? `ได้ <b style="font-size:22px">${x.result.total}</b> จาก 20 คะแนน<br><span class="note">${x.result.zone.map((z) => `${z.n} ${z.got}/${z.max}`).join(' · ')}</span>` : x.state === 'doing' ? '<b>กำลังสอบอยู่ เวลายังเดิน</b>' : 'ห้องสอบเปิดแล้ว ใช้เวลาประมาณ 31 นาที ใช้จอแนวนอน'}</p><a href="labgring.html" style="display:inline-block;background:#c96a3a;color:#fff;padding:9px 16px;border-radius:10px;text-decoration:none;font-weight:600">${done ? (x.reveal ? 'ดูคะแนนและเฉลย' : 'ดูคะแนน') : x.state === 'doing' ? 'ทำข้อสอบต่อ' : 'เข้าห้องสอบ'}</a></section>`;
-  }).withFailureHandler(() => {}).examInfo(me.sid, sess.token);
+}
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function scoreCard(s) {   // every part of the score so far; a part that is not entered yet says so and is never shown as 0
+  $('#scoreBox').innerHTML = ''; if (!s) return; const M = s.max, W = s.works || [], wait = s.show ? 'รอครูลงคะแนน' : 'รอครูประกาศ';
+  const row = (name, got, max, sub, bad) => `<div class="pr ${got == null ? 'wt' : bad ? 'bad' : ''}"><div class="pt"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</div><div class="pv">${got == null ? '<i>–</i>' : `<b>${got}</b>`}<span>/${max}</span></div></div>`;
+  const works = W.length ? `<div class="ws">${W.map((w) => `<div class="w"><div><b>${esc(w.name)}</b><small>${[w.due ? 'กำหนดส่ง ' + esc(w.due) : '', w.use === 'นับ' ? '' : esc(w.use) === 'ไม่นับ' ? 'ไม่นับคะแนน' : esc(w.use)].filter(Boolean).join(' · ')}</small></div><span class="${w.r == null ? 'g' : w.r < .5 ? 'r' : 'k'}">${esc(w.t || wait)}</span></div>`).join('')}</div>` : '';
+  const fix = s.fix.length ? `<div class="fx">⚠️ ต่ำกว่าครึ่ง ต้องซ่อม: <b>${s.fix.join(', ')}</b>${s.ondLeft && s.fix.includes('ออนดีมานด์') ? `<br>ทำด่านที่ค้างอีก ${s.ondLeft} ด่านก่อน` : '<br>รอครูแจ้งวันซ่อม'}</div>` : s.wait ? '' : '<div class="fx ok">✅ ผ่านเกณฑ์ทุกส่วน</div>';
+  $('#scoreBox').innerHTML = `<section class="card sb"><h2>📋 ผลการเรียนของฉัน</h2><div class="tot"><b>${s.total}</b> จาก ${s.outOf} คะแนน${s.wait ? 'ที่ออกแล้ว' : ''}</div>${s.wait ? `<p class="note">คะแนนเต็มถึงกลางภาค ${s.full} · ส่วนที่ยังไม่ออก ไม่ได้คิดเป็น 0</p>` : ''}
+    ${row('ออนดีมานด์', s.ond, M.ond, s.ondLeft ? `ยังค้าง ${s.ondLeft} ด่าน` : 'ผ่านครบทุกด่าน', s.ond < M.ond / 2)}
+    ${row('งานใน Classroom', s.cr, M.cr, s.cr == null ? wait : s.crDid < s.crAll ? `ตรวจแล้ว ${s.crDid} จาก ${s.crAll} งาน` : `ครบ ${s.crAll} งาน`)}${works}
+    ${row('แล็บแร่ · กลุ่ม', s.labG, M.labG, s.labG == null ? wait : '')}${row('แล็บแร่ · รายคน', s.labI, M.labI, s.labI == null ? wait : '')}
+    ${row('สอบกลางภาค', s.mid, M.mid, s.mid == null ? (s.midSt === 'doing' ? 'กำลังสอบ' : 'ยังไม่ได้สอบ') : '', s.mid < M.mid / 2)}${fix}<p class="note">คะแนนไม่ตรง แจ้งครูได้เลย</p></section>`;
 }
 function load() {
-  if (!me || !sess) { $('#examBox').innerHTML = ''; return askWho(); }
-  examCard();
+  if (!me || !sess) { $('#examBox').innerHTML = $('#scoreBox').innerHTML = ''; return askWho(); }
   $('#msg').textContent = 'กำลังโหลดความคืบหน้า...'; showLoad('กำลังโหลดความคืบหน้า…');
-  if (run()) run().withSuccessHandler(render).withFailureHandler((e) => { hideLoad(); if (String(e && e.message).includes('SESSION')) { try { localStorage.removeItem('esci_sess'); } catch (x) {} me = sess = null; askWho(); $('#wmsg').textContent = 'กรุณาเข้าสู่ระบบอีกครั้ง'; } else $('#msg').textContent = 'โหลดไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'; }).myProgress(me.sid, sess.token);
+  const id = me.sid, bad = (e) => { hideLoad(); if (String(e && e.message).includes('SESSION')) { try { localStorage.removeItem('esci_sess'); } catch (x) {} me = sess = null; askWho(); $('#wmsg').textContent = 'กรุณาเข้าสู่ระบบอีกครั้ง'; } else $('#msg').textContent = 'โหลดไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'; };
+  const old = () => run().withSuccessHandler(render).withFailureHandler(bad).myProgress(id, sess.token);   // server without the score file yet
+  if (run() && run().homeInfo) run().withSuccessHandler((d) => { if (!me || me.sid !== id) return; render(d.prog); examCard(d.exam); scoreCard(d.score); })
+    .withFailureHandler((e) => /unknown/.test(e && e.message) ? old() : bad(e)).homeInfo(id, sess.token);
+  else if (run()) old();
   else render({});
 }
 $('#lateWhen').textContent = Date.now() < Date.parse('2026-12-18T00:00:00+07:00') ? 'ตั้งแต่ 18 ธ.ค. 2569' : 'เลยกำหนดส่ง 17 ธ.ค. แล้ว';
