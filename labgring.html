@@ -40,6 +40,7 @@
   #ready { margin-top: 10px; width: 100%; border: 0; border-radius: 10px; padding: 8px; font: inherit; font-size: 14px; background: #22303b; color: #cfe3f2; }
   #fold { float: right; border: 0; background: none; color: #9aa3ad; font: inherit; font-size: 13px; }
   #qcard.folded .body { display: none; }
+  #choices.two { grid-template-columns: 1fr 1fr; }
   .pbar { height: 5px; border-radius: 3px; background: #ffffff22; margin: 2px 0 7px; overflow: hidden; } .pbar i { display: block; height: 100%; background: #46c06f; }
   #qcard .pdone { opacity: .6; font-size: .9em; margin-bottom: 4px; } #qcard .pnow { color: #fff; font-size: 1.15em; } #qcard .pnow b { color: #f6b04a; }
   #sheet { position: fixed; right: max(14px, env(safe-area-inset-right)); top: 66px; width: 168px; max-height: calc(100% - 66px - 124px); background: #f4efe2; color: #2a2218; border-radius: 6px; padding: 10px 12px; z-index: 6; overflow-y: auto; box-shadow: 0 6px 20px #0008; display: none; }
@@ -85,6 +86,8 @@
     #qcard h2 { font-size: 15px; margin: 3px 0 1px; } #qcard .q { font-size: 13px; margin: 3px 0; } #qcard .how { font-size: 11px; }
     #choices { gap: 4px; margin-top: 5px; } #choices button { font-size: 12px; padding: 5px 8px; }
     #ready { font-size: 11px; padding: 5px; margin-top: 5px; }
+    #qcard { width: 250px; } #choices button { line-height: 1.25; }
+    #qcard.exam h2, #qcard.exam #ready { display: none; } #qcard.tight .how { display: none; } #qcard.tight .q { font-size: 12px; } #qcard.tight #choices button { font-size: 11.5px; padding: 3px 8px; }
     #sheet { top: 48px; width: 140px; max-height: calc(100% - 48px - 80px); }
     #tray { height: 78px; padding-top: 10px; padding-bottom: 4px; }
     .grp small { font-size: 9px; } .tool { width: 56px; font-size: 9px; } .tool img { width: 34px; height: 34px; }
@@ -127,11 +130,11 @@
 
 <div class="ov" id="startOv"><div class="card">
   <h1>🔔 แล็บกริ๊ง · ห้องสอบจำลอง</h1>
-  <div><b>โหมดทดลอง</b> มี 3 โต๊ะให้ลอง: โต๊ะ 1 ความแข็ง · โต๊ะ 4 แร่คาร์บอเนต · โต๊ะ 13 ขนาดผลึก · ยังไม่บันทึกคะแนน</div>
+  <div><b>โหมดทดลอง</b> มี 5 โต๊ะให้ลอง: โต๊ะ 1 ความแข็ง · โต๊ะ 4 แร่คาร์บอเนต · โต๊ะ 6 สีผง · โต๊ะ 12 สีเนื้อแร่กับสีผง · โต๊ะ 13 ขนาดผลึก · ยังไม่บันทึกคะแนน</div>
   <ul>
-    <li>โต๊ะละ <b>90 วินาที</b> หมดเวลามีเสียง <b>กริ๊ง!</b> แล้วเดินไปโต๊ะถัดไปเอง ย้อนกลับไม่ได้</li>
+    <li>โต๊ะละ <b>90 วินาที</b> หมดเวลามีเสียง <b>กริ๊ง!</b> แล้วเดินไปโต๊ะถัดไปเอง ย้อนกลับไม่ได้ · <b>สลับไปแอปอื่น เวลาก็ยังเดิน</b></li>
     <li>แตะเครื่องมือที่โต๊ะด้านล่างเพื่อหยิบขึ้นมาถือ แล้วใช้นิ้วพาเครื่องมือไปทดสอบกับแร่เอง <b>ระบบไม่บอกผล ต้องสังเกตเอง</b></li>
-    <li>ขูด: <b>กดค้างให้แรงพอ แล้วลากถู</b> · ไม่ถือเครื่องมือ: ลากที่แร่เพื่อหมุนดู ลากที่โต๊ะเพื่อมองรอบ ๆ · 🎥 มุมกล้อง ซูมเข้าก้อนล่าสุด</li>
+    <li>ขูด: <b>กดค้างให้แรงพอ แล้วลากถู</b> · ไม่ถือเครื่องมือ: <b>กดค้างที่แร่แล้วลากไปถูบนแผ่น</b> · แตะที่แผ่นเพื่อซูมดู · ดูแร่ใกล้ ๆ ใช้แว่นขยาย</li>
     <li>เลือกคำตอบในการ์ดซ้ายบน คำตอบลงกระดาษคำตอบ แก้ได้จนกว่าจะกริ๊ง · คำใบ้ใช้ได้รวม 3 ครั้ง หักครั้งละ 0.5</li>
   </ul>
   <div class="tip hide" id="iosTip">📱 <b>iPhone / iPad ให้เปิดเต็มจอก่อน:</b> แตะปุ่มแชร์ <span class="nw">(สี่เหลี่ยมมีลูกศรขึ้น)</span> → <b class="nw">เพิ่มไปยังหน้าจอโฮม</b> แล้วเปิดจากไอคอน "แล็บกริ๊ง"</div>
@@ -147,6 +150,9 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/DecalGeometry.js"></script>
 <script>
+if (!window.THREE || !THREE.GLTFLoader || !THREE.DecalGeometry) { const b = document.getElementById('startBtn'); b.textContent = 'โหลดไม่สำเร็จ · แตะเพื่อโหลดใหม่'; b.onclick = () => location.reload(); }
+</script>
+<script>
 'use strict';
 const $ = (s) => document.querySelector(s);
 const show = (id) => $('#' + id).classList.remove('hide'), hide = (id) => $('#' + id).classList.add('hide');
@@ -158,7 +164,7 @@ const lin = (h) => new THREE.Color(h).convertSRGBToLinear();
 
 // ---------- minerals (real hardness; looks of the scanned models) ----------
 const MIN = {
-  galena:     { h: 2.5, metal: .95, rough: .22, tint: 0xb9c3d2, streak: 0x4b4e54 },
+  galena:     { h: 2.5, metal: .9, rough: .34, tint: 0xffffff, streak: 0x4b4e54 },
   quartz:     { h: 7, metal: 0, rough: .12, coat: 1, streak: 0xf4f2ee },
   fluorite:   { h: 4, metal: 0, rough: .18, coat: 1, streak: 0xf4f2ee },
   calcite:    { h: 3, metal: 0, rough: .22, coat: .8, carb: 1, streak: 0xf4f2ee },
@@ -185,13 +191,13 @@ const TOOLS = [
 ];
 const toolDef = (k) => TOOLS.find((t) => t.k === k);
 
-// ---------- desks (this round: 1, 4, 13) ----------
+// ---------- desks (ready: 1, 4, 6, 12, 13) ----------
 const DESKS = {
   1: {
     title: 'แร่ก้อนนี้แข็งเท่าไหร่', how: 'หยิบเครื่องมือขูด กดค้างบนแร่ให้แรงพอ แล้วลากถู หรือลากแร่ไปถูบนแผ่นกระจก สังเกตรอยเอง',
     hint: 'เทียบกับเครื่องมือ: เล็บ 2.5 · เหรียญ 3.5 · ตะปูและกระจก 5.5 ถ้าเครื่องมือขูดแร่เป็นร่องได้ แปลว่าแร่อ่อนกว่าเครื่องมือนั้น ถ้าแร่ขีดกระจกเป็นรอยได้ แปลว่าแร่แข็งกว่า 5.5 ผงที่เหลือให้เช็ดออกก่อนดู',
     setup() {
-      const k = pick(['gypsum', 'calcite', 'fluorite']);
+      const k = pick(['gypsum', 'calcite', 'fluorite', 'quartz']);
       return { mins: [{ k, label: '' }], plates: ['glass'], q: 'แร่ก้อนนี้มีความแข็งอยู่ในช่วงใด (มาตราโมส์)',
         opts: ['น้อยกว่า 2.5', '2.5 – 3.5', '3.5 – 5.5', 'มากกว่า 5.5'], ans: MIN[k].h < 2.5 ? 0 : MIN[k].h < 3.5 ? 1 : MIN[k].h < 5.5 ? 2 : 3 };
     },
@@ -218,7 +224,7 @@ const DESKS = {
     hint: 'แร่ที่แข็งกว่ากระเบื้อง (ราว 6.5) จะไม่ทิ้งผง แต่ขีดกระเบื้องเป็นรอยแทน แร่ที่อ่อนกว่าทิ้งผง ซึ่งอาจเป็นคนละสีกับเนื้อแร่',
     setup() {
       const k = pick(['fluorite', 'quartz']);
-      return { mins: [{ k, label: '' }], plates: ['unglazed'], q: 'จากการทดสอบ ข้อใดสรุปได้ถูกต้อง',
+      return { mins: [{ k, label: '' }], plates: ['unglazed'], q: 'ถูแร่บนกระเบื้อง แล้วข้อใดสรุปถูกต้อง',
         opts: ['สีผงต่างจากสีเนื้อแร่ จึงต้องดูสีผงประกอบการระบุแร่', 'สีผงเหมือนสีเนื้อแร่ทุกครั้ง จึงดูแค่สีเนื้อแร่ก็พอ', 'แร่ไม่ทิ้งสีผง เพราะแร่แข็งกว่าแผ่นกระเบื้อง', 'สีผงเปลี่ยนไปตามแรงกด จึงใช้ระบุชนิดแร่ไม่ได้'], ans: k === 'fluorite' ? 0 : 2 };
     },
   },
@@ -406,7 +412,7 @@ const GRIP = {   // which pose each tool uses and where the hand grips it (y alo
 };
 const FINGERS = { index: 'index-finger', middle: 'middle-finger', ring: 'ring-finger', pinky: 'pinky-finger' };
 const CHAIN = ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'];
-const handReady = new Promise((ok) => loader.load('models/hand_right.glb', (g) => {
+const loadHand = () => new Promise((ok, no) => loader.load('models/hand_right.glb', (g) => {
   HAND.root = g.scene;
   HAND.mat = new THREE.MeshStandardMaterial({ color: lin(0xe3ae90), roughness: .62, skinning: true });
   g.scene.traverse((o) => { if (o.isBone) { HAND.B[o.name] = o; HAND.rest[o.name] = [o.position.clone(), o.quaternion.clone()]; } if (o.isSkinnedMesh) { HAND.mesh = o; o.material = HAND.mat; o.frustumCulled = false; } });
@@ -418,7 +424,7 @@ const handReady = new Promise((ok) => loader.load('models/hand_right.glb', (g) =
   const cuff = new THREE.Mesh(new THREE.TorusGeometry(.031, .006, 10, 32), coat); cuff.position.copy(w).addScaledVector(dir, .012); cuff.quaternion.setFromUnitVectors(V3(0, 0, 1), dir);
   g.scene.add(sleeve, cuff);
   ok();
-}, undefined, () => ok()));
+}, undefined, no));
 function poseHand(name, tight = 1) {
   const P = POSES[name], B = HAND.B;
   for (const n in HAND.rest) { B[n].position.copy(HAND.rest[n][0]); B[n].quaternion.copy(HAND.rest[n][1]); }
@@ -457,7 +463,7 @@ const handTip = V3();
 
 // ---------- desk objects ----------
 const cache = {};
-const model = (k) => cache[k] || (cache[k] = new Promise((ok, no) => loader.load(`models/${k}.glb`, (g) => ok(g.scene), undefined, no)));
+const model = (k) => cache[k] || (cache[k] = new Promise((ok, no) => loader.load(`models/${k}.glb`, (g) => ok(g.scene), undefined, (e) => { delete cache[k]; no(e); })));
 let deskObjs = new THREE.Group(); scene.add(deskObjs);
 let pickables = [], items = [], plates = [];   // items: { group, rest, key?, rock? }
 function cardLabel(text) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.035, .025), new THREE.MeshBasicMaterial({ map: labelTex(text, '#ffffff', '#1a1206', 128, 96, 76) })); m.rotation.x = -Math.PI / 2; return m; }
@@ -585,7 +591,7 @@ function addDecal(mesh, pos, normal, dir, len, wid, kind, color) {
   if (color != null) mat.color = lin(color);
   const m = new THREE.Mesh(geo, mat); m.renderOrder = 2;
   const it = items[mesh.userData.item]; it.group.updateMatrixWorld(true); m.applyMatrix4(new THREE.Matrix4().copy(it.group.matrixWorld).invert()); it.group.add(m);   // stays on its mineral
-  decals.push({ m, kind, item: mesh.userData.item, at: pos.clone() });
+  decals.push({ m, kind, item: mesh.userData.item, at: pos.clone(), seg: new THREE.Line3(pos.clone().addScaledVector(x, -len / 2), pos.clone().addScaledVector(x, len / 2)) });
 }
 
 // ---------- bubbles and drops ----------
@@ -600,7 +606,7 @@ function spawnBubble(f) {
 }
 
 // ---------- exam state ----------
-let order = [], step = 0, cur = null, timeLeft = DESK_TIME, running = false, hintsLeft = 3, worn = { goggles: 0, gloves: 0 };
+let deskEnd = 0, order = [], step = 0, cur = null, timeLeft = DESK_TIME, running = false, hintsLeft = 3, worn = { goggles: 0, gloves: 0 };
 let sheet = {}, emergencyAt = null, emergencyDone = false;
 const log = [];
 function startExam() {
@@ -648,10 +654,17 @@ function startPractice() {
   $('#dn').textContent = 'ฝึก'; $('#dprog').textContent = ''; $('#stepTag').textContent = 'โต๊ะฝึก'; $('#dTitle').textContent = cur.def.title; $('#dQ').textContent = cur.q;
   $('#choices').innerHTML = cur.opts.map((o, i) => `<button data-i="${i}">${o}</button>`).join('');
   [...$('#choices').children].forEach((b) => b.onclick = () => choose(+b.dataset.i));
-  $('#ready').disabled = false; drawPractice(); size();
+  $('#ready').disabled = false; layCard(); drawPractice(); size();
   placeMinerals(d, cur.mins, -.06).then(() => { placePlates(d, cur.plates); placeClip(d, .025, -.075); frame = mainFrame(d); });
 }
 function clearDesk() {
+  const keep = new Set([...Object.values(plateTex), ...Object.values(decalTex)]), dec = new Set(decals.map((d) => d.m)), own = new Set(items.filter((it) => it.key).map((it) => it.group));
+  deskObjs.traverse((o) => {
+    if (!o.isMesh) return; let min = false; for (let q = o; q; q = q.parent) if (own.has(q)) min = true;
+    const scan = min && !dec.has(o);   // scanned minerals keep their shape and picture (shared by every desk), only the material copy goes
+    if (!scan) o.geometry.dispose();
+    [].concat(o.material).forEach((m) => { if (!scan && m.map && !keep.has(m.map)) m.map.dispose(); m.dispose(); });
+  });
   items.forEach((it) => { if (it.group.parent) it.group.parent.remove(it.group); }); deskObjs.clear(); items = []; pickables = []; plates = []; decals = [];
   bubbles.forEach((b) => scene.remove(b)); bubbles.length = 0; fizzers.length = 0; drops.forEach((d) => scene.remove(d.m)); drops.length = 0;
 }
@@ -659,19 +672,24 @@ async function enterDesk(instant) {
   const no = order[step], def = DESKS[no];
   clearDesk(); setHand(null); worn = { goggles: 0, gloves: 0 }; drawWorn(); drawTray();
   cur = { no, def, ...def.setup(), pick: null, flags: {}, used: [], hints: 0 };
-  timeLeft = DESK_TIME; zoomOn = false; focusItem = -1; frame = null; wideFrame = null; autoZoomT = 0; yawOff = 0; pitchOff = 0;
+  timeLeft = DESK_TIME; deskEnd = Date.now() + (DESK_TIME + (instant ? 0 : 2.2)) * 1000;   // a wall clock: leaving the page or a slow phone does not stop it
+  zoomOn = false; focusItem = -1; frame = null; wideFrame = null; autoZoomT = 0; yawOff = 0; pitchOff = 0;
   curDesk = no - 1; moveCam(instant, 2.2);
   const d = DESKPOS[curDesk]; lamp.position.copy(d.center).add(V3(.3, 1.2, 0)).addScaledVector(d.inward, .5); lamp.target.position.copy(d.center);
   $('#dn').textContent = no; $('#dprog').textContent = `· ข้อที่ ${step + 1} จาก ${order.length}`;
   $('#stepTag').textContent = 'โต๊ะ ' + no; $('#dTitle').textContent = def.title; $('#dQ').textContent = cur.q; $('#dHow').textContent = def.how; $('#choices').style.display = '';
   $('#choices').innerHTML = cur.opts.map((o, i) => `<button data-i="${i}">${o}</button>`).join('');
   [...$('#choices').children].forEach((b) => b.onclick = () => choose(+b.dataset.i));
-  $('#ready').disabled = false; $('#ready').textContent = 'พร้อมแล้ว · รอเสียงกริ๊ง'; $('#qcard').classList.remove('folded'); $('#fold').textContent = 'ย่อ ▲'; size();
+  $('#ready').disabled = false; $('#ready').textContent = 'พร้อมแล้ว · รอเสียงกริ๊ง'; $('#qcard').classList.remove('folded'); $('#fold').textContent = 'ย่อ ▲'; layCard(); size();
   drawSheet();
   if (cur.mins) await placeMinerals(d, cur.mins, cur.plates ? -.06 : 0);
   if (cur.plates) placePlates(d, cur.plates);
   if (cur.rocks) placeRocks(d, cur.rocks);
   frame = mainFrame(d);
+}
+function layCard() {   // short choices go two by two; if a phone still cannot show all four, the how-to line gives way
+  const q = $('#qcard'); $('#choices').classList.toggle('two', cur.opts.every((o) => o.length <= 13)); q.classList.toggle('exam', !practice); q.classList.remove('tight');
+  if (!practice && q.scrollHeight > q.clientHeight + 1) q.classList.add('tight');
 }
 function choose(i) { if (!running || !cur) return; cur.pick = i; [...$('#choices').children].forEach((b, j) => b.classList.toggle('sel', j === i)); sheet[cur.no] = { pick: i, text: cur.opts[i] }; drawSheet(); }
 function drawSheet() { let h = ''; for (let n = 1; n <= N_DESK; n++) { const a = sheet[n], isCur = cur && cur.no === n; h += `<div class="row${isCur ? ' cur' : ''}"><b>${n}</b><span>${a ? a.text : ''}</span></div>`; } $('#rows').innerHTML = h; }
@@ -689,7 +707,7 @@ function finish() {
   const rows = log.map((r) => {
     let s = r.ok ? 1 : 0; const notes = [];
     if (r.flags.unsafe) { s -= .5; notes.push('ใช้กรดโดยไม่ใส่อุปกรณ์ป้องกัน −0.5'); }
-    if (r.flags.emWrong) { s -= .5; notes.push('รับมือกรดกระเด็นไม่ถูก −0.5'); }
+    if (r.flags.emWrong) { s -= .5; notes.push('รับมือกรดกระเด็นไม่ถูกหรือไม่ตอบ −0.5'); }
     s = Math.max(0, s) - r.hints * .5; total += s; if (r.hints) notes.push(`ใช้คำใบ้ ${r.hints} ครั้ง −${r.hints * .5}`);
     return `<tr><td>โต๊ะ ${r.no}</td><td>${r.ok ? '✅' : '❌'} ${r.pick == null ? 'ไม่ได้ตอบ' : r.opts[r.pick]}</td><td>${r.opts[r.ans]}</td><td>${s}</td></tr>` + (notes.length ? `<tr><td></td><td colspan="3" style="color:#f6b04a;font-size:13px">${notes.join(' · ')}</td></tr>` : '');
   }).join('');
@@ -753,10 +771,11 @@ function placeHand(hit, down) {
   if (HAND.root && hand.userData.pose) poseHand(hand.userData.pose, down ? 1.12 : 1);   // grip tighter while pressing
 }
 cv.addEventListener('pointerdown', (e) => {
-  if (!running || !cur || camT < 1) return; audio();
+  if (!running || !cur || camT < 1 || press) return; audio();   // a second finger is ignored while the first one works
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
   ptr = { x: e.clientX, y: e.clientY }; const hit = hitAt(e.clientX, e.clientY); aim = hit;
   const t = handKey ? toolDef(handKey) : null;
-  press = { t0: e.timeStamp, dist: 0, f: 0, moving: false, item: hit ? hit.item : -1, path: [], tool: t ? t.k : null, mode: 'none' };
+  press = { id: e.pointerId, t0: e.timeStamp, dist: 0, f: 0, moving: false, item: hit ? hit.item : -1, path: [], tool: t ? t.k : null, mode: 'none' };
   if (!t) {   // bare hand: press on a mineral to pick it up and rub it on a plate; anywhere else looks around
     if (hit && hit.item >= 0 && items[hit.item].key) { press.mode = 'carry'; press.lift = hit.p.clone(); items[press.item].carry = items[press.item].rest.clone().add(V3(0, .012, 0)); showForce(e.clientX, e.clientY); }
     else press.mode = 'look';
@@ -769,7 +788,7 @@ cv.addEventListener('pointerdown', (e) => {
   else press.mode = 'hold';
 });
 cv.addEventListener('pointermove', (e) => {
-  if (!running || !cur) return;
+  if (!running || !cur || (press && press.id !== e.pointerId)) return;
   const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y; ptr = { x: e.clientX, y: e.clientY };
   if (press) {
     press.dist += Math.hypot(dx, dy);
@@ -793,7 +812,8 @@ function carryMove(e) {   // the mineral follows the finger; on a plate, pressed
   const h = ray.intersectObjects(plates, false)[0], q = V3();
   if (h) {
     const ok = p.moving && p.f >= .35 && p.f <= .85, top = h.object.position.y + PLATE[h.object.userData.plate].t / 2;
-    it.carry = h.point.clone().setY(top + (ok ? 0 : .01));
+    const away = h.object.position.clone().sub(cam.position).setY(0).normalize();
+    it.carry = h.point.clone().addScaledVector(away, .045).setY(top + (ok ? 0 : .01));   // its near edge touches the plate, so the line stays in view
     if (ok) { p.path.push({ p: V3(h.point.x, top, h.point.z), obj: h.object }); scrape(); }
   } else if (ray.ray.intersectPlane(new THREE.Plane(V3(0, 1, 0), -(TOP + .012)), q)) it.carry = q;
 }
@@ -808,7 +828,7 @@ function finishRub(p) {
     const k = obj.userData.plate, P = PLATE[k], [a, b] = farPair(pts), mid = a.clone().add(b).multiplyScalar(.5), dir = b.clone().sub(a);
     const L = Math.min(.05, Math.max(.012, a.distanceTo(b) + .006)), n = V3(0, 1, 0);
     cur.used.push('rub:' + k); zoomOn = true; focusItem = obj.userData.item; autoZoomT = performance.now() + 2500;   // show the result on the plate, then come back
-    if (M.h > P.h) addDecal(obj, mid, n, dir, L, .0035, 'glassScr');                   // harder mineral: scratches the plate
+    if (M.h > P.h) addDecal(obj, mid, n, dir, L, k === 'glass' ? .0035 : .005, k === 'glass' ? 'glassScr' : 'groove');   // harder mineral: cuts the plate (dark on a tile, so it is not taken for white powder)
     else if (P.slick) addDecal(obj, mid, n, dir, L, .006, 'streak', M.streak), decals[decals.length - 1].m.material.opacity = .12;   // glazed tile: hardly any powder sticks
     else addDecal(obj, mid, n, dir, L, k === 'glass' ? .006 : .008, 'streak', M.streak);   // its own powder (streak colour)
   });
@@ -827,11 +847,11 @@ function endPress() {
   if (p.mode === 'scratch') finishScratch(p);
   else if (p.mode === 'wipe') {
     if (p.path.length) cur.used.push('wipeTry');
-    let n = 0; decals = decals.filter((d) => { const near = !['groove', 'grooveLit', 'glassScr'].includes(d.kind) && p.path.some((q) => q.item === d.item && q.p.distanceTo(d.at) < .02); if (near) { d.m.parent.remove(d.m); n++; } return !near; });
+    let n = 0; decals = decals.filter((d) => { const near = !['groove', 'grooveLit', 'glassScr'].includes(d.kind) && p.path.some((q) => q.item === d.item && q.p.distanceTo(d.seg.closestPointToPoint(q.p, true, V3())) < .015); if (near) { d.m.parent.remove(d.m); d.m.geometry.dispose(); d.m.material.dispose(); n++; } return !near; });
     if (n) cur.used.push('wiped');
   }
 }
-cv.addEventListener('pointerup', endPress); cv.addEventListener('pointercancel', endPress);
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => cv.addEventListener(ev, (e) => { if (press && press.id === e.pointerId) endPress(); }));
 function showForce(x, y) { const f = $('#force'); f.style.display = 'block'; f.style.left = (x + 40) + 'px'; f.style.top = (y - 150) + 'px'; }
 function farPair(pts) { let a = pts[0].p, b = a, m = 0; const st = Math.max(1, Math.floor(pts.length / 40)); for (let i = 0; i < pts.length; i += st) for (let j = i + 1; j < pts.length; j += st) { const d = pts[i].p.distanceToSquared(pts[j].p); if (d > m) { m = d; a = pts[i].p; b = pts[j].p; } } return [a, b]; }
 function finishScratch(p) {
@@ -855,7 +875,7 @@ function dropLiquid(k, hit) {
   cur.used.push('drop:' + k);
   if (k === 'acid') {
     if (cur.def.safety && !(worn.goggles && worn.gloves)) cur.flags.unsafe = 1;
-    if (cur.def.emergency && cur.no === emergencyAt && !emergencyDone) { emergencyDone = true; setTimeout(emergency, 1500); }
+    if (cur.def.emergency && cur.no === emergencyAt && !emergencyDone && timeLeft > 10) { emergencyDone = true; const at = cur; setTimeout(() => { if (cur === at) emergency(); }, 1500); }   // not in the last 10 s: there must be time to answer
   }
 }
 function landDrop(d) {
@@ -869,10 +889,11 @@ function landDrop(d) {
 }
 function emergency() {
   if (!cur) return;
+  cur.flags.emWrong = 1;   // until answered correctly; leaving it unanswered counts as wrong
   $('#splash').style.opacity = 1; setTimeout(() => $('#splash').style.opacity = 0, 350);
   const opts = shuffle([['ล้างด้วยน้ำสะอาดที่ไหลผ่านทันที', 1], ['เช็ดด้วยกระดาษทิชชูให้แห้ง', 0], ['ทาครีมหรือยาสีฟันทับ', 0], ['รอให้แห้งเองแล้วทำต่อ', 0]]);
   $('#emOpts').innerHTML = opts.map(([t, ok]) => `<button data-ok="${ok}">${t}</button>`).join('');
-  $('#emOpts').querySelectorAll('button').forEach((b) => b.onclick = () => { if (cur) { if (b.dataset.ok !== '1') cur.flags.emWrong = 1; cur.used.push('emergency:' + b.dataset.ok); } hide('emOv'); });
+  $('#emOpts').querySelectorAll('button').forEach((b) => b.onclick = () => { if (cur) { if (b.dataset.ok === '1') cur.flags.emWrong = 0; cur.used.push('emergency:' + b.dataset.ok); } hide('emOv'); });
   show('emOv');
 }
 
@@ -896,16 +917,24 @@ $('#camBtn').onclick = () => {   // zoom is for the plates only; minerals are lo
 };
 $('#fold').onclick = () => { const f = $('#qcard').classList.toggle('folded'); $('#fold').textContent = f ? 'ขยาย ▼' : 'ย่อ ▲'; size(); };
 let ready = false;
-$('#startBtn').onclick = () => { if (ready) startPractice(); };
+$('#startBtn').onclick = () => { if (ready) startPractice(); else loadAll(); };
 $('#skipBtn').onclick = () => { if (ready) startExam(); };
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
 if (!standalone) { if (isIOS) show('iosTip'); else if (/Android/.test(navigator.userAgent)) show('andTip'); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 // load every model before the exam starts, so no desk waits on the network
-Promise.all([...Object.keys(MIN).map(model), handReady]).catch(() => {}).then(() => { ready = true; $('#startBtn').textContent = 'เริ่มฝึกใช้เครื่องมือ'; });
+async function tryLoad(f) { for (let n = 0; ; n++) { try { return await f(); } catch (e) { if (n >= 4) throw e; await new Promise((r) => setTimeout(r, 700 * (n + 1))); } } }
+function loadAll() {
+  const jobs = [...Object.keys(MIN).map((k) => () => model(k)), () => HAND.root || loadHand()]; let n = 0, bad = false;
+  $('#startBtn').disabled = true; $('#skipBtn').style.display = 'none'; $('#startBtn').textContent = 'กำลังโหลด…';
+  Promise.all(jobs.map((f) => tryLoad(f).then(() => { n++; if (!bad) $('#startBtn').textContent = `กำลังโหลด… ${n}/${jobs.length}`; })))
+    .then(() => { ready = true; $('#startBtn').disabled = false; $('#skipBtn').style.display = ''; $('#startBtn').textContent = 'เริ่มฝึกใช้เครื่องมือ'; })
+    .catch(() => { bad = true; $('#startBtn').disabled = false; $('#startBtn').textContent = 'โหลดไม่ครบ · แตะเพื่อลองใหม่'; });
+}
+loadAll();
 // test hooks (automated checks only)
-window.__skip = () => { timeLeft = 0; };
+window.__skip = () => { deskEnd = 0; };
 window.__pt = (i, up = .25) => { const b = new THREE.Box3().setFromObject(items[i].group), v = b.getCenter(V3()); v.y = b.max.y - (b.max.y - b.min.y) * up; v.project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
 
 // ---------- loop ----------
@@ -913,7 +942,7 @@ function size() {   // shift the picture right so the question card does not cov
   const w = innerWidth, h = innerHeight, q = $('#qcard').getBoundingClientRect(), L = $('#qcard').classList.contains('folded') ? 0 : q.right;
   R.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, -L * .45, ($('#tray').offsetHeight - $('#top').offsetHeight) * .5, w, h);   // and up, clear of the tool tray
 }
-addEventListener('resize', size); size();
+addEventListener('resize', () => { if (cur) layCard(); size(); }); size();
 // iPhone app opened from the Home Screen: after rotating, the page may keep the old height and leave a black band; ask Safari to lay it out again
 const vpMeta = document.querySelector('meta[name=viewport]'), VP = vpMeta.content;
 let vpBusy = 0;
@@ -929,9 +958,9 @@ setTimeout(fixViewport, 600);
 const lensCam = new THREE.PerspectiveCamera(22, 1, .002, 2);   // about 2.5 times
 let last = performance.now(), lastSec = 99;
 function loop(now) {
-  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  const real = (now - last) / 1000, dt = Math.min(.1, real); last = now;
   if (camT < 1) {
-    camT = Math.min(1, camT + dt / camDur); const e = camT < .5 ? 2 * camT * camT : 1 - Math.pow(-2 * camT + 2, 2) / 2;
+    camT = Math.min(1, camT + real / camDur); const e = camT < .5 ? 2 * camT * camT : 1 - Math.pow(-2 * camT + 2, 2) / 2;
     cam.position.lerpVectors(camFrom, camTo, e); look.lerpVectors(lookFrom, lookTo, e);
     if (camFrom.distanceTo(camTo) > 1) cam.position.y += Math.sin(camT * Math.PI) * .9;   // stand up and walk to the next desk
   } else if (curDesk != null) {
@@ -960,8 +989,8 @@ function loop(now) {
   const glow = handKey && !press && running ? .05 + .045 * Math.sin(now / 280) : 0;
   items.forEach((it) => (it.mats || []).forEach((m) => { if (m.emissive) m.emissive.setRGB(glow, glow * .92, glow * .7); }));
   if (practice && cur) { $('#clock').textContent = 'ฝึก'; if (now - pCheckT > 300) { pCheckT = now; drawPractice(); } }
-  else if (running && cur && camT >= 1) {
-    timeLeft -= dt; const sec = Math.max(0, Math.ceil(timeLeft));
+  else if (running && cur) {
+    timeLeft = Math.min(DESK_TIME, (deskEnd - Date.now()) / 1000); const sec = Math.max(0, Math.ceil(timeLeft));
     if (sec !== lastSec) { lastSec = sec; if (sec <= 10 && sec > 0) tick(); }
     $('#clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; $('#clock').classList.toggle('warn', sec <= 10);
     if (timeLeft <= 0) { hide('emOv'); hide('hintOv'); endDesk(); }
