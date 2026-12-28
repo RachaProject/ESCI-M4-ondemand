@@ -1,22 +1,27 @@
-/* ดึงคะแนนงานจาก Google Classroom ไปลงแท็บ "งานคลาสรูม" ในชีตออนดีมานด์
-   วางเป็นไฟล์ใหม่ในโปรเจกต์ของชีต "เช็คงานออนไลน์" ให้อยู่ใต้ไฟล์เดิม ไม่ต้องแก้ไฟล์เดิม
-   ใช้งาน: กดเมนู Classroom > ส่งคะแนนเข้าระบบ (กดซ้ำได้ทุกเมื่อ)
+/* ดึงคะแนนงานจาก Google Classroom ลงแท็บ "งานคลาสรูม" ในชีตนี้ · วางเป็นไฟล์ ClassroomScore ใต้ไฟล์ Exam ในโปรเจกต์ออนดีมานด์
+   ต้องเพิ่มบริการ Google Classroom API (แถบซ้าย บริการ > +) ก่อนใช้
+   ใช้งาน: หน้าครู > คะแนนรวม > ดึงจาก Classroom หรือเมนู "คะแนน" ในชีต (กดซ้ำได้ทุกเมื่อ)
    กติกา: ส่งทัน = เต็ม · ส่งช้า = 70% · ไม่ส่งจนเลยกำหนด = 0 · ถ้าครูให้คะแนนไว้ใน Classroom ใช้คะแนนของครู
    อ่าน Classroom อย่างเดียว ไม่แก้และไม่ส่งคืนงาน · คะแนนที่ครูพิมพ์เองในชีตไม่ถูกลบ ยกเว้นครูให้คะแนนใน Classroom */
-var CG_SHEET = '__SHEET_ID__';                    // ชีตออนดีมานด์
+var CG_OLD = '__OLD_SHEET_ID__';   // ชีตเช็คงานออนไลน์ คัดลอกอีเมลที่จับคู่ไว้มาครั้งแรกครั้งเดียว หลังจากนั้นไม่ใช้แล้ว
+var CG_MAIL = 'อีเมลนักเรียน';
 var CG_WORKS = ['ใบงานที่ 1', 'ทรัพยากรแร่'];        // งานที่นับเป็น 5 คะแนน ต้องสะกดตรงกับชื่อใน Classroom
 var CG_DUE = { 'ใบงานที่ 1': '2027-01-08', 'ทรัพยากรแร่': '2027-01-08' };   // วันสุดท้ายที่ถือว่าส่งทัน (ปี ค.ศ.-เดือน-วัน ถึงสิ้นวัน) ใช้กับทุกห้อง
 var CG_LATE = 0.7;                               // ส่งช้าได้กี่ส่วนของคะแนนเต็ม
 var CG_ROOMS = ['4/1', '4/5', '4/6', '4/7'];
 var CG_FIX = 'บัญชีที่จับคู่ไม่ได้';                      // ครูใส่รหัสนักเรียนครั้งเดียว ระบบจำไว้
 
-function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Classroom')
-    .addItem('เช็คงานวันนี้', 'checkToday').addItem('ดูรายชื่อห้องใน Classroom', 'listMyCourses')
-    .addSeparator().addItem('ส่งคะแนนเข้าระบบ', 'cgPull').addToUi();
-}
-function cgPull() { var r = cgRun_(new Date()); SpreadsheetApp.getUi().alert(r.title, r.text, SpreadsheetApp.getUi().ButtonSet.OK); }
+function onOpen() { SpreadsheetApp.getUi().createMenu('คะแนน').addItem('ดึงคะแนนจาก Classroom', 'cgPull').addToUi(); }
+function cgPull() { var r = cgRun_(new Date()), ui = SpreadsheetApp.getUi(); ui.alert(r.title, r.text, ui.ButtonSet.OK); }
+function scorePull(key) { exKey_(key); return cgRun_(new Date()); }   // the button on the teacher page
 
+function cgMailTab_(ss) {   // emails already matched: copied once from the old sheet, then this tab is the only source
+  var tab = ss.getSheetByName(CG_MAIL); if (tab) return tab;
+  var rows; try { rows = SpreadsheetApp.openById(CG_OLD).getSheetByName(CG_MAIL).getDataRange().getValues().slice(1); } catch (e) { return null; }
+  rows = rows.filter(function (r) { return r[2] && cgMails_(r[4]).length; }).map(function (r) { return ["'" + r[0], r[1], String(r[2]), r[3], r[4]]; });
+  tab = ss.insertSheet(CG_MAIL); rows.unshift(['ห้อง', 'เลขที่', 'รหัสนักเรียน', 'ชื่อ-สกุล', 'อีเมล (หลายบัญชีคั่นด้วย , )']);
+  tab.getRange(1, 1, rows.length, 5).setValues(rows); tab.setFrozenRows(1); return tab;
+}
 function cgAll_(call, field) { var out = [], t; do { var r = call(t) || {}; out = out.concat(r[field] || []); t = r.nextPageToken; } while (t); return out; }
 function cgNorm_(s) { return String(s || '').replace(/^\s*(นางสาว|นาย|นาง|เด็กชาย|เด็กหญิง|น\.ส\.|ด\.ช\.|ด\.ญ\.)\s*/, '').replace(/[\s​.]+/g, '').toLowerCase(); }
 function cgTitle_(s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
@@ -69,11 +74,10 @@ function cgCell_(subs, max, full, due) {   // all accounts of one student: the t
 }
 
 function cgRun_(now) {
-  var here = SpreadsheetApp.getActiveSpreadsheet(), far = SpreadsheetApp.openById(CG_SHEET), out = far.getSheetByName('งานคลาสรูม'), list = far.getSheetByName('รายชื่อ');
-  if (!list) return { title: 'ยังส่งไม่ได้', text: 'หาแท็บ "รายชื่อ" ในชีตออนดีมานด์ไม่เจอ' };
-  if (!out) return { title: 'ยังส่งไม่ได้', text: 'เปิดหน้าครู > แท็บ "คะแนนรวม" 1 ครั้งก่อน ระบบจะสร้างแท็บ "งานคลาสรูม" ให้ แล้วกดเมนูนี้ใหม่' };
+  if (typeof Classroom === 'undefined') return { title: 'ยังดึงไม่ได้', text: 'ยังไม่ได้เพิ่มบริการ Google Classroom API ใน Apps Script (แถบซ้าย บริการ > + > Google Classroom API > เพิ่ม)' };
+  scTabs_(); var here = SpreadsheetApp.getActiveSpreadsheet(), out = here.getSheetByName(CR_TAB), list = here.getSheetByName('รายชื่อ');
   var people = list.getDataRange().getValues().slice(1).map(function (r) { return { room: (String(r[0]).match(/\d+\/\d+/) || [''])[0], no: r[1], name: String(r[2]), sid: String(r[3]).trim() }; }).filter(function (p) { return p.sid; });
-  var mailTo = {}, tab = here.getSheetByName('อีเมลนักเรียน'), fix = here.getSheetByName(CG_FIX);
+  var mailTo = {}, tab = cgMailTab_(here), fix = here.getSheetByName(CG_FIX);
   if (tab) tab.getDataRange().getValues().slice(1).forEach(function (r) { cgMails_(r[4]).forEach(function (m) { mailTo[m] = String(r[2]).trim(); }); });
   var fixed = []; if (fix) fix.getDataRange().getValues().slice(1).forEach(function (r) { var sid = String(r[4]).trim(); if (sid && r[2]) { fixed.push(r.slice(0, 5)); cgMails_(r[2]).forEach(function (m) { mailTo[m] = sid; }); } });
 
@@ -128,7 +132,17 @@ function cgRun_(now) {
     var rows = [['ห้อง', 'ชื่อใน Classroom', 'อีเมล', 'น่าจะเป็น', 'รหัสนักเรียน (ครูใส่ช่องนี้)']].concat(left, fixed);
     fix.clearContents(); fix.getRange(1, 1, rows.length, 5).setValues(rows); fix.getRange(1, 1, 1, 5).setFontWeight('bold'); fix.setFrozenRows(1);
   }
-  if (left.length) note.push('⚠️ จับคู่ไม่ได้ ' + left.length + ' บัญชี ดูแท็บ "' + CG_FIX + '" ใส่รหัสนักเรียนแล้วกดเมนูนี้ใหม่ (ครูหรือคนที่ย้ายออกแล้ว เว้นว่างได้)');
+  if (left.length) note.push('⚠️ จับคู่ไม่ได้ ' + left.length + ' บัญชี ดูแท็บ "' + CG_FIX + '" ใส่รหัสนักเรียนแล้วดึงใหม่ (ครูหรือคนที่ย้ายออกแล้ว เว้นว่างได้)');
   if (noAcc) note.push('⚠️ นักเรียน ' + noAcc + ' คน ยังไม่พบบัญชีใน Classroom');
-  return { title: 'ส่งคะแนนเข้าระบบแล้ว', text: lines.concat(note.length ? [''].concat(note) : [], ['', 'ดูผลที่หน้าครู > คะแนนรวม (กดรีเฟรช)']).join('\n') };
+  return { title: 'ดึงคะแนนจาก Classroom แล้ว', text: lines.concat(note.length ? [''].concat(note) : []).join('\n') };
+}
+
+/* ประตูรับคำสั่งจากหน้าเว็บ ชุดนี้ใช้แทนของไฟล์ Exam และ Code (ไฟล์นี้อยู่ล่างสุดของไฟล์สคริปต์) */
+function doPost(e) {
+  const F = { checkId, setPassword, login, myProgress, saveResult, lessonCtx, getDashboard, resetPassword, resetTestUsers,
+    examInfo, examStart, examSave, examSubmit, examAdmin, examSet, examReset, examDemo, homeInfo, scoreAdmin, scoreSet, scorePull };
+  let out;
+  try { const q = JSON.parse(e.postData.contents); if (!F[q.fn]) throw new Error('unknown'); out = { ok: true, data: F[q.fn].apply(null, q.args || []) }; }
+  catch (err) { out = { ok: false, error: String((err && err.message) || err) }; }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
