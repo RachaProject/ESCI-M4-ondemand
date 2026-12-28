@@ -1,0 +1,124 @@
+/* ดึงคะแนนงานจาก Google Classroom ไปลงแท็บ "งานคลาสรูม" ในชีตออนดีมานด์
+   วางเป็นไฟล์ใหม่ในโปรเจกต์ของชีต "เช็คงานออนไลน์" ให้อยู่ใต้ไฟล์เดิม ไม่ต้องแก้ไฟล์เดิม
+   ใช้งาน: ให้คะแนนใน Classroom แล้วกดเมนู Classroom > ส่งคะแนนเข้าระบบ
+   อ่าน Classroom อย่างเดียว ไม่แก้และไม่ส่งคืนงาน · คะแนนที่ครูพิมพ์เองในชีตไม่ถูกลบ ยกเว้นงานนั้นมีคะแนนใน Classroom */
+var CG_SHEET = '__SHEET_ID__';                    // ชีตออนดีมานด์
+var CG_WORKS = ['ใบงานที่ 1', 'ทรัพยากรแร่'];        // งานที่นับเป็น 5 คะแนน ต้องสะกดตรงกับชื่อใน Classroom
+var CG_ROOMS = ['4/1', '4/5', '4/6', '4/7'];
+var CG_FIX = 'บัญชีที่จับคู่ไม่ได้';                      // ครูใส่รหัสนักเรียนครั้งเดียว ระบบจำไว้
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Classroom')
+    .addItem('เช็คงานวันนี้', 'checkToday').addItem('ดูรายชื่อห้องใน Classroom', 'listMyCourses')
+    .addSeparator().addItem('ส่งคะแนนเข้าระบบ', 'cgPull').addToUi();
+}
+function cgPull() { var r = cgRun_(new Date()); SpreadsheetApp.getUi().alert(r.title, r.text, SpreadsheetApp.getUi().ButtonSet.OK); }
+
+function cgAll_(call, field) { var out = [], t; do { var r = call(t) || {}; out = out.concat(r[field] || []); t = r.nextPageToken; } while (t); return out; }
+function cgNorm_(s) { return String(s || '').replace(/^\s*(นางสาว|นาย|นาง|เด็กชาย|เด็กหญิง|น\.ส\.|ด\.ช\.|ด\.ญ\.)\s*/, '').replace(/[\s​.]+/g, '').toLowerCase(); }
+function cgTitle_(s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+function cgMails_(s) { return String(s || '').toLowerCase().split(/[\s,;]+/).filter(function (x) { return x.indexOf('@') > 0; }); }
+function cgDist_(a, b) {
+  var p = [], i, j; for (j = 0; j <= b.length; j++) p[j] = j;
+  for (i = 1; i <= a.length; i++) { var d = p[0]; p[0] = i; for (j = 1; j <= b.length; j++) { var k = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, d + (a[i - 1] === b[j - 1] ? 0 : 1)); d = k; } }
+  return p[b.length];
+}
+function cgCourse_(courses, room) {
+  var a = room.split('/'), short = a[0] + ('0' + a[1]).slice(-2), re = new RegExp('(^|[^\\d])(' + a[0] + '\\s*/\\s*' + a[1] + '|' + short + ')(?!\\d)');
+  var hit = courses.filter(function (c) { return re.test((c.name || '') + ' ' + (c.section || '')); });
+  return hit.filter(function (c) { return /ดาราศาสตร์/.test(c.name); })[0] || hit[0];
+}
+function cgDue_(w) { var d = w.dueDate, t = w.dueTime || {}; return d ? new Date(Date.UTC(d.year, d.month - 1, d.day, t.hours || 0, t.minutes || 0)) : null; }
+function cgDueText_(d) { var p = Utilities.formatDate(d, 'Asia/Bangkok', 'd/M/yyyy').split('/'); return p[0] + '/' + p[1] + '/' + (Number(p[2]) + 543); }
+
+/* บัญชี Classroom -> รหัสนักเรียน คนหนึ่งมีได้หลายบัญชี: 1) อีเมลที่จับไว้แล้ว 2) รหัสในอีเมล 3) ชื่อ-สกุลตรงกันคนเดียวในห้อง */
+function cgMatch_(people, accounts, mailTo) {
+  var of = {}, left = [], byName = {}; people.forEach(function (p) { var k = cgNorm_(p.name); byName[k] = k in byName ? null : p; });
+  var inRoom = {}; people.forEach(function (p) { inRoom[p.sid] = p; });
+  accounts.forEach(function (a) {
+    var sid = mailTo[a.mail]; if (sid && !inRoom[sid]) sid = null;
+    if (!sid) { var h = people.filter(function (p) { return p.sid.length >= 5 && a.mail.split('@')[0].indexOf(p.sid) >= 0; }); if (h.length === 1) sid = h[0].sid; }
+    if (!sid && byName[cgNorm_(a.name)]) sid = byName[cgNorm_(a.name)].sid;
+    if (sid) of[a.id] = sid; else left.push(a);
+  });
+  left.forEach(function (a) {   // a guess for the teacher to confirm, never used by itself
+    var n = cgNorm_(a.name), f = cgNorm_(String(a.name).trim().split(/\s+/)[0]), c = people.filter(function (p) { return cgDist_(cgNorm_(p.name), n) <= 2; });
+    if (c.length !== 1) c = people.filter(function (p) { return f.length > 2 && cgNorm_(p.name.trim().split(/\s+/)[0]) === f; });
+    a.guess = c.length === 1 ? c[0].sid + ' ' + c[0].name : '';
+  });
+  return { of: of, left: left };
+}
+function cgCell_(subs, max, full) {   // all accounts of one student: the best grade wins, then "sent"
+  var g = null, sent = false;
+  subs.forEach(function (s) {
+    var v = s.assignedGrade != null ? s.assignedGrade : s.draftGrade; if (v != null) { v = max && full && max !== full ? Math.round(v / max * full * 100) / 100 : v; g = g == null ? v : Math.max(g, v); }
+    if (s.state === 'TURNED_IN' || s.state === 'RETURNED') sent = true;
+  });
+  return g != null ? g : sent ? 'ส่งแล้ว' : 'ยังไม่ส่ง';
+}
+
+function cgRun_(now) {
+  var here = SpreadsheetApp.getActiveSpreadsheet(), far = SpreadsheetApp.openById(CG_SHEET), out = far.getSheetByName('งานคลาสรูม'), list = far.getSheetByName('รายชื่อ');
+  if (!list) return { title: 'ยังส่งไม่ได้', text: 'หาแท็บ "รายชื่อ" ในชีตออนดีมานด์ไม่เจอ' };
+  if (!out) return { title: 'ยังส่งไม่ได้', text: 'เปิดหน้าครู > แท็บ "คะแนนรวม" 1 ครั้งก่อน ระบบจะสร้างแท็บ "งานคลาสรูม" ให้ แล้วกดเมนูนี้ใหม่' };
+  var people = list.getDataRange().getValues().slice(1).map(function (r) { return { room: (String(r[0]).match(/\d+\/\d+/) || [''])[0], name: String(r[2]), sid: String(r[3]).trim() }; }).filter(function (p) { return p.sid; });
+  var mailTo = {}, tab = here.getSheetByName('อีเมลนักเรียน'), fix = here.getSheetByName(CG_FIX);
+  if (tab) tab.getDataRange().getValues().slice(1).forEach(function (r) { cgMails_(r[4]).forEach(function (m) { mailTo[m] = String(r[2]).trim(); }); });
+  var fixed = []; if (fix) fix.getDataRange().getValues().slice(1).forEach(function (r) { var sid = String(r[4]).trim(); if (sid && r[2]) { fixed.push(r.slice(0, 5)); cgMails_(r[2]).forEach(function (m) { mailTo[m] = sid; }); } });
+
+  var courses = cgAll_(function (t) { return Classroom.Courses.list({ teacherId: 'me', courseStates: ['ACTIVE'], pageToken: t }); }, 'courses');
+  var W = CG_WORKS.map(function (n) { return { name: n, rooms: {}, full: null, due: null, dueRooms: {} }; }), note = [], left = [], noAcc = 0;
+  CG_ROOMS.forEach(function (room) {
+    var c = cgCourse_(courses, room); if (!c) { note.push('⚠️ ' + room + ': หาห้องใน Classroom ไม่เจอ'); return; }
+    var P = people.filter(function (p) { return p.room === room; });
+    var acc = cgAll_(function (t) { return Classroom.Courses.Students.list(c.id, { pageToken: t }); }, 'students').map(function (s) { var f = s.profile || {}; return { id: s.userId, name: (f.name || {}).fullName || '', mail: String(f.emailAddress || '').toLowerCase() }; });
+    var M = cgMatch_(P, acc, mailTo); M.left.forEach(function (a) { left.push([room, a.name, a.mail, a.guess, '']); });
+    var has = {}; Object.keys(M.of).forEach(function (id) { has[M.of[id]] = 1; }); noAcc += P.filter(function (p) { return !has[p.sid]; }).length;
+    var cw = cgAll_(function (t) { return Classroom.Courses.CourseWork.list(c.id, { pageToken: t }); }, 'courseWork');
+    W.forEach(function (w) {
+      var x = cw.filter(function (k) { return cgTitle_(k.title) === cgTitle_(w.name); })[0]; if (!x) { note.push('⚠️ ' + room + ': ไม่มีงานชื่อ "' + w.name + '"'); return; }
+      var due = cgDue_(x); if (due) { if (!w.due || due > w.due) w.due = due; var t = cgDueText_(due); (w.dueRooms[t] = w.dueRooms[t] || []).push(room); }
+      if (x.maxPoints && !w.full) w.full = x.maxPoints;
+      var subs = {}; cgAll_(function (t) { return Classroom.Courses.CourseWork.StudentSubmissions.list(c.id, x.id, { pageToken: t }); }, 'studentSubmissions').forEach(function (s) { var sid = M.of[s.userId]; if (sid) (subs[sid] = subs[sid] || []).push(s); });
+      w.rooms[room] = { max: x.maxPoints, subs: subs, people: P, has: has };
+    });
+  });
+
+  var v = out.getDataRange().getValues(), rowOf = {}; v.forEach(function (r, i) { if (i >= 5) rowOf[String(r[3]).trim()] = i; });
+  var last = 4; v[0].forEach(function (h, i) { if (i >= 4 && String(h).trim()) last = i + 1; });
+  var lines = [];
+  W.forEach(function (w) {
+    var rooms = Object.keys(w.rooms); if (!rooms.length) return;
+    var col = -1; v[0].forEach(function (h, i) { if (i >= 4 && cgTitle_(h) === cgTitle_(w.name)) col = i; });
+    var isNew = col < 0; if (isNew) col = last++;
+    var dt = Object.keys(w.dueRooms), dueText = dt.map(function (t) { return t + (w.dueRooms[t].length < rooms.length ? ' (' + w.dueRooms[t].join(', ') + ')' : ''); }).join(' · ');
+    var use = isNew ? 'นับ' : v[4][col], where = isNew ? '' : v[3][col];
+    out.getRange(1, col + 1, 5, 1).setValues([[w.name], [w.full || ''], [dueText], [where], [use]]);
+    var open = w.due && now < w.due, n = v.length - 5, cells = [], cnt = {}, k;
+    for (k = 0; k < n; k++) cells.push([col < v[k + 5].length ? v[k + 5][col] : '']);
+    rooms.forEach(function (room) {
+      var R = w.rooms[room], c = cnt[room] = { g: 0, s: 0, no: 0, hand: 0 };
+      R.people.forEach(function (p) {
+        var i = rowOf[p.sid]; if (i == null) return; var old = cells[i - 5][0], x = R.has[p.sid] ? cgCell_(R.subs[p.sid] || [], R.max, w.full) : '';
+        var hand = old !== '' && old != null && ['ส่งแล้ว', 'ส่งช้า', 'ไม่ส่ง', 'ยังไม่ส่ง'].indexOf(String(old).trim()) < 0;
+        if (typeof x === 'number') { c.g++; cells[i - 5][0] = x; return; }
+        if (x === 'ส่งแล้ว') c.s++; else c.no++;
+        if (hand) { c.hand++; return; }                                    // a score typed by the teacher stays
+        cells[i - 5][0] = x === 'ยังไม่ส่ง' && open ? '' : x;                  // before the due date a missing work is not a zero
+      });
+    });
+    out.getRange(6, col + 1, n, 1).setValues(cells);
+    lines.push(w.name + (w.full ? ' (เต็ม ' + w.full + ')' : ''));
+    rooms.forEach(function (r) { var c = cnt[r]; lines.push('   ' + r + ': มีคะแนน ' + c.g + ' · ส่งแล้วรอตรวจ ' + c.s + ' · ยังไม่ส่ง ' + c.no + (c.hand ? ' · คะแนนที่ครูพิมพ์เอง ' + c.hand : '')); });
+    if (open) lines.push('   ยังไม่ถึงกำหนดส่ง คนที่ยังไม่ส่งจึงยังไม่คิดเป็น 0');
+  });
+
+  if (!fix && left.length) fix = here.insertSheet(CG_FIX);
+  if (fix) {
+    var rows = [['ห้อง', 'ชื่อใน Classroom', 'อีเมล', 'น่าจะเป็น', 'รหัสนักเรียน (ครูใส่ช่องนี้)']].concat(left, fixed);
+    fix.clearContents(); fix.getRange(1, 1, rows.length, 5).setValues(rows); fix.getRange(1, 1, 1, 5).setFontWeight('bold'); fix.setFrozenRows(1);
+  }
+  if (left.length) note.push('⚠️ จับคู่ไม่ได้ ' + left.length + ' บัญชี ดูแท็บ "' + CG_FIX + '" ใส่รหัสนักเรียนแล้วกดเมนูนี้ใหม่ (ครูหรือคนที่ย้ายออกแล้ว เว้นว่างได้)');
+  if (noAcc) note.push('⚠️ นักเรียน ' + noAcc + ' คน ยังไม่พบบัญชีใน Classroom');
+  return { title: 'ส่งคะแนนเข้าระบบแล้ว', text: lines.concat(note.length ? [''].concat(note) : [], ['', 'ดูผลที่หน้าครู > คะแนนรวม (กดรีเฟรช)']).join('\n') };
+}
