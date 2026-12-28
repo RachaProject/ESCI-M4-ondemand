@@ -3,7 +3,7 @@ function Sheet(){this.v=[];}
 Sheet.prototype={appendRow(r){this.v.push(r)},getLastRow(){return this.v.length},getLastColumn(){return Math.max(0,...this.v.map(r=>r.length))},getDataRange(){const s=this;return{getValues:()=>{const w=s.getLastColumn();return s.v.map(r=>{const x=r.slice();while(x.length<w)x.push('');return x})}}},
  getRange(r,c,n,m){const s=this;if(typeof r==='string')return{setNumberFormat(){}};return{setValues(a){for(let i=0;i<a.length;i++){const row=s.v[r-1+i]||(s.v[r-1+i]=[]);a[i].forEach((v,k)=>row[c-1+k]=v)}},setFontWeight(){},setNumberFormat(){}}},deleteRow(i){this.v.splice(i-1,1)},clearContents(){this.v=[]},setFrozenRows(){},setFrozenColumns(){},hideSheet(){}};
 const sheets={};const ss={getUrl:()=>'https://docs.google.com/spreadsheets/d/x',getSheetByName:n=>sheets[n]||null,insertSheet:n=>(sheets[n]=new Sheet())};const props={};
-const ctx={SpreadsheetApp:{getActiveSpreadsheet:()=>ss},LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},Session:{getScriptTimeZone:()=>'Asia/Bangkok'},
+const ctx={SpreadsheetApp:{getActiveSpreadsheet:()=>ss},LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}}),getDocumentLock:()=>({waitLock(){},releaseLock(){}})},Session:{getScriptTimeZone:()=>'Asia/Bangkok'},
  PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>props[k]=v})},
  ContentService:{MimeType:{JSON:1},createTextOutput:(t)=>({t,setMimeType(){return this}})},
  Utilities:{formatDate:()=>'x',getUuid:()=>crypto.randomUUID(),DigestAlgorithm:{SHA_256:1},Charset:{UTF_8:1},computeDigest:(a,s)=>[...crypto.createHash('sha256').update(s).digest()].map(b=>b>127?b-256:b)},console};
@@ -13,6 +13,7 @@ const D=path.join(__dirname,'..');
 http.createServer((q,r)=>{ if(q.url.startsWith('/net')){down=q.url.includes('down=1');r.end(String(down));return;}
  if(q.url.startsWith('/shift')){const m=+q.url.split('ms=')[1];(sheets['ข้อสอบรายคน']?sheets['ข้อสอบรายคน'].v.slice(1):[]).forEach(x=>x[1]-=m);r.end('ok');return;}
  if(q.url.startsWith('/set?')){const u=new URL('http://x'+q.url).searchParams,sh=sheets[u.get('tab')];JSON.parse(u.get('cells')).forEach(([r,c,v])=>{(sh.v[r-1]||(sh.v[r-1]=[]))[c-1]=v});r.end('ok');return;}
+ if(q.url.startsWith('/prop?')){for(const [k,v] of new URL('http://x'+q.url).searchParams)props[k]=v;r.end('ok');return;}
  if(q.url.startsWith('/tab?')){r.setHeader('Content-Type','application/json; charset=utf-8');r.end(JSON.stringify((sheets[new URL('http://x'+q.url).searchParams.get('tab')]||{v:[]}).v));return;}
  if(q.url==='/exam'){r.setHeader('Content-Type','application/json; charset=utf-8');r.end(JSON.stringify({tab:(sheets['สอบกลางภาค']||{v:[]}).v,hid:(sheets['ข้อสอบรายคน']||{v:[]}).v}));return;}
  if(q.method==='POST'){ if(down){q.resume();r.writeHead(503);r.end();return;}let b='';q.on('data',d=>b+=d);q.on('end',()=>{const o=ctx.doPost({postData:{contents:b}});r.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});r.end(o.t)});return;}

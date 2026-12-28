@@ -44,16 +44,6 @@ function scClass_() {   // the list of Classroom works and each student's cells
   v.slice(5).forEach((r) => { const sid = scTxt_(r[3]); if (sid) by[sid] = r; });
   return { works: works, by: by, bad: bad };
 }
-function scWorks_(C, me, bad) {   // one student's works: r = 0..1 when graded, null while waiting
-  const row = C.by[me.sid] || [], room = scRoom_(me.cls)[0];
-  return C.works.filter((w) => w.use && (!w.rooms.length || !room || w.rooms.indexOf(room) >= 0)).map((w) => {
-    const raw = row[w.c], t = scTxt_(raw), n = Number(t), o = { name: w.name, full: w.full, due: w.due, use: w.use, count: w.count, r: null, t: 'รอครูตรวจ' };
-    if (t === '') return o; if (t === '-' || t === 'ยกเว้น') { o.t = 'ยกเว้น'; o.count = false; return o; }
-    if (t in CR_WORD) { o.t = t; if (w.badFull) return o; if (!w.full || CR_WORD[t] === 0) o.r = CR_WORD[t]; else o.t = t + ' รอครูตรวจ'; return o; }
-    if (raw instanceof Date || !isFinite(n) || !w.full || n < 0 || n > w.full) { if (bad) bad.push(me.cls + ' เลขที่ ' + me.no + ' · งาน "' + w.name + '" ช่อง "' + t + '" อ่านไม่ได้'); return o; }
-    o.r = n / w.full; o.t = n + '/' + w.full; return o;
-  });
-}
 function scOne_(L, exam, lab, works) {   // exam = { st, total }; null = not entered yet, never counted as 0
   const got = COURSE.reduce((a, c) => a + (L[c.id] ? L[c.id].net : 0), 0), left = COURSE.filter((c) => !(L[c.id] && L[c.id].pass)).length;
   const cnt = works.filter((w) => w.count), did = cnt.filter((w) => w.r != null), o = { max: SC, ondLeft: left, crDid: did.length, crAll: cnt.length };
@@ -70,21 +60,7 @@ function scSum_(o) {
   return o;
 }
 
-/* ---------- นักเรียน: หน้าหลักเรียกครั้งเดียวได้ครบ ---------- */
-function homeInfo(sid, token) {
-  const me = who_(sid, token); if (!me) throw new Error('SESSION');
-  const prog = myProgress(sid, token), out = { prog: prog, exam: null, score: null };
-  try { out.exam = examInfo(sid, token); } catch (e) {}
-  try {
-    const show = scShow_(), x = out.exam, works = scWorks_(scClass_(), me);
-    if (!out.exam) return out;
-    const s = scOne_(prog, { st: x.state, total: x.result ? x.result.total : null }, scLab_().by[me.sid], works); s.show = show;
-    if (!show) { s.cr = s.labG = s.labI = null; s.crDid = 0; works.forEach((w) => { w.r = null; w.t = ''; }); scSum_(s); }   // names of the works stay visible, scores wait for the teacher
-    s.works = works; out.score = s;
-  } catch (e) {}
-  return out;
-}
-
+/* scWorks_ กับ homeInfo อยู่ในไฟล์ ClassroomPull */
 /* ---------- ครู ---------- */
 function scoreAdmin(key) {
   exKey_(key); const lock = LockService.getScriptLock(); lock.waitLock(20000); try { scTabs_(); } finally { lock.releaseLock(); }

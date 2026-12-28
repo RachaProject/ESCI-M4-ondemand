@@ -9,6 +9,7 @@ var CG_WORKS = ['ใบงานที่ 1', 'ทรัพยากรแร่
 var CG_DUE = { 'ใบงานที่ 1': '2027-01-08', 'ทรัพยากรแร่': '2027-01-08' };   // วันสุดท้ายที่ถือว่าส่งทัน (ปี ค.ศ.-เดือน-วัน ถึงสิ้นวัน) ใช้กับทุกห้อง
 var CG_LATE = 0.7;                               // ส่งช้าได้กี่ส่วนของคะแนนเต็ม
 var CG_ROOMS = ['4/1', '4/5', '4/6', '4/7'];
+var CG_W = { empty: 'กดส่งแต่ไม่มีไฟล์', held: 'แนบไฟล์แล้วแต่ยังไม่กดส่ง', no: 'ยังไม่ส่ง', none: 'ไม่พบบัญชีใน Classroom' };   // คำที่ระบบเขียนลงชีต นักเรียนเห็นคำเดียวกัน
 var CG_FIX = 'บัญชีที่จับคู่ไม่ได้';                      // ครูใส่รหัสนักเรียนครั้งเดียว ระบบจำไว้
 
 function onOpen() { SpreadsheetApp.getUi().createMenu('คะแนน').addItem('ดึงคะแนนจาก Classroom', 'cgPull').addToUi(); }
@@ -41,9 +42,9 @@ function cgCourse_(courses, room) {
   return hit.filter(function (c) { return /ดาราศาสตร์/.test(c.name); })[0] || hit[0];
 }
 function cgDue_(name) { return new Date(CG_DUE[name] + 'T23:59:59+07:00'); }
-function cgSentAt_(s) {   // the first time it was handed in, so sending a corrected file later is not late
+function cgSentAt_(s) {   // the latest hand-in, so an empty hand-in before the due date does not hold a place
   var t = (s.submissionHistory || []).map(function (h) { return h.stateHistory; }).filter(function (h) { return h && h.state === 'TURNED_IN'; }).map(function (h) { return +new Date(h.stateTimestamp); });
-  return t.length ? Math.min.apply(null, t) : +new Date(s.updateTime || s.creationTime || 0);
+  return t.length ? Math.max.apply(null, t) : +new Date(s.updateTime || s.creationTime || 0);
 }
 function cgDueText_(d) { var p = Utilities.formatDate(d, 'Asia/Bangkok', 'd/M/yyyy').split('/'); return p[0] + '/' + p[1] + '/' + (Number(p[2]) + 543); }
 
@@ -65,19 +66,22 @@ function cgMatch_(people, accounts, mailTo) {
   return { of: of, left: left };
 }
 function cgCell_(subs, max, full, due) {   // all accounts of one student: the teacher's grade first, then on time / late / not sent
-  var g = null, at = null, empty = false;
+  var g = null, at = null, empty = false, held = false;
   subs.forEach(function (s) {
     var v = s.assignedGrade != null ? s.assignedGrade : s.draftGrade; if (v != null) { v = max && max !== full ? Math.round(v / max * full * 100) / 100 : v; g = g == null ? v : Math.max(g, v); }
-    if (s.state !== 'TURNED_IN' && s.state !== 'RETURNED') return;
-    if (!((s.assignmentSubmission || {}).attachments || []).length) { empty = true; return; }   // pressed "mark as done" without any file
+    var file = ((s.assignmentSubmission || {}).attachments || []).length > 0;
+    if (s.state !== 'TURNED_IN' && s.state !== 'RETURNED') { if (file) held = true; return; }
+    if (!file) { empty = true; return; }   // pressed "mark as done" without any file
     var t = cgSentAt_(s); at = at == null ? t : Math.min(at, t);
   });
   if (g != null) return { k: 'g', v: g };
   if (at != null) return at <= +due ? { k: 'ok', v: full } : { k: 'late', v: Math.round(full * CG_LATE * 100) / 100 };
-  return empty ? { k: 'empty', v: 'ส่งแล้ว' } : { k: 'no', v: 'ยังไม่ส่ง' };
+  var k = held ? 'held' : empty ? 'empty' : 'no'; return { k: k, v: CG_W[k] };
 }
 
-function cgRun_(now) {
+function cgAuto() { cgRun_(new Date()); }   // สำหรับตั้งทริกเกอร์ให้ดึงเองทุกชั่วโมง
+function cgRun_(now) { var lock = LockService.getDocumentLock(); lock.waitLock(60000); try { return cgDo_(now); } finally { lock.releaseLock(); } }
+function cgDo_(now) {
   if (typeof Classroom === 'undefined') return { title: 'ยังดึงไม่ได้', text: 'ยังไม่ได้เพิ่มบริการ Google Classroom API ใน Apps Script (แถบซ้าย บริการ > + > Google Classroom API > เพิ่ม)' };
   scTabs_(); var here = SpreadsheetApp.getActiveSpreadsheet(), out = here.getSheetByName(CR_TAB), list = here.getSheetByName('รายชื่อ');
   var people = list.getDataRange().getValues().slice(1).map(function (r) { return { room: (String(r[0]).match(/\d+\/\d+/) || [''])[0], no: r[1], name: String(r[2]), sid: String(r[3]).trim() }; }).filter(function (p) { return p.sid; });
@@ -116,19 +120,20 @@ function cgRun_(now) {
     var open = now < w.due, auto = [w.full, Math.round(w.full * CG_LATE * 100) / 100], n = v.length - 5, cells = [], cnt = {}, k;
     for (k = 0; k < n; k++) cells.push([col < v[k + 5].length ? v[k + 5][col] : '']);
     rooms.forEach(function (room) {
-      var R = w.rooms[room], c = cnt[room] = { g: 0, ok: 0, late: 0, no: 0, hand: 0, empty: [] };
+      var R = w.rooms[room], c = cnt[room] = { g: 0, ok: 0, late: 0, no: 0, hand: 0, none: 0, empty: [], held: [] };
       R.people.forEach(function (p) {
         var i = rowOf[p.sid]; if (i == null) return; var old = cells[i - 5][0], x = cgCell_(R.subs[p.sid] || [], R.max, w.full, w.due), num = String(old).trim() !== '' && isFinite(Number(old));
-        var word = String(old).trim() !== '' && !num && ['ส่งแล้ว', 'ส่งช้า', 'ไม่ส่ง', 'ยังไม่ส่ง'].indexOf(String(old).trim()) < 0;
-        var hand = x.k !== 'g' && (word || (num && (x.k === 'no' || x.k === 'empty' || auto.indexOf(Number(old)) < 0)));   // typed by the teacher: stays
+        if (!R.has[p.sid]) x = { k: 'none', v: CG_W.none };
+        var mine = ['ส่งแล้ว', 'ส่งช้า', 'ไม่ส่ง', CG_W.no, CG_W.empty, CG_W.held, CG_W.none], word = String(old).trim() !== '' && !num && mine.indexOf(String(old).trim()) < 0;
+        var hand = x.k !== 'g' && (word || (num && (typeof x.v !== 'number' || auto.indexOf(Number(old)) < 0)));   // typed by the teacher: stays
         if (hand) { c.hand++; return; }
-        if (x.k === 'empty') c.empty.push(p.no); else c[x.k]++;
-        cells[i - 5][0] = x.k === 'no' && (open || !R.has[p.sid]) ? '' : x.v;   // before the due date a missing work is not a zero
+        if (x.k === 'empty' || x.k === 'held') c[x.k].push(p.no); else c[x.k]++;
+        cells[i - 5][0] = x.v;   // a word is only read as 0 after the due date (scWorks_)
       });
     });
     out.getRange(6, col + 1, n, 1).setValues(cells);
     lines.push(w.name + ' (เต็ม ' + w.full + ' · ส่งทันถึง ' + cgDueText_(w.due) + ')');
-    rooms.forEach(function (r) { var c = cnt[r]; lines.push('   ' + r + ': ส่งทัน ' + c.ok + ' · ส่งช้า ' + c.late + ' · ยังไม่ส่ง ' + c.no + (c.g ? ' · ครูให้คะแนนใน Classroom ' + c.g : '') + (c.hand ? ' · ครูพิมพ์เอง ' + c.hand : '') + (c.empty.length ? ' · กดส่งแต่ไม่แนบไฟล์ เลขที่ ' + c.empty.join(', ') : '')); });
+    rooms.forEach(function (r) { var c = cnt[r]; lines.push('   ' + r + ': ส่งทัน ' + c.ok + ' · ส่งช้า ' + c.late + ' · ยังไม่ส่ง ' + c.no + (c.g ? ' · ครูให้คะแนนใน Classroom ' + c.g : '') + (c.hand ? ' · ครูพิมพ์เอง ' + c.hand : '') + (c.none ? ' · ไม่พบบัญชี ' + c.none : '')); if (c.held.length) lines.push('      แนบไฟล์แล้วแต่ยังไม่กดส่ง เลขที่ ' + c.held.join(', ')); if (c.empty.length) lines.push('      กดส่งแต่ไม่มีไฟล์ เลขที่ ' + c.empty.join(', ')); });
     if (open) lines.push('   ยังไม่ถึงกำหนด คนที่ยังไม่ส่งจึงยังไม่คิดเป็น 0');
   });
 
@@ -139,7 +144,36 @@ function cgRun_(now) {
   }
   if (left.length) note.push('⚠️ จับคู่ไม่ได้ ' + left.length + ' บัญชี ดูแท็บ "' + CG_FIX + '" ใส่รหัสนักเรียนแล้วดึงใหม่ (ครูหรือคนที่ย้ายออกแล้ว เว้นว่างได้)');
   if (noAcc) note.push('⚠️ นักเรียน ' + noAcc + ' คน ยังไม่พบบัญชีใน Classroom');
+  PropertiesService.getScriptProperties().setProperty('CG_AT', String(+now));
   return { title: 'ดึงคะแนนจาก Classroom แล้ว', text: lines.concat(note.length ? [''].concat(note) : []).join('\n') };
+}
+
+/* ---------- สิ่งที่นักเรียนเห็น ---------- */
+function cgDueOf_(t) { var m = String(t).match(/^(\d+)\/(\d+)\/(\d{4})$/); if (!m) return null; var y = Number(m[3]); return new Date(Date.UTC(y > 2400 ? y - 543 : y, m[2] - 1, m[1], 16, 59, 59)); }
+function scWorks_(C, me, bad) {   // one student's works: r = 0..1 when it counts, null while waiting · w.k names a problem the student can fix
+  const row = C.by[me.sid] || [], room = scRoom_(me.cls)[0], K = {}; Object.keys(CG_W).forEach((k) => { K[CG_W[k]] = k; });
+  return C.works.filter((w) => w.use && (!w.rooms.length || !room || w.rooms.indexOf(room) >= 0)).map((w) => {
+    const raw = row[w.c], t = scTxt_(raw), n = Number(t), o = { name: w.name, full: w.full, due: w.due, use: w.use, count: w.count, r: null, t: 'รอครูตรวจ' };
+    if (t === '') return o; if (t === '-' || t === 'ยกเว้น') { o.t = 'ยกเว้น'; o.count = false; return o; }
+    if (K[t]) { const due = cgDueOf_(w.due); o.t = t; o.k = K[t]; if (o.k !== 'none' && (!due || new Date() > due)) o.r = 0; return o; }   // not a zero until the due date has passed
+    if (t in CR_WORD) { o.t = t; if (w.badFull) return o; if (!w.full || CR_WORD[t] === 0) o.r = CR_WORD[t]; else o.t = t + ' รอครูตรวจ'; return o; }
+    if (raw instanceof Date || !isFinite(n) || !w.full || n < 0 || n > w.full) { if (bad) bad.push(me.cls + ' เลขที่ ' + me.no + ' · งาน "' + w.name + '" ช่อง "' + t + '" อ่านไม่ได้'); return o; }
+    o.r = n / w.full; o.t = n + '/' + w.full; return o;
+  });
+}
+function homeInfo(sid, token) {   // the student home page: everything in one call
+  const me = who_(sid, token); if (!me) throw new Error('SESSION');
+  const prog = myProgress(sid, token), out = { prog: prog, exam: null, score: null };
+  try { out.exam = examInfo(sid, token); } catch (e) {}
+  try {
+    const show = scShow_(), x = out.exam, works = scWorks_(scClass_(), me), at = Number(PropertiesService.getScriptProperties().getProperty('CG_AT'));
+    if (!out.exam) return out;
+    const s = scOne_(prog, { st: x.state, total: x.result ? x.result.total : null }, scLab_().by[me.sid], works); s.show = show;
+    if (!show) { s.cr = s.labG = s.labI = null; s.crDid = 0; works.forEach((w) => { if (!w.k) w.t = w.r > 0 ? 'ส่งแล้ว ✓' : ''; w.r = null; }); scSum_(s); }   // before the teacher announces: sent or not, but no score
+    if (at) s.crAt = Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm');
+    s.works = works; out.score = s;
+  } catch (e) {}
+  return out;
 }
 
 /* ประตูรับคำสั่งจากหน้าเว็บ ชุดนี้ใช้แทนของไฟล์ Exam และ Code (ไฟล์นี้อยู่ล่างสุดของไฟล์สคริปต์) */
