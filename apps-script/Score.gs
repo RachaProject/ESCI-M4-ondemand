@@ -96,3 +96,13 @@ function scoreAdmin(key) {
     works: C.works.map((w) => ({ name: w.name, full: w.full, due: w.due, rooms: w.roomText, use: w.use })) };
 }
 function scoreSet(key, s) { exKey_(key); PropertiesService.getScriptProperties().setProperty('SC_SHOW', s && s.show ? '1' : '0'); return { show: scShow_() }; }
+
+/* ประตูรับคำสั่งจากหน้าเว็บ ชุดใหม่นี้ใช้แทน doPost ในไฟล์ Code ให้เอง (ไฟล์ Exam อยู่ถัดจากไฟล์ Code) จึงไม่ต้องแก้ไฟล์ Code */
+function doPost(e) {
+  const F = { checkId, setPassword, login, myProgress, saveResult, lessonCtx, getDashboard, resetPassword, resetTestUsers,
+    examInfo, examStart, examSave, examSubmit, examAdmin, examSet, examReset, examDemo, homeInfo, scoreAdmin, scoreSet };
+  let out;
+  try { const q = JSON.parse(e.postData.contents); if (!F[q.fn]) throw new Error('unknown'); out = { ok: true, data: F[q.fn].apply(null, q.args || []) }; }
+  catch (err) { out = { ok: false, error: String((err && err.message) || err) }; }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
