@@ -12,7 +12,11 @@ var CG_ROOMS = ['4/1', '4/5', '4/6', '4/7'];
 var CG_FIX = 'บัญชีที่จับคู่ไม่ได้';                      // ครูใส่รหัสนักเรียนครั้งเดียว ระบบจำไว้
 
 function onOpen() { SpreadsheetApp.getUi().createMenu('คะแนน').addItem('ดึงคะแนนจาก Classroom', 'cgPull').addToUi(); }
-function cgPull() { var r = cgRun_(new Date()), ui = SpreadsheetApp.getUi(); ui.alert(r.title, r.text, ui.ButtonSet.OK); }
+function cgPull() {   // from the sheet menu, or Run in the editor (then the summary goes to the log)
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);   // asks again when a permission box was left unticked
+  var r = cgRun_(new Date()); console.log(r.title + '\n' + r.text);
+  try { var ui = SpreadsheetApp.getUi(); ui.alert(r.title, r.text, ui.ButtonSet.OK); } catch (e) {}
+}
 function scorePull(key) { exKey_(key); return cgRun_(new Date()); }   // the button on the teacher page
 
 function cgMailTab_(ss) {   // emails already matched: copied once from the old sheet, then this tab is the only source
@@ -86,7 +90,8 @@ function cgRun_(now) {
   CG_ROOMS.forEach(function (room) {
     var c = cgCourse_(courses, room); if (!c) { note.push('⚠️ ' + room + ': หาห้องใน Classroom ไม่เจอ'); return; }
     var P = people.filter(function (p) { return p.room === room; });
-    var acc = cgAll_(function (t) { return Classroom.Courses.Students.list(c.id, { pageToken: t }); }, 'students').map(function (s) { var f = s.profile || {}; return { id: s.userId, name: (f.name || {}).fullName || '', mail: String(f.emailAddress || '').toLowerCase() }; });
+    var acc; try { acc = cgAll_(function (t) { return Classroom.Courses.Students.list(c.id, { pageToken: t }); }, 'students').map(function (s) { var f = s.profile || {}; return { id: s.userId, name: (f.name || {}).fullName || '', mail: String(f.emailAddress || '').toLowerCase() }; }); }
+    catch (e) { note.push('⚠️ ' + room + ' (' + c.name + '): อ่านรายชื่อนักเรียนไม่ได้ · ' + e.message); return; }
     var M = cgMatch_(P, acc, mailTo); M.left.forEach(function (a) { left.push([room, a.name, a.mail, a.guess, '']); });
     var has = {}; Object.keys(M.of).forEach(function (id) { has[M.of[id]] = 1; }); noAcc += P.filter(function (p) { return !has[p.sid]; }).length;
     var cw = cgAll_(function (t) { return Classroom.Courses.CourseWork.list(c.id, { pageToken: t }); }, 'courseWork');
