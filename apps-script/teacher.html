@@ -25,7 +25,7 @@ tr.none td.nm{color:#a0948a}
 .pct{font-weight:700}.low{color:#b33a2a}
 #login{max-width:360px;margin:60px auto;background:#fff;padding:20px;border-radius:14px;text-align:center}
 .hide{display:none}#msg{color:#b33a2a;margin-top:8px}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.tabs button{background:#fff;color:#2b2420;border:1px solid #cbbfae}.tabs button.on{background:#2b2420;color:#fff}
+.crb{background:none;border:0;border-bottom:2px dotted #a0948a;padding:4px 6px;font:inherit;color:inherit;cursor:pointer}.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.tabs button{background:#fff;color:#2b2420;border:1px solid #cbbfae}.tabs button.on{background:#2b2420;color:#fff}
 .sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;box-shadow:0 1px 3px #0001}.sw button{background:#fff;color:#2b2420;border:1px solid #cbbfae}.sw button.on{background:#2f8f4e;color:#fff;border-color:#2f8f4e}.sw button.sure{background:#b33a2a;color:#fff;border-color:#b33a2a}
 .bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-bottom:12px}.bars div{background:#fff;border-radius:10px;padding:7px 10px;font-size:13px}.bars i{display:block;height:6px;border-radius:3px;background:#eadfce;margin:4px 0;overflow:hidden}.bars i u{display:block;height:100%;background:#2f8f4e}
 </style>
@@ -215,10 +215,10 @@ function examCsv(L) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'สอบกลางภาค_' + (eCls || 'ทุกห้อง').replace(/[/\\]/g, '-') + '.csv'; a.click();
 }
 /* ---------- คะแนนรวม (ก่อนกลางภาค 25 + กลางภาค 20) ---------- */
-let S = null, sPull = null, sMsg = '', sCls = '', sShow = 'all';
+let S = null, sWeb = [], sPull = null, sMsg = '', sCls = '', sShow = 'all';
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const sc = (fn, args, then) => { showLoad('กำลังโหลด…'); run().withSuccessHandler((d) => { hideLoad(); then(d); }).withFailureHandler((e) => { hideLoad(); sMsg = /unknown/.test(e.message) ? 'ยังไม่ได้วางโค้ดชุดใหม่ใน Apps Script หรือยังไม่ได้ Deploy เวอร์ชันใหม่' : String(e.message || e); drawScore(); })[fn](KEY, ...args); };
-const loadScore = () => { sMsg = ''; sc('scoreAdmin', [], (d) => { S = d; drawScore(); }); };
+const loadScore = () => { sMsg = ''; sc('scoreAdmin', [], (d) => { S = d; drawScore(); run().withSuccessHandler((w) => { sWeb = w; drawScore(); }).withFailureHandler(() => {}).scoreWeb(KEY); }); };
 const PARTS = [['ond', 'ออนดีมานด์'], ['cr', 'Classroom'], ['labG', 'แล็บกลุ่ม'], ['labI', 'แล็บรายคน'], ['mid', 'กลางภาค']];
 function scoreRows() { return S.people.filter((p) => (!sCls || p.cls === sCls) && (sShow === 'all' || (sShow === 'fix' && p.fix.length) || (sShow === 'wait' && p.wait))); }
 function drawScore() {
@@ -231,10 +231,14 @@ function drawScore() {
     <div class="bar"><select id="sc1"><option value="">ทุกห้อง</option>${S.classes.map((c) => `<option ${c === sCls ? 'selected' : ''}>${c}</option>`).join('')}</select><select id="sc2">${[['all', 'ทุกคน'], ['fix', 'ต้องซ่อม'], ['wait', 'คะแนนยังไม่ครบ']].map(([k, t]) => `<option value="${k}" ${k === sShow ? 'selected' : ''}>${t}</option>`).join('')}</select><button id="sLine" style="background:#06c755">📋 ข้อความประกาศ LINE</button><button class="ghost" id="sCsv">⬇ CSV</button></div>
     <div class="cards">${PARTS.map(([k, t]) => `<div class="card"><small>${t} (เต็ม ${S.max[k]})</small><b>${mean(k)}</b><small>เฉลี่ย · มีคะแนน ${n(k)}/${all.length}</small></div>`).join('')}<div class="card"><small>ต้องซ่อม</small><b>${all.filter((p) => p.fix.length).length}</b><small>ออนดีมานด์ต่ำกว่า 5 หรือกลางภาคต่ำกว่า 10</small></div></div>
     <b>งานใน Classroom</b><div class="sw" style="display:block">${S.works.length ? S.works.map((w) => `<div style="padding:4px 0">${w.use === 'นับ' ? '✅' : w.use ? '➖' : '🙈'} <b>${esc(w.name)}</b> <small style="color:#7a6d60">${[w.full ? 'เต็ม ' + w.full : 'ดูแค่ส่ง', w.due ? 'กำหนด ' + esc(w.due) : '', w.rooms ? esc(w.rooms) : 'ทุกห้อง', w.use ? esc(w.use) : 'ยังซ่อนจากนักเรียน'].filter(Boolean).join(' · ')}</small></div>`).join('') : 'ยังไม่มีรายการ กด "ดึงคะแนนจาก Classroom" ด้านบน'}</div>
-    <div class="wrap"><table><thead><tr><th>ห้อง</th><th>เลขที่</th><th>ชื่อ</th>${PARTS.map(([k, t]) => `<th>${t}<br>${S.max[k]}</th>`).join('')}<th>รวม</th><th>สถานะ</th></tr></thead><tbody>${R.map((p) => `<tr><td>${p.cls}</td><td>${p.no}</td><td class="nm">${esc(p.name)}<br><small style="color:#7a6d60">${p.sid}</small></td>${PARTS.map(([k]) => `<td class="${(k === 'ond' || k === 'mid') && p[k] != null && p[k] < S.max[k] / 2 ? 'low' : ''}"${k === 'cr' && p.works.length ? ` title="${esc(p.works.map((w) => w.join(': ')).join('\n'))}"` : ''}>${p[k] == null ? '<span style="color:#a0948a">รอ</span>' : p[k]}${k === 'cr' && p.cr != null && p.crDid < p.crAll ? `<br><small>${p.crDid}/${p.crAll} งาน</small>` : ''}</td>`).join('')}<td class="pct">${p.total}<small style="font-weight:400;color:#7a6d60">/${p.outOf}</small></td><td>${p.fix.length ? `<span class="low">ซ่อม ${p.fix.join(', ')}</span>` : p.wait ? '<small style="color:#7a6d60">ยังไม่ครบ</small>' : '✅'}</td></tr>`).join('')}</tbody></table></div>`;
+    ${webList()}
+    <div class="wrap"><table><thead><tr><th>ห้อง</th><th>เลขที่</th><th>ชื่อ</th>${PARTS.map(([k, t]) => `<th>${t}<br>${S.max[k]}</th>`).join('')}<th>รวม</th><th>สถานะ</th></tr></thead><tbody>${R.map((p) => `<tr><td>${p.cls}</td><td>${p.no}</td><td class="nm">${esc(p.name)}<br><small style="color:#7a6d60">${p.sid}</small></td>${PARTS.map(([k]) => `<td class="${(k === 'ond' || k === 'mid') && p[k] != null && p[k] < S.max[k] / 2 ? 'low' : ''}"${k === 'cr' && p.works.length ? ` title="${esc(p.works.map((w) => w.join(': ')).join('\n'))}"` : ''}>${k === 'cr' && p.works.length ? `<button class="crb" data-sid="${p.sid}">${p[k] == null ? 'รอ' : p[k]}</button>` : p[k] == null ? '<span style="color:#a0948a">รอ</span>' : p[k]}${k === 'cr' && p.cr != null && p.crDid < p.crAll ? `<br><small>${p.crDid}/${p.crAll} งาน</small>` : ''}</td>`).join('')}<td class="pct">${p.total}<small style="font-weight:400;color:#7a6d60">/${p.outOf}</small></td><td>${p.fix.length ? `<span class="low">ซ่อม ${p.fix.join(', ')}</span>` : p.wait ? '<small style="color:#7a6d60">ยังไม่ครบ</small>' : '✅'}</td></tr>`).join('')}</tbody></table></div>`;
   $('#sc1').onchange = (e) => { sCls = e.target.value; drawScore(); }; $('#sc2').onchange = (e) => { sShow = e.target.value; drawScore(); };
   $('#sPub').onclick = (e) => sure(e.currentTarget, S.show ? 'ซ่อนคะแนน?' : 'ประกาศให้ทุกห้องเห็น?', () => sc('scoreSet', [{ show: !S.show }], (d) => { Object.assign(S, d); drawScore(); }));
   $('#sPull').onclick = () => { sMsg = ''; sc('scorePull', [], (d) => { sPull = d; loadScore(); }); showLoad('กำลังดึงจาก Classroom…'); };
+  document.querySelectorAll('#score .crb').forEach((b) => { b.onclick = () => workBox(b.dataset.sid); });
+  document.querySelectorAll('#score [data-v]').forEach((b) => { b.onclick = () => { const w = sWeb[+b.dataset.v]; viewBox(w.sid, w.work, `${w.cls} เลขที่ ${w.no} ${w.name}`); }; });
+  document.querySelectorAll('#score [data-r]').forEach((b) => { b.onclick = (e) => { const w = sWeb[+b.dataset.r]; sure(e.currentTarget, 'ให้ส่งใหม่?', () => redo(w.sid, w.work)); }; });
   $('#sTell').onclick = () => showText('ข้อความตามงาน Classroom', tellText());
   $('#sCsv').onclick = scoreCsv; $('#sLine').onclick = () => showText('ข้อความประกาศคะแนน', scoreText());
 }
@@ -243,7 +247,7 @@ function scoreText() {   // link only: no names, no scores
   return `📋 ประกาศคะแนนดาราศาสตร์ ${sCls || 'ม.4 ทุกห้อง'}\n\nดูของตัวเองได้แล้ว:\n${li(out)}\n${wait.length ? `\nยังไม่ออก:\n${li(wait)}\n` : ''}\nวิธีดู: เข้าลิงก์ ใส่รหัสนักเรียนกับรหัสผ่าน ดูกล่อง "ผลการเรียนของฉัน"\n👉 ${SITE_URL}\n\nคะแนนไม่ตรง แจ้งครูได้เลยครับ`;
 }
 function tellText() {   // who still has to fix something in Classroom: roll numbers only, no names
-  const GROUP = [['แนบไฟล์แล้วแต่ยังไม่กดส่ง', '⚠️ แนบไฟล์แล้วแต่ยังไม่กดส่ง'], ['กดส่งแต่ไม่มีไฟล์', '⚠️ กดส่งแล้วแต่ไม่มีไฟล์'], ['ยังไม่ส่ง', '❌ ยังไม่ส่ง'], ['ไม่พบบัญชีใน Classroom', '❓ ครูหาบัญชีไม่เจอ ให้มาบอกอีเมลที่ใช้']];
+  const GROUP = [['แนบไฟล์แล้วแต่ยังไม่กดส่ง', '⚠️ แนบไฟล์แล้วแต่ยังไม่กดส่ง'], ['กดส่งแต่ไม่มีไฟล์', '⚠️ กดส่งแล้วแต่ไม่มีไฟล์'], ['ครูเปิดไฟล์ไม่ได้ ให้ส่งใหม่', '🔁 ครูเปิดไฟล์ไม่ได้ ให้ส่งใหม่'], ['ยังไม่ส่ง', '❌ ยังไม่ส่ง'], ['ไม่พบบัญชีใน Classroom', '❓ ครูหาบัญชีไม่เจอ ให้มาบอกอีเมลที่ใช้']];
   let t = `📢 ตามงานดาราศาสตร์ใน Google Classroom (${new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })})\n`, any = false;
   S.classes.filter((c) => c !== 'ทดสอบ' && (!sCls || c === sCls)).forEach((c) => {
     const P = S.people.filter((p) => p.cls === c); let part = '';
@@ -254,7 +258,25 @@ function tellText() {   // who still has to fix something in Classroom: roll num
     if (part) { any = true; t += `\n[${c}]\n${part}`; }
   });
   if (!any) return t + '\n✅ ส่งครบทุกคนแล้ว';
-  return t + `\nวิธีส่งให้ไฟล์มาครบ\n1. เปิดงาน ถ้ากดส่งไปแล้วให้กด "ยกเลิกการส่ง"\n2. แนบรูปหรือไฟล์ รอจนเห็นชื่อไฟล์\n3. กดปุ่ม "ส่ง" ถ้าปุ่มเขียนว่า "ทำเครื่องหมายว่าเสร็จสิ้น" แปลว่าไฟล์ยังไม่ขึ้น\n\nส่งทันได้เต็ม ส่งช้าได้ 70%\nเช็กสถานะตัวเอง 👉 ${SITE_URL}`;
+  return t + `\nวิธีส่งให้ไฟล์มาครบ\n1. เปิดงาน ถ้ากดส่งไปแล้วให้กด "ยกเลิกการส่ง"\n2. แนบรูปหรือไฟล์ รอจนเห็นชื่อไฟล์\n3. กดปุ่ม "ส่ง" ถ้าปุ่มเขียนว่า "ทำเครื่องหมายว่าเสร็จสิ้น" แปลว่าไฟล์ยังไม่ขึ้น\n\nถ้าส่งใน Classroom ไม่ได้จริง ๆ เข้าลิงก์ด้านล่าง กดปุ่ม "ส่งรูปที่นี่แทนได้" ในกล่องผลการเรียนของฉัน\n\nส่งทันได้เต็ม ส่งช้าได้ 70%\nเช็กสถานะตัวเอง 👉 ${SITE_URL}`;
+}
+/* งานที่ส่งในเว็บ (คนที่ส่งใน Classroom ไม่ได้) */
+function webList() {
+  const L = sWeb.map((w, i) => [w, i]).filter(([w]) => !sCls || w.cls === sCls); if (!L.length) return '';
+  return `<b>📷 ส่งในเว็บ (${L.length})</b><div class="sw" style="display:block;max-height:320px;overflow:auto">${L.map(([w, i]) => `<div style="padding:6px 0;border-bottom:1px solid #eee4d6;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">${esc(w.cls)} เลขที่ ${esc(w.no)} ${esc(w.name)}<br><small style="color:#7a6d60">${esc(w.work)} · ${w.st === 'ส่งแล้ว' ? `${w.n} ไฟล์ · ${esc(w.when)}` : '🔁 รอส่งใหม่'}</small></span>${w.n ? `<button data-v="${i}">ดูรูป</button>` : ''}${w.st === 'ส่งแล้ว' ? `<button data-r="${i}">ให้ส่งใหม่</button>` : ''}</div>`).join('')}</div>`;
+}
+function box(html) { const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;background:rgba(30,24,18,.6);z-index:70;display:flex;align-items:center;justify-content:center;padding:14px'; o.innerHTML = `<div style="background:#fffdf8;border-radius:16px;padding:16px;width:100%;max-width:720px;max-height:92vh;overflow:auto">${html}<div style="text-align:right;margin-top:10px"><button class="x">ปิด</button></div></div>`; o.querySelector('.x').onclick = () => o.remove(); o.onclick = (e) => { if (e.target === o) o.remove(); }; document.body.appendChild(o); return o; }
+const redo = (sid, work, then) => sc('scoreRedo', [sid, work], (w) => { sWeb = w; if (then) then(); loadScore(); });
+function viewBox(sid, work, who) {
+  sc('scoreView', [sid, work], (L) => {
+    const o = box(`<b>${esc(who)}</b><br><small>${esc(work)}</small><div class="v"></div>`), v = o.querySelector('.v');
+    L.forEach((f) => { const u = URL.createObjectURL(new Blob([Uint8Array.from(atob(f.d), (c) => c.charCodeAt(0))], { type: f.t })); v.insertAdjacentHTML('beforeend', f.t === 'application/pdf' ? `<p><a href="${u}" target="_blank" rel="noopener">เปิดไฟล์ PDF</a></p>` : `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="" style="width:100%;margin-top:10px;border-radius:8px"></a>`); });
+  });
+}
+function workBox(sid) {   // one student's works: ask for a work again when its file will not open
+  const p = S.people.find((x) => x.sid === sid), o = box(`<b>${esc(p.cls)} เลขที่ ${p.no} ${esc(p.name)}</b>${p.works.map(([n, t], i) => { const w = sWeb.find((x) => x.sid === sid && x.work === n); return `<div class="sw" style="margin-top:8px"><span style="flex:1;min-width:160px"><b>${esc(n)}</b><br><small>${esc(t)}</small></span>${w && w.n ? `<button data-s="${i}">ดูรูป</button>` : ''}<button data-w="${i}">ไฟล์เปิดไม่ได้ ให้ส่งใหม่</button></div>`; }).join('')}<small style="color:#7a6d60">กดให้ส่งใหม่แล้ว นักเรียนจะเห็นปุ่มส่งรูปในหน้าผลการเรียน คะแนนงานนั้นกลับเป็นรอจนกว่าจะส่งใหม่</small>`);
+  o.querySelectorAll('[data-w]').forEach((b) => { b.onclick = (e) => sure(e.currentTarget, 'แตะอีกครั้งเพื่อยืนยัน', () => redo(sid, p.works[+b.dataset.w][0], () => o.remove())); });
+  o.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => viewBox(sid, p.works[+b.dataset.s][0], p.name); });
 }
 function scoreCsv() {
   const v = (x) => x == null ? '' : x, W = S.works.filter((w) => w.use).map((w) => w.name);
