@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>ลองเขียน · ฟิสิกส์ ม.4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+body{font-family:Kanit,'Noto Sans Thai',sans-serif;background:#e9eee9;color:#2b2636;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation}
+.q{background:#fffdf8;padding:10px 14px;display:flex;gap:14px;align-items:center;border-bottom:1px solid #d6ddd6}
+.q p{margin:0;font-size:17px;line-height:1.55;flex:1}.q b{color:#21692e;font-weight:600;white-space:nowrap}.q svg{width:190px;flex:none}
+.q.min p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.q.min svg{display:none}
+.q button{min-width:44px;height:44px;border-radius:10px;background:#eef2ee;font-size:15px;padding:0 10px;white-space:nowrap}
+.bar{display:flex;gap:6px;padding:6px 10px;background:#21392a;overflow-x:auto;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+.bar button{height:44px;min-width:44px;padding:0 12px;border-radius:10px;color:#fff;background:rgba(255,255,255,.12);font-size:15px;white-space:nowrap;flex:none;display:flex;align-items:center;gap:6px;justify-content:center}
+.bar button.on{background:#fffdf8;color:#21392a;font-weight:600}.bar button:disabled{opacity:.35}
+.bar i{width:18px;height:18px;border-radius:50%;border:2px solid #fff;display:block}.bar .sp{flex:1;min-width:4px}
+#pad{flex:1;position:relative;overflow:hidden;touch-action:none;min-height:0}
+#pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#live{pointer-events:none}
+#nl{position:absolute;right:12px;bottom:12px;height:52px;padding:0 18px;border-radius:26px;background:#21692e;color:#fff;font-size:16px;font-weight:500;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#sv{position:absolute;left:12px;bottom:12px;font-size:14px;color:#5d6a60;background:rgba(255,253,248,.9);padding:4px 10px;border-radius:12px;pointer-events:none}
+.a{display:flex;gap:8px;align-items:center;background:#fffdf8;padding:8px 12px;border-top:1px solid #d6ddd6;flex-wrap:wrap}
+.a label{font-size:16px}.a input{width:110px;height:46px;border:2px solid #b9c4bb;border-radius:10px;padding:0 10px;font-size:20px;background:#fff;-webkit-user-select:text;user-select:text}
+.a button{height:46px;padding:0 16px;border-radius:10px;background:#21692e;color:#fff;font-weight:500}.a button.g{background:#eef2ee;color:#2b2636}
+#res{font-size:16px;flex:1;min-width:120px}
+.ov{position:fixed;inset:0;background:rgba(20,30,24,.6);display:flex;align-items:center;justify-content:center;padding:14px;z-index:9}.ov>div{background:#fffdf8;border-radius:16px;padding:16px;max-width:760px;width:100%;max-height:94%;overflow:auto;-webkit-overflow-scrolling:touch}
+.ov h2{margin:0 0 8px;font-size:20px;font-weight:600}.ov p{margin:6px 0;font-size:16px;line-height:1.6}.ov img{width:100%;border:1px solid #d6ddd6;border-radius:8px;margin-top:8px;display:block}
+.ov table{width:100%;border-collapse:collapse;font-size:16px}.ov td{padding:7px 4px;border-bottom:1px solid #e3e8e4}.ov td:last-child{text-align:right;font-weight:600}
+.ov .ok{width:100%;height:48px;margin-top:12px;border-radius:10px;background:#21692e;color:#fff}.two{display:grid;grid-template-columns:3fr 2fr;gap:14px}
+@media (max-width:700px){.q svg{display:none}.q p{font-size:15.5px}.a{padding:6px 10px;gap:6px}.a input{width:84px}#res{flex-basis:100%;min-width:0}#res:empty{display:none}.a button.g{height:40px;padding:0 10px;font-size:14px;flex:1}.bar button{padding:0 10px}.two{grid-template-columns:1fr}.a label{font-size:15px}}
+@media (max-height:480px){.q svg{display:none}}
+</style></head><body>
+<div class="q" id="q"><p id="qt"></p><svg viewBox="0 0 190 84" role="img" aria-label="กล่องบนพื้นลื่น มีแรงดึงไปทางขวา"><path d="M4 66H186" stroke="#6a6878" stroke-width="2"/><rect x="18" y="32" width="44" height="34" rx="3" fill="#e0b27c" stroke="#7a5a33" stroke-width="2"/><path d="M62 49h52m-10-6 10 6-10 6" fill="none" stroke="#b33a2a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 76H160m-6-4 6 4-6 4M40 72v8" fill="none" stroke="#21692e" stroke-width="1.6"/><g font-size="13" font-family="Kanit" text-anchor="middle"><text x="40" y="54" id="sm"></text><text x="92" y="38" fill="#b33a2a" id="sf"></text><text x="172" y="80" fill="#21692e" id="ss"></text></g></svg><button id="fold" aria-label="ย่อหรือขยายโจทย์">ย่อ</button></div>
+<div class="bar"><button id="pen" class="on">✏️ ปากกา</button><button id="era">🧽 ยางลบ</button><button id="col" aria-label="เปลี่ยนสี"><i></i></button><button id="wid">เส้นบาง</button><button id="un" aria-label="ย้อนกลับ">↩ ย้อน</button><button id="re" aria-label="ทำซ้ำ">↪</button><span class="sp"></span><button id="pp" aria-label="หน้าก่อน">‹</button><button id="pn" disabled style="opacity:1"></button><button id="pf">›</button><button id="fit">🔍 เต็มหน้า</button></div>
+<div id="pad"><canvas id="base"></canvas><canvas id="live"></canvas><button id="nl">↵ บรรทัดใหม่</button><span id="sv"></span></div>
+<div class="a"><label for="ans">คำตอบ v =</label><input id="ans" inputmode="decimal" autocomplete="off"><span>m/s</span><button id="chk">ตรวจ</button><span id="res"></span><button class="g" id="spd">วัดความลื่น</button><button class="g" id="kru">มุมมองครู</button><button class="g" id="rnd">เลขใหม่</button></div>
+<script>
+const $ = (s) => document.querySelector(s), KEY = 'phy_write_test', PW = 1000, PH = 1400, LINE = 62, MAXP = 4, COL = ['#1d2a6b', '#b3261e', '#222222'], WID = [3.2, 5.2];
+const store = { get: () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }, set: (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); return true; } catch (e) { return false; } } };
+/* ---------- โจทย์สุ่มเลข: เลือก v ก่อน แล้วคิด F ให้ลงตัว ---------- */
+function make() { const r = (a) => a[Math.floor(Math.random() * a.length)]; for (;;) { const m = r([2, 4, 5, 8, 10]), v = r([2, 3, 4, 5, 6]), s = r([2, 4, 5, 8, 10]), F = m * v * v / (2 * s); if (Number.isInteger(F) && F >= 5 && F <= 60) return { m, v, s, F }; } }
+const D = store.get() || { p: make(), pages: [[]] }; let P = D.p, pages = D.pages, pg = 0;
+function drawQ() { $('#qt').innerHTML = `กล่องมวล <b>${P.m} kg</b> อยู่นิ่งบนพื้นราบลื่น ถูกแรงคงตัว <b>${P.F} N</b> ดึงในแนวราบไปได้ไกล <b>${P.s} m</b> จงหาอัตราเร็วของกล่องขณะนั้น แสดงวิธีทำ`; $('#sm').textContent = P.m + ' kg'; $('#sf').textContent = P.F + ' N'; $('#ss').textContent = P.s + ' m'; }
+
+/* ---------- กระดาน: ผืนล่างเก็บเส้นที่เสร็จแล้ว ผืนบนวาดเฉพาะเส้นที่กำลังเขียน ---------- */
+const pad = $('#pad'), bc = $('#base'), lc = $('#live'), bx = bc.getContext('2d', { alpha: false }), lx = lc.getContext('2d', { desynchronized: true });
+let W = 0, H = 0, R = 1, view = { k: 1, x: 0, y: 0 }, tool = 'pen', col = 0, wid = 0, close = true, undo = [], redo = [], seenPen = false;
+const fitK = () => Math.min(1.4, (W - 16) / PW), writeK = () => Math.max(fitK(), W < 700 ? .92 : fitK());
+function clamp() { const w = PW * view.k, h = PH * view.k; view.x = w <= W ? (W - w) / 2 : Math.min(8, Math.max(W - w - 8, view.x)); view.y = h <= H ? 8 : Math.min(8, Math.max(H - h - 70, view.y)); }
+function size() { const r = pad.getBoundingClientRect(), keep = W ? { cx: (W / 2 - view.x) / view.k, y: view.y / view.k } : null; W = r.width; H = r.height; R = Math.min(2, devicePixelRatio || 1); [bc, lc].forEach((c) => { c.width = Math.round(W * R); c.height = Math.round(H * R); }); view.k = close ? writeK() : fitK(); if (keep) { view.x = W / 2 - keep.cx * view.k; view.y = keep.y * view.k; } else { view.x = view.y = 8; } clamp(); paint(); }
+const setT = (x) => x.setTransform(R * view.k, 0, 0, R * view.k, R * view.x, R * view.y);
+/* one stroke = { c, w, p: [x, y, pressure, ...] } with whole numbers, so a full page stays small */
+function seg(x, s, i) {   // the piece of the curve that point i adds
+  const p = s.p, n = p.length / 3, X = (j) => p[j * 3], Y = (j) => p[j * 3 + 1];
+  x.lineWidth = s.w * (p[i * 3 + 2] / 100); x.beginPath();
+  if (n === 1 || i === 0) { x.moveTo(X(0), Y(0)); x.lineTo(X(0) + .1, Y(0)); } else if (i === 1) { x.moveTo(X(0), Y(0)); x.lineTo((X(0) + X(1)) / 2, (Y(0) + Y(1)) / 2); }
+  else { x.moveTo((X(i - 2) + X(i - 1)) / 2, (Y(i - 2) + Y(i - 1)) / 2); x.quadraticCurveTo(X(i - 1), Y(i - 1), (X(i - 1) + X(i)) / 2, (Y(i - 1) + Y(i)) / 2); }
+  x.stroke();
+}
+const tail = (x, s) => { const p = s.p, n = p.length / 3; if (n < 2) return; x.beginPath(); x.moveTo((p[n * 3 - 6] + p[n * 3 - 3]) / 2, (p[n * 3 - 5] + p[n * 3 - 2]) / 2); x.lineTo(p[n * 3 - 3], p[n * 3 - 2]); x.stroke(); };
+function pen(x, s) { x.lineCap = x.lineJoin = 'round'; x.strokeStyle = COL[s.c]; }
+function stroke(x, s) { pen(x, s); const n = s.p.length / 3; if (s.flat) { x.lineWidth = s.w; x.beginPath(); x.moveTo(s.p[0], s.p[1]); if (n === 1) x.lineTo(s.p[0] + .1, s.p[1]); for (let i = 1; i < n; i++) { const a = i * 3, b = Math.min(n - 1, i + 1) * 3; x.quadraticCurveTo(s.p[a], s.p[a + 1], (s.p[a] + s.p[b]) / 2, (s.p[a + 1] + s.p[b + 1]) / 2); } x.stroke(); } else { for (let i = 0; i < n; i++) seg(x, s, i); tail(x, s); } }
+function sheet(x) { x.fillStyle = '#fffefa'; x.fillRect(0, 0, PW, PH); x.lineWidth = 1.2; x.strokeStyle = '#cfdcec'; x.beginPath(); for (let y = LINE * 1.5; y < PH - 20; y += LINE) { x.moveTo(20, y); x.lineTo(PW - 20, y); } x.stroke(); x.strokeStyle = '#efc4bd'; x.beginPath(); x.moveTo(70, 0); x.lineTo(70, PH); x.stroke(); }
+let due = false; function paint() { if (due) return; due = true; requestAnimationFrame(() => { due = false; bx.setTransform(1, 0, 0, 1, 0, 0); bx.fillStyle = '#e9eee9'; bx.fillRect(0, 0, bc.width, bc.height); setT(bx); sheet(bx); pages[pg].forEach((s) => stroke(bx, s)); }); }
+const wipe = () => { lx.setTransform(1, 0, 0, 1, 0, 0); lx.clearRect(0, 0, lc.width, lc.height); };
+
+/* ---------- บันทึกหลังยกปากกา ---------- */
+let sT = 0; function save() { clearTimeout(sT); $('#sv').textContent = '…'; sT = setTimeout(() => { $('#sv').textContent = store.set({ p: P, pages }) ? 'บันทึกในเครื่องแล้ว ✓' : 'บันทึกไม่ได้'; }, 350); buttons(); }
+function act(a) { undo.push(a); if (undo.length > 200) undo.shift(); redo = []; }
+function apply(a, back) { const L = pages[a.pg]; if (!L) return; pg = a.pg; if ((a.t === 'add') !== back) a.s.forEach((s) => L.push(s)); else a.s.forEach((s) => { const i = L.lastIndexOf(s); if (i >= 0) L.splice(i, 1); }); paint(); save(); }
+
+/* ---------- ความลื่นของเครื่องนี้ ---------- */
+const M = { gap: [], lag: [], pts: 0, ms: 0, n: 0 }; let fr = 0; const tick = (t) => { if (!cur) { fr = 0; return; } if (fr) M.gap.push(t - fr); fr = t; if (M.gap.length > 3000) M.gap.splice(0, 1000); requestAnimationFrame(tick); };
+const pct = (a, q) => a.length ? [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * q)] : 0;
+
+/* ---------- นิ้วและปากกา ---------- */
+const pts = new Map(); let cur = null, curId = null, t0 = 0, pinch = null, gone = null, panId = null, idle = 0;
+const at = (e) => { const r = padR; return [(e.clientX - r.left - view.x) / view.k, (e.clientY - r.top - view.y) / view.k]; }; let padR = { left: 0, top: 0 };
+function add(e) { const [x, y] = at(e), p = cur.p, n = p.length; if (n && Math.hypot(x - p[n - 3], y - p[n - 2]) * view.k < .9) return; const pr = cur.flat ? 100 : Math.round(55 + 80 * Math.min(1, e.pressure || .5)); p.push(Math.round(x * 10) / 10, Math.round(y * 10) / 10, n ? Math.round((p[n - 1] + pr) / 2) : pr); M.pts++; seg(lx, cur, p.length / 3 - 1); }
+function rub(e) { const [x, y] = at(e), L = pages[pg], rad = 16 / view.k; for (let i = L.length - 1; i >= 0; i--) { const p = L[i].p; for (let j = 0; j < p.length; j += 3) { const a = Math.max(0, j - 3), dx = p[j] - p[a], dy = p[j + 1] - p[a + 1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((x - p[a]) * dx + (y - p[a + 1]) * dy) / l)) : 0; if (Math.hypot(x - p[a] - t * dx, y - p[a + 1] - t * dy) < rad) { gone.push(L[i]); L.splice(i, 1); paint(); break; } } } }
+function start2() { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, k: view.k, wx: ((a.x + b.x) / 2 - view.x) / view.k, wy: ((a.y + b.y) / 2 - view.y) / view.k }; }
+const loc = (e) => ({ x: e.clientX - padR.left, y: e.clientY - padR.top });
+bc.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); padR = pad.getBoundingClientRect(); clearTimeout(idle);
+  if (e.pointerType === 'pen' && !seenPen) { seenPen = true; $('#sv').textContent = 'ใช้ปากกาแล้ว นิ้วใช้เลื่อนกระดาษ'; }
+  if (e.pointerType === 'touch') {
+    pts.set(e.pointerId, loc(e));
+    if (curId !== null && !curTouch) return;                                     // palm while the pen writes
+    if (pts.size === 2) { if (cur) { if (performance.now() - t0 < 300 || cur.p.length < 30) { cur = null; curId = null; wipe(); } else end(); } if (gone) finishRub(); panId = null; start2(); return; }
+    if (pts.size > 2) return; if (seenPen) { panId = e.pointerId; return; }
+  } else if (e.button > 0) return;
+  if (curId !== null) return; try { bc.setPointerCapture(e.pointerId); } catch (x) {} curId = e.pointerId; curTouch = e.pointerType === 'touch'; t0 = performance.now();
+  if (tool === 'era') { gone = []; rub(e); return; }
+  cur = { c: col, w: WID[wid], p: [] }; if (e.pointerType !== 'pen') cur.flat = 1; setT(lx); pen(lx, cur); add(e); fr = 0; requestAnimationFrame(tick);
+}); let curTouch = false;
+bc.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch' && pts.has(e.pointerId)) {
+    const o = pts.get(e.pointerId), n = loc(e); pts.set(e.pointerId, n);
+    if (pinch && pts.size >= 2) { const [a, b] = [...pts.values()]; view.k = Math.max(fitK() * .9, Math.min(3, pinch.k * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d)); view.x = (a.x + b.x) / 2 - pinch.wx * view.k; view.y = (a.y + b.y) / 2 - pinch.wy * view.k; clamp(); paint(); return; }
+    if (panId === e.pointerId) { view.x += n.x - o.x; view.y += n.y - o.y; clamp(); paint(); return; }
+  }
+  if (e.pointerId !== curId) return; const L = e.getCoalescedEvents ? e.getCoalescedEvents() : []; const all = L.length ? L : [e];
+  if (gone) { all.forEach(rub); return; } if (!cur) return; all.forEach(add); M.lag.push(Math.max(0, performance.now() - e.timeStamp)); if (M.lag.length > 3000) M.lag.splice(0, 1000);
+});
+function finishRub() { if (gone.length) { act({ t: 'del', pg, s: gone }); save(); } gone = null; curId = null; }
+function end() {
+  const s = cur; cur = null; curId = null; if (!s || !s.p.length) { wipe(); return; } setT(lx); pen(lx, s); lx.lineWidth = s.w * (s.p[s.p.length - 1] / 100); tail(lx, s);
+  M.ms += performance.now() - t0; M.n++; pages[pg].push(s); act({ t: 'add', pg, s: [s] });
+  if (!due) { bx.setTransform(1, 0, 0, 1, 0, 0); bx.drawImage(lc, 0, 0); } else paint(); wipe(); save();
+  if (close && W < 700) { const ex = s.p[s.p.length - 3] * view.k + view.x; if (ex > W * .72) idle = setTimeout(() => slide(view.x - W * .5, view.y), 650); }   // on a phone the paper follows the writing
+}
+function up(e) { const was = pts.delete(e.pointerId); if (panId === e.pointerId) panId = null; if (pinch) { if (pts.size < 2) { pinch = null; close = view.k > fitK() * 1.05; label(); } if (was) return; } if (e.pointerId !== curId) return; if (gone) finishRub(); else end(); }
+bc.addEventListener('pointerup', up); bc.addEventListener('pointercancel', (e) => { if (e.pointerId === curId && cur) { cur = null; curId = null; wipe(); } up(e); });
+['touchstart', 'touchmove', 'touchend'].forEach((n) => pad.addEventListener(n, (e) => { if (e.target === bc) e.preventDefault(); }, { passive: false }));
+['gesturestart', 'contextmenu', 'dblclick'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault()));
+function slide(x, y) { const a = { ...view }, t = performance.now(); view.x = x; view.y = y; clamp(); const b = { x: view.x, y: view.y }; const go = () => { if (cur || pinch) { return; } const u = Math.min(1, (performance.now() - t) / 160), q = u * (2 - u); view.x = a.x + (b.x - a.x) * q; view.y = a.y + (b.y - a.y) * q; paint(); if (u < 1) requestAnimationFrame(go); }; view.x = a.x; view.y = a.y; go(); }
+
+/* ---------- ปุ่ม ---------- */
+function label() { $('#fit').textContent = close ? '🔍 เต็มหน้า' : '🔍 ซูมเขียน'; $('#nl').style.display = close && PW * view.k > W ? '' : 'none'; }
+function buttons() { $('#un').disabled = !undo.length; $('#re').disabled = !redo.length; $('#pn').textContent = `หน้า ${pg + 1}/${pages.length}`; $('#pp').disabled = !pg; $('#pf').textContent = pg === pages.length - 1 ? '＋ เพิ่มหน้า' : '›'; $('#pf').disabled = pg === pages.length - 1 && pages.length >= MAXP; $('#pen').classList.toggle('on', tool === 'pen'); $('#era').classList.toggle('on', tool === 'era'); $('#col i').style.background = COL[col]; $('#wid').textContent = wid ? 'เส้นหนา' : 'เส้นบาง'; label(); }
+$('#pen').onclick = () => { tool = 'pen'; buttons(); }; $('#era').onclick = () => { tool = tool === 'era' ? 'pen' : 'era'; buttons(); }; $('#col').onclick = () => { col = (col + 1) % COL.length; tool = 'pen'; buttons(); }; $('#wid').onclick = () => { wid = 1 - wid; buttons(); };
+$('#un').onclick = () => { const a = undo.pop(); if (a) { redo.push(a); apply(a, true); } }; $('#re').onclick = () => { const a = redo.pop(); if (a) { undo.push(a); apply(a, false); } };
+const page = (n) => { pg = n; view.x = view.y = 8; clamp(); paint(); buttons(); }; $('#pp').onclick = () => pg && page(pg - 1); $('#pf').onclick = () => { if (pg === pages.length - 1) { if (pages.length >= MAXP) return; pages.push([]); save(); } page(pg + 1); };
+$('#fit').onclick = () => { close = !close; if (close && writeK() <= fitK()) view.k = Math.min(3, fitK() * 1.6); else view.k = close ? writeK() : fitK(); if (close) { let b = 0; pages[pg].forEach((s) => { for (let i = 1; i < s.p.length; i += 3) b = Math.max(b, s.p[i]); }); view.x = 8; view.y = Math.min(8, H * .4 - b * view.k); } clamp(); paint(); buttons(); };
+$('#nl').onclick = () => { clearTimeout(idle); const L = pages[pg], s = L[L.length - 1]; let y = LINE; if (s) { let b = 0; for (let i = 1; i < s.p.length; i += 3) b = Math.max(b, s.p[i]); y = b; } slide(8, Math.min(8, H * .35 - y * view.k)); };
+$('#fold').onclick = () => { const m = $('#q').classList.toggle('min'); $('#fold').textContent = m ? 'ดูโจทย์' : 'ย่อ'; size(); };
+$('#chk').onclick = () => { const v = parseFloat($('#ans').value.replace(',', '.')); $('#res').textContent = isNaN(v) ? 'พิมพ์ตัวเลขก่อน' : Math.abs(v - P.v) <= P.v * .02 ? '✅ ถูกต้อง' : '❌ ยังไม่ถูก'; $('#ans').blur(); };
+const pop = (h) => { const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = `<div>${h}<button class="ok">ปิด</button></div>`; o.querySelector('.ok').onclick = () => o.remove(); document.body.appendChild(o); };
+$('#rnd').onclick = () => { if (!confirmTwo($('#rnd'), 'ลบที่เขียน?')) return; P = make(); pages = [[]]; undo = []; redo = []; $('#ans').value = ''; $('#res').textContent = ''; drawQ(); page(0); save(); };
+function confirmTwo(b, t) { if (b.dataset.ok) { b.dataset.ok = ''; b.textContent = b.dataset.o; return true; } b.dataset.o = b.textContent; b.dataset.ok = 1; b.textContent = t; setTimeout(() => { if (b.dataset.ok) { b.dataset.ok = ''; b.textContent = b.dataset.o; } }, 3000); return false; }
+$('#spd').onclick = () => {
+  if (M.n < 5) return pop('<h2>เขียนก่อนสัก 5 เส้น</h2><p>เขียนตามปกติ แล้วกดปุ่มนี้อีกครั้ง ระบบจะบอกว่าเครื่องนี้เขียนลื่นแค่ไหน</p>');
+  const g = pct(M.gap, .95), l = pct(M.lag, .95), r = Math.round(M.pts / (M.ms / 1000)), v = g < 24 && l < 25 ? ['🟢 ลื่น', 'ใช้สอบได้'] : g < 45 && l < 50 ? ['🟡 พอใช้ได้', 'อาจรู้สึกหน่วงบ้าง'] : ['🔴 กระตุก', 'แนะนำให้ใช้เครื่องอื่น'];
+  pop(`<h2>${v[0]}</h2><p>${v[1]} · แคปหน้านี้ส่งให้ครูได้เลย</p><table><tr><td>ภาพขยับช้าสุด (95%)</td><td>${g.toFixed(0)} ms</td></tr><tr><td>รอวาดเส้น (95%)</td><td>${l.toFixed(0)} ms</td></tr><tr><td>จุดต่อวินาที</td><td>${r}</td></tr><tr><td>เขียนไปแล้ว</td><td>${M.n} เส้น</td></tr><tr><td>ใช้</td><td>${seenPen ? 'ปากกา' : 'นิ้วหรือเมาส์'}</td></tr><tr><td>จอ</td><td>${innerWidth}×${innerHeight} · ${devicePixelRatio}x</td></tr><tr><td>ขนาดที่เก็บ</td><td>${Math.ceil(JSON.stringify(pages).length / 1024)} KB</td></tr></table><p style="font-size:14px;color:#6a6878">ตัวเลขนี้วัดในหน้าเว็บ ยังไม่รวมเวลาที่จอแสดงผล ความรู้สึกตอนเขียนจริงสำคัญกว่า</p>`);
+};
+$('#kru').onclick = () => {   // what the teacher would see when marking
+  const im = pages.map((L) => { const c = document.createElement('canvas'); c.width = PW; c.height = PH; const x = c.getContext('2d'); sheet(x); L.forEach((s) => stroke(x, s)); return `<img alt="" src="${c.toDataURL('image/png')}">`; }).join(''), a = parseFloat($('#ans').value);
+  pop(`<h2>มุมมองครูตอนตรวจ</h2><div class="two"><div>${im}</div><div><p><b>เฉลยของคนนี้</b></p><p>W = ΔE<sub>k</sub></p><p>Fs = ½mv²</p><p>${P.F} × ${P.s} = ½ × ${P.m} × v²</p><p>v² = ${P.v * P.v}</p><p><b>v = ${P.v} m/s</b></p><p>คำตอบที่พิมพ์: ${isNaN(a) ? '-' : a + ' m/s ' + (Math.abs(a - P.v) <= P.v * .02 ? '✅' : '❌')}</p></div></div>`);
+};
+drawQ(); buttons(); new ResizeObserver(size).observe(pad); size(); label();
+addEventListener('pagehide', () => store.set({ p: P, pages }));
+window.__t = { get pages() { return pages; }, get view() { return view; }, P: () => P, M };
+</script></body></html>
