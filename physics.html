@@ -10,6 +10,7 @@ html,body{margin:0;height:100%;overscroll-behavior:none}
 body{font-family:Sarabun,'Noto Sans Thai',sans-serif;background:#eef1f6;color:#1c2333;font-size:18px;line-height:1.65;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .hide{display:none!important}.nw{white-space:nowrap}
 button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:10px 16px;min-height:46px;cursor:pointer;background:#1f4fa3;color:#fff}
+textarea{-webkit-user-select:text;user-select:text;width:100%;font:inherit;border:1.5px solid #c3cbdb;border-radius:12px;padding:10px 12px;min-height:84px}.sc5{display:flex;gap:6px;margin:6px 0 2px}.sc5 button{flex:1;padding:6px 0;background:#fff;color:#1c2333;border:1.5px solid #c3cbdb}.sc5 button.on,.chk button.on{background:#1f4fa3;border-color:#1f4fa3;color:#fff}.ends{display:flex;justify-content:space-between;color:#59627a;font-size:15px}.chk{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}.chk button{background:#fff;color:#1c2333;border:1.5px solid #c3cbdb;font-weight:400;font-size:16px;padding:6px 13px;min-height:44px}.rq{margin-top:16px;font-weight:600}
 button.g{background:#fff;color:#1c2333;border:1.5px solid #c3cbdb}button:disabled{opacity:.45}button.r{background:#b3261e}
 .box{max-width:560px;margin:0 auto;padding:16px}.card{background:#fff;border:1px solid #d7ddea;border-radius:16px;padding:18px;margin-bottom:14px}
 h1{font-size:24px;margin:0 0 6px;line-height:1.35}h2{font-size:20px;margin:0 0 6px}.mut{color:#59627a;font-size:16px}.bad{color:#b3261e}
@@ -52,12 +53,14 @@ const LS = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } c
 const api = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a)), wait = (ms) => new Promise((r) => setTimeout(r, ms)), lost = (e) => /เชื่อมต่อ/.test(e.message);
 const sess = LS.get('esci_sess'), ABC = ['ก', 'ข', 'ค', 'ง', 'จ'];
 let INFO = null, X = null, cur = 0, ans = {}, tq = {}, leaves = 0, idle = 0, rev = 0, auto = 0, endAt = 0, photoAt = 0, inExam = false, set = null, busy = false, seen = 0;
-const key = () => 'phys_' + sess.me.sid, pack = () => ({ sid: sess.me.sid, token: sess.token, ans, t: tq, leaves, idle, auto, rev });
+const TRY = /[?&]try\b/.test(location.search), IDX = TRY ? [0, 20] : [...Array(22).keys()], pos = () => IDX.indexOf(cur);   // ?try = writing practice: no exam, no clock, no watching, ends with a review
+const key = () => (TRY ? 'phystry_' : 'phys_') + sess.me.sid, pack = () => ({ sid: sess.me.sid, token: sess.token, ans, t: tq, leaves, idle, auto, rev });
 
 /* ---------- หน้าก่อนเข้าสอบ ---------- */
 function gate(msg) {
   $('#app').classList.add('hide'); $('#gate').classList.remove('hide'); const g = $('#gate'), home = '<p><a href="index.html">← กลับหน้าหลัก</a></p>';
   if (!sess || !sess.me) { g.innerHTML = `<div class="card"><h1>สอบกลางภาค ฟิสิกส์</h1><p>เข้าสู่ระบบที่หน้าหลักก่อน</p>${home}</div>`; return; }
+  if (TRY) return tryGate();
   const me = sess.me, head = `<h1>สอบกลางภาค ฟิสิกส์</h1><p class="mut">${esc(me.name)} · ${esc(me.cls)} เลขที่ ${esc(me.no)}</p>`, err = msg ? `<p class="bad"><b>${esc(msg)}</b></p>` : '';
   if (!INFO) { g.innerHTML = `<div class="card">${head}${err || '<p>กำลังโหลด…</p>'}${err ? '<button id="re">ลองใหม่</button>' : ''}${home}</div>`; if ($('#re')) $('#re').onclick = info; return; }
   if (INFO.st === 'done') { g.innerHTML = `<div class="card">${head}<h2>✅ ส่งข้อสอบแล้ว</h2><p>คะแนนจะขึ้นที่หน้าหลัก หลังครูตรวจข้อเขียนและประกาศ</p>${home}</div>`; return; }
@@ -86,17 +89,17 @@ function open(r) {
 
 /* ---------- ทำข้อสอบ ---------- */
 const did = () => Object.keys(ans).filter((k) => ans[k] >= 0).length;
-function nav() { $('#nav').innerHTML = [...Array(22)].map((_, i) => `<button data-i="${i}" class="${i === cur ? 'on' : (i < 20 ? ans[i] >= 0 : hasInk(i)) ? 'a' : ''}">${i < 20 ? i + 1 : 'เขียน ' + (i - 19)}</button>`).join(''); document.querySelectorAll('#nav button').forEach((b) => { b.onclick = () => show(+b.dataset.i); }); const b = $('#nav .on'), n = $('#nav'); n.scrollLeft = b.offsetLeft - n.offsetLeft - n.clientWidth / 2 + b.offsetWidth / 2; $('#cnt').textContent = `ตอบ ${did()}/20`; }
+function nav() { $('#nav').innerHTML = IDX.map((i) => `<button data-i="${i}" class="${i === cur ? 'on' : (i < 20 ? ans[i] >= 0 : hasInk(i)) ? 'a' : ''}">${TRY ? (i ? '2. ลองข้อเขียน' : '1. ลองกระดาษทด') : i < 20 ? i + 1 : 'เขียน ' + (i - 19)}</button>`).join(''); document.querySelectorAll('#nav button').forEach((b) => { b.onclick = () => show(+b.dataset.i); }); const b = $('#nav .on'), n = $('#nav'); n.scrollLeft = b.offsetLeft - n.offsetLeft - n.clientWidth / 2 + b.offsetWidth / 2; $('#cnt').textContent = TRY ? '' : `ตอบ ${did()}/20`; }
 const fig = (f) => f ? `<img class="fig" alt="รูปประกอบโจทย์" src="data:image/png;base64,${X.fig[f]}">` : '', G10 = '<span class="nw">g = 10 m/s²</span>';
-const written = (i) => { const w = X.w[i]; return `<div class="num"><b>ข้อเขียน ${i + 1}</b><span>5 คะแนน · กำหนด ${G10}</span></div><p class="qt">${md(w.t)}</p>${fig(w.f)}${w.p.map((p) => `<div class="sub"><div>${md(p[0])}</div><span>${p[1]} คะแนน</span></div>`).join('')}`; };
+const written = (i) => { const w = X.w[i]; return `<div class="num"><b>${TRY ? 'ลองข้อเขียน' : `ข้อเขียน ${i + 1}`}</b><span>${TRY ? '' : `5 คะแนน · กำหนด ${G10}`}</span></div><p class="qt">${md(w.t)}</p>${fig(w.f)}${w.p.map((p) => `<div class="sub"><div>${md(p[0])}</div><span>${TRY ? '' : p[1] + ' คะแนน'}</span></div>`).join('')}`; };
 function spent() { if (X && X.st === 'mc' && cur < 20 && seen) { tq[cur] = (tq[cur] || 0) + Math.round((Date.now() - seen) / 1000); } seen = Date.now(); }
 function show(i) {
   spent(); if (ln) { endStroke(); wrote(); } if (cur >= 20 && cur !== i) inkSoon(300); cur = i; nav(); const box = $('#q .in');
-  if (i < 20) { const q = X.q[i]; box.innerHTML = `<div class="num"><b>ข้อ ${i + 1}</b><span>กำหนด ${G10}</span></div><p class="qt">${md(q.t)}</p>${fig(q.f)}${q.o.map((o, k) => `<button class="op ${ans[i] === k ? 'on' : ''}" data-k="${k}"><i>${ABC[k]}</i><span>${md(o)}</span></button>`).join('')}`; box.querySelectorAll('.op').forEach((b) => { b.onclick = () => { ans[i] = ans[i] === +b.dataset.k ? -1 : +b.dataset.k; box.querySelectorAll('.op').forEach((x) => x.classList.toggle('on', ans[i] === +x.dataset.k)); nav(); changed(); }; }); }
+  if (i < 20) { const q = X.q[i]; box.innerHTML = `<div class="num"><b>${TRY ? 'ลองกระดาษทด' : `ข้อ ${i + 1}`}</b><span>${TRY ? '' : `กำหนด ${G10}`}</span></div><p class="qt">${md(q.t)}</p>${fig(q.f)}${q.o.map((o, k) => `<button class="op ${ans[i] === k ? 'on' : ''}" data-k="${k}"><i>${ABC[k]}</i><span>${md(o)}</span></button>`).join('')}`; box.querySelectorAll('.op').forEach((b) => { b.onclick = () => { ans[i] = ans[i] === +b.dataset.k ? -1 : +b.dataset.k; box.querySelectorAll('.op').forEach((x) => x.classList.toggle('on', ans[i] === +x.dataset.k)); nav(); changed(); }; }); }
   else box.innerHTML = written(i - 20);
-  $('#q').scrollTop = 0; $('#bP').disabled = !i; $('#bN').textContent = i < 21 ? 'ถัดไป' : 'ส่งข้อสอบ'; $('#bN').classList.remove('hide'); $('#bP').classList.remove('hide'); padFor(); 
+  $('#q').scrollTop = 0; $('#bP').disabled = !pos(); $('#bN').textContent = pos() < IDX.length - 1 ? 'ถัดไป' : TRY ? 'เสร็จแล้ว รีวิว' : 'ส่งข้อสอบ'; $('#bN').classList.remove('hide'); $('#bP').classList.remove('hide'); padFor(); 
 }
-$('#bP').onclick = () => X.st === 'mc' && cur && show(cur - 1); $('#bN').onclick = () => X.st === 'mc' && (cur < 21 ? show(cur + 1) : askLock());
+$('#bP').onclick = () => X.st === 'mc' && pos() && show(IDX[pos() - 1]); $('#bN').onclick = () => X.st === 'mc' && (pos() < IDX.length - 1 ? show(IDX[pos() + 1]) : TRY ? review() : askLock());
 function pop(h, red) { const o = document.createElement('div'); o.className = 'ov' + (red ? ' red' : ''); o.innerHTML = `<div>${h}</div>`; document.body.appendChild(o); return o; }
 function askLock() {
   const un = [...Array(20).keys()].filter((i) => !(ans[i] >= 0)).map((i) => i + 1), no = [20, 21].filter((i) => !hasInk(i)).map((i) => i - 19), o = pop(`<h2>ส่งข้อสอบเลยไหม</h2>${un.length ? `<p class="bad"><b>ปรนัยยังไม่ตอบ ${un.length} ข้อ</b> ข้อ ${un.join(', ')}</p>` : ''}${no.length ? `<p class="bad"><b>ยังไม่ได้เขียนข้อเขียน ${no.join(' และ ')}</b></p>` : ''}${un.length || no.length ? '' : '<p>ทำครบทุกข้อแล้ว</p>'}<p>ส่งแล้ว<b>กลับมาแก้ไม่ได้</b></p><div class="row"><button class="g">กลับไปทำต่อ</button><button class="y">ส่งข้อสอบ</button></div>`);
@@ -112,12 +115,12 @@ async function lockMc(why) {   // the writing first, then the answers; keeps try
 let INK = { 20: 0, 21: 0 }, SENT = { 20: 0, 21: 0 }, WID = {}, inkLine = Promise.resolve(), inkT = 0;
 const strokes = (i) => (PADS[i] || []).filter((s) => !s.del), hasInk = (i) => strokes(i).length > 0;
 async function inkSend(must) { for (const i of [20, 21]) { const v = INK[i] || 0; if (v <= (SENT[i] || 0)) continue; try { const r = await api('physInk', { sid: sess.me.sid, token: sess.token, q: i - 19, rev: v, w: WID[i] || 400, s: strokes(i) }); if (r === 'ok') SENT[i] = v; if (!must) $('#sv').textContent = 'บันทึกแล้ว ✓'; } catch (e) { if (must) throw e; $('#sv').textContent = lost(e) ? 'เน็ตหลุด เก็บในเครื่องไว้แล้ว' : e.message; inkSoon(12000); return; } } }
-function inkSoon(ms) { clearTimeout(inkT); inkT = setTimeout(() => { if (X && X.st === 'mc' && !locking) { inkLine = inkLine.then(() => locking ? 0 : inkSend()); } }, ms + Math.random() * 4000); }
+function inkSoon(ms) { clearTimeout(inkT); if (TRY) return; inkT = setTimeout(() => { if (X && X.st === 'mc' && !locking) { inkLine = inkLine.then(() => locking ? 0 : inkSend()); } }, ms + Math.random() * 4000); }
 
 /* ---------- บันทึก ---------- */
 let dirty = false, sT = 0, sending = false;
 function keep(out) { if (X) LS.set(key(), { id: X.id, ans, t: tq, rev, leaves, idle, pads: PADS, ink: INK, wid: WID, out: out ? Date.now() : 0 }); }
-function changed() { rev++; keep(); dirty = true; $('#sv').textContent = 'กำลังบันทึก…'; clearTimeout(sT); sT = setTimeout(push, 1500 + Math.random() * 1500); }
+function changed() { rev++; keep(); if (TRY) return; dirty = true; $('#sv').textContent = 'กำลังบันทึก…'; clearTimeout(sT); sT = setTimeout(push, 1500 + Math.random() * 1500); }
 async function push() { if (sending || !dirty || X.st !== 'mc' || locking) return; sending = true; dirty = false; try { const r = await api('physSave', pack()); if (r === 'closed' && X.st === 'mc' && !locking) { sending = false; return lockMc(); } $('#sv').textContent = dirty ? 'กำลังบันทึก…' : 'บันทึกแล้ว ✓'; } catch (e) { dirty = true; $('#sv').textContent = 'เน็ตหลุด เก็บในเครื่องไว้แล้ว'; clearTimeout(sT); sT = setTimeout(push, 6000 + Math.random() * 4000); } sending = false; if (dirty) { clearTimeout(sT); sT = setTimeout(push, 3000); } }
 
 /* ---------- เวลา ---------- */
@@ -138,7 +141,7 @@ function padFor() {   // on a written question the answer sheet is always open
 $('#bT').onclick = () => { wantPad = !wantPad; padFor(); }; $('#pX').onclick = () => { if (cur >= 20) { const f = $('#main').classList.toggle('full'); $('#pX').textContent = f ? 'ดูโจทย์' : 'ขยาย'; drawPad(true); } else { wantPad = false; padFor(); } };
 $('#pPen').onclick = $('#pEra').onclick = (e) => { era = e.currentTarget.id === 'pEra'; $('#pPen').classList.toggle('on', !era); $('#pEra').classList.toggle('on', era); };
 const roll = (y) => { SY[cur] = Math.max(0, Math.min(PH - ph / pk, y)); drawPad(true); }; $('#pDn').onclick = () => roll(sy() + ph / pk * .6); $('#pUp').onclick = () => roll(sy() - ph / pk * .6);
-function wrote() { clearTimeout(padT); padT = setTimeout(() => keep(), 700); if (cur >= 20) { INK[cur] = Math.max(INK[cur] || 0, SENT[cur] || 0) + 1; $('#sv').textContent = 'กำลังบันทึก…'; inkSoon(6000); const b = $(`#nav [data-i="${cur}"]`); if (b) b.classList.toggle('a', hasInk(cur)); } }
+function wrote() { clearTimeout(padT); padT = setTimeout(() => keep(), 700); if (cur >= 20) { INK[cur] = Math.max(INK[cur] || 0, SENT[cur] || 0) + 1; if (!TRY) $('#sv').textContent = 'กำลังบันทึก…'; inkSoon(6000); const b = $(`#nav [data-i="${cur}"]`); if (b) b.classList.toggle('a', hasInk(cur)); } }
 $('#pUn').onclick = () => { const L = pg(), a = L.pop(); if (a && a.del) a.del.forEach((s) => L.push(s)); if (a) { drawPad(true); wrote(); } };
 function trace(x, s) { x.beginPath(); const n = s.length; x.moveTo(s[0], s[1]); if (n < 4) x.lineTo(s[0] + .1, s[1]); for (let i = 2; i < n; i += 2) { const j = Math.min(n - 2, i + 2); x.quadraticCurveTo(s[i], s[i + 1], (s[i] + s[j]) / 2, (s[i + 1] + s[j + 1]) / 2); } x.stroke(); }
 const pen = (x) => { const R = cv.width / pw; x.setTransform(R * pk, 0, 0, R * pk, 0, -sy() * R * pk); x.strokeStyle = '#1d2a6b'; x.lineWidth = 2; x.lineCap = x.lineJoin = 'round'; };
@@ -147,7 +150,8 @@ function base() {   // everything already written, drawn once; while a line is b
   pk = pw / W(); const t = sy(), e = t + ph / pk; bx.setTransform(1, 0, 0, 1, 0, 0); bx.fillStyle = '#fffefa'; bx.fillRect(0, 0, a, b); pen(bx); bx.strokeStyle = '#dbe5f3'; bx.lineWidth = 1; bx.beginPath(); for (let y = Math.ceil(t / 34) * 34; y < e; y += 34) { bx.moveTo(0, y); bx.lineTo(1000, y); } bx.stroke(); pen(bx);
   pg().forEach((s) => { if (s.del) return; for (let i = 1; i < s.length; i += 2) if (s[i] > t - 60 && s[i] < e + 60) { trace(bx, s); return; } });
 }
-let needBase = true; function drawPad(all) { if (all) needBase = true; if (!isPad() || due) return; due = true; requestAnimationFrame(() => { due = false; if (!isPad()) return; if (needBase) { needBase = false; base(); } cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(bs, 0, 0); if (ln) { pen(cx); trace(cx, ln); } }); }
+let lastT = 0, fN = 0, fT = 0;   // how smoothly the line is drawn, for the practice review
+let needBase = true; function drawPad(all) { if (all) needBase = true; if (!isPad() || due) return; due = true; requestAnimationFrame((t) => { due = false; if (!isPad()) return; if (ln) { const g = t - lastT; if (g > 0 && g < 250) { fN++; fT += g; } lastT = t; } if (needBase) { needBase = false; base(); } cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(bs, 0, 0); if (ln) { pen(cx); trace(cx, ln); } }); }
 const loc = (e) => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / pk * 10) / 10, Math.round(((e.clientY - r.top) / pk + sy()) * 10) / 10]; };
 function rub(x, y) { const L = pg(), hit = L.filter((s) => { if (s.del) return false; for (let i = 0; i < s.length; i += 2) { const a = Math.max(0, i - 2), dx = s[i] - s[a], dy = s[i + 1] - s[a + 1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((x - s[a]) * dx + (y - s[a + 1]) * dy) / l)) : 0; if (Math.hypot(x - s[a] - t * dx, y - s[a + 1] - t * dy) < 12) return true; } return false; }); if (hit.length) { PADS[cur] = L.filter((s) => !hit.includes(s)); PADS[cur].push({ del: hit }); drawPad(true); } }
 function endStroke() { if (ln) { pg().push(ln); if (!needBase) { pen(bx); trace(bx, ln); } ln = null; } pid = null; }
@@ -167,11 +171,11 @@ const up = (e) => { pts.delete(e.pointerId); if (pan && e.pointerId === pan.id) 
 let away = false, splitAway = false, lastLeave = 0, lastTouch = Date.now(), awayCheck = 0, pollOK = true, unload = false, wl = null;
 async function awake() { try { if (navigator.wakeLock && !document.hidden) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { if (!document.hidden) wl = null; }); } } catch (e) { wl = null; } }
 function leftPage(why, force) {
-  if (!inExam || (!force && Date.now() - lastLeave < 3000)) return; lastLeave = Date.now(); leaves++; rev++; if (leaves >= 2) { auto = 1; keep(); lockMc('ออกจากหน้าครั้งที่ 2 กำลังส่งข้อสอบ…'); return; } changed();
+  if (TRY || !inExam || (!force && Date.now() - lastLeave < 3000)) return; lastLeave = Date.now(); leaves++; rev++; if (leaves >= 2) { auto = 1; keep(); lockMc('ออกจากหน้าครั้งที่ 2 กำลังส่งข้อสอบ…'); return; } changed();
   const o = pop(`<b style="font-size:26px">⚠️ ตรวจพบการ${why}</b><p>นี่คือการเตือนครั้งเดียว<br>ถ้าทำอีก ระบบจะ<b>ส่งข้อสอบทันที</b></p><button>เข้าใจแล้ว ทำต่อ</button>`, true); o.querySelector('button').onclick = (e) => { if (splitView()) e.target.textContent = 'ยังเปิดจอคู่อยู่ ทำให้เต็มจอก่อน'; else o.remove(); };
 }
-function gone() { if (!inExam || away || unload) return; away = true; clearTimeout(awayCheck); awayCheck = 0; if (document.hidden && !wl && Date.now() - lastTouch > 25000) { idle++; rev++; changed(); return; } leftPage('ออกจากหน้าสอบ'); }   // no wake lock and no touch for 25 s: the screen most likely switched itself off
-function goneAway() { if (!inExam || away || awayCheck) return; if (Date.now() - lastTouch < 700) { pollOK = false; return; } awayCheck = setTimeout(() => { awayCheck = 0; if (document.hidden || (pollOK && !document.hasFocus() && Date.now() - lastTouch > 1000)) gone(); }, 1000); }
+function gone() { if (TRY || !inExam || away || unload) return; away = true; clearTimeout(awayCheck); awayCheck = 0; if (document.hidden && !wl && Date.now() - lastTouch > 25000) { idle++; rev++; changed(); return; } leftPage('ออกจากหน้าสอบ'); }   // no wake lock and no touch for 25 s: the screen most likely switched itself off
+function goneAway() { if (TRY || !inExam || away || awayCheck) return; if (Date.now() - lastTouch < 700) { pollOK = false; return; } awayCheck = setTimeout(() => { awayCheck = 0; if (document.hidden || (pollOK && !document.hasFocus() && Date.now() - lastTouch > 1000)) gone(); }, 1000); }
 function back() { if (!document.hidden && document.hasFocus()) { away = false; clearTimeout(awayCheck); awayCheck = 0; } }
 ['pointerdown', 'touchstart', 'mousedown'].forEach((ev) => document.addEventListener(ev, () => { lastTouch = Date.now(); clearTimeout(awayCheck); awayCheck = 0; if (inExam && !document.hidden && !document.hasFocus()) { pollOK = false; away = false; } }, true));
 document.addEventListener('visibilitychange', () => { if (document.hidden) gone(); else { back(); if (!pollOK) away = false; if (inExam) awake(); } });
@@ -180,5 +184,28 @@ addEventListener('focus', back); addEventListener('blur', () => { if (Date.now()
 setInterval(() => { if (!inExam) return; if (splitView()) { if (!splitAway) { splitAway = true; leftPage('เปิดจอคู่'); } } else splitAway = false; if (document.hidden) gone(); else if (pollOK && !document.hasFocus()) goneAway(); else back(); }, 300);
 function splitView() { const o = screen.orientation && screen.orientation.type, land = o ? o.indexOf('landscape') === 0 : (typeof window.orientation === 'number' ? Math.abs(window.orientation) === 90 : innerWidth > innerHeight), full = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height); return innerWidth < full * .7; }
 ['copy', 'cut', 'contextmenu', 'dragstart', 'gesturestart'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault()));
-sess && sess.me ? info() : gate();
+
+/* ---------- ลองเขียนบนจอก่อนสอบ แล้วรีวิว ---------- */
+const TRYX = { id: 'try', st: 'mc', fig: {}, q: [{ t: 'เปิดกระดาษทด แล้วลองทดเลขข้อนี้\n48\u00a0×\u00a025 เท่ากับเท่าใด', o: ['1,200', '1,100', '1,250', '960', '1,400'] }], w: [{ t: 'รถคันหนึ่งวิ่งด้วยอัตราเร็วคงที่ 15 เมตร/วินาที นาน 8 วินาที', p: [['ก. เขียนสูตร แทนค่า และระยะทางที่ได้พร้อมหน่วย', 'ลองเขียน'], ['ข. เขียนข้อความนี้ด้วยลายมือปกติ: พลังงานไม่สูญหายไปไหน', 'ลองเขียน']] }] };
+function tryGate() {
+  $('#gate').innerHTML = `<div class="card"><h1>ลองเขียนบนจอ</h1><p class="mut">${esc(sess.me.name)} · ${esc(sess.me.cls)} เลขที่ ${esc(sess.me.no)}</p><p><b>ไม่ใช่ข้อสอบ ไม่มีคะแนน</b> ใช้เวลา 2–3 นาที</p><ul><li>ลองกระดาษทด แล้วลองเขียนคำตอบด้วยลายมือ</li><li>ลองลบ ย้อน เลื่อนกระดาษ และขยาย</li><li>เสร็จแล้วรีวิวให้ครู จะได้ปรับก่อนสอบจริง</li></ul><p class="mut">ใช้เครื่องที่จะใช้สอบจริง ครูเห็นเฉพาะที่เขียนในช่องคำตอบ</p><button id="go" style="width:100%;margin:8px 0 4px">เริ่มลองเขียน</button><p><a href="index.html">← กลับหน้าหลัก</a></p></div>`;
+  $('#go').onclick = () => { const o = LS.get(key()) || {}; PADS = o.pads || {}; WID = o.wid || {}; ans = {}; X = TRYX; wantPad = true; inExam = true; $('#gate').classList.add('hide'); $('#app').classList.remove('hide'); $('#clk').textContent = 'ลองเขียน'; $('#sv').textContent = 'ไม่มีคะแนน'; show(0); };
+}
+function review() {
+  if (!hasInk(20)) { const o = pop('<h2>ยังไม่ได้เขียนคำตอบ</h2><p>ลองเขียนในช่องคำตอบก่อน แล้วค่อยรีวิว</p><div class="row"><button>กลับไปเขียน</button></div>'); o.querySelector('button').onclick = () => o.remove(); return; }
+  const v = { a: 0, b: 0, c: 0, pen: seenPen ? 1 : 0, bad: [] }, B5 = ['เส้นขาด', 'เส้นมาช้า', 'มือโดนจอแล้วเป็นรอย', 'เลื่อนกระดาษยาก', 'ลบหรือย้อนยาก', 'ปุ่มเล็กหรือหาไม่เจอ', 'จอเล็กไป'];
+  const five = (k, t, lo, hi) => `<div class="rq">${t}</div><div class="sc5" data-k="${k}">${[1, 2, 3, 4, 5].map((n) => `<button data-n="${n}" aria-label="${n} จาก 5">${n}</button>`).join('')}</div><div class="ends"><span>${lo}</span><span>${hi}</span></div>`;
+  const o = pop(`<h2>รีวิวให้ครูหน่อย</h2>${five('a', 'เขียนลื่นไหม', 'ติดขัดมาก', 'ลื่นมาก')}${five('b', 'อ่านลายมือตัวเองออกไหม', 'อ่านไม่ออก', 'อ่านง่าย')}${five('c', 'กระดาษทดใช้ง่ายไหม', 'ใช้ยาก', 'ใช้ง่าย')}<div class="rq">เขียนด้วยอะไร</div><div class="chk pp"><button data-p="0">นิ้ว</button><button data-p="1">ปากกา</button></div><div class="rq">เจอปัญหาไหม <span class="mut">เลือกได้หลายข้อ</span></div><div class="chk bb">${B5.map((t, i) => `<button data-b="${i}">${t}</button>`).join('')}</div><div class="rq">อยากให้ปรับอะไร</div><textarea maxlength="300" placeholder="ไม่มีก็เว้นว่างได้" aria-label="อยากให้ปรับอะไร"></textarea><p class="bad m" aria-live="polite" style="min-height:28px;margin:6px 0 0"></p><div class="row"><button class="g">เขียนต่อ</button><button class="y">ส่งรีวิว</button></div>`), all = (q) => [...o.querySelectorAll(q)];
+  all('.sc5 button').forEach((b) => { b.onclick = () => { const k = b.parentNode.dataset.k; v[k] = +b.dataset.n; all(`.sc5[data-k=${k}] button`).forEach((x) => x.classList.toggle('on', x === b)); }; });
+  const pp = () => all('.pp button').forEach((b) => b.classList.toggle('on', +b.dataset.p === v.pen)); pp(); all('.pp button').forEach((b) => { b.onclick = () => { v.pen = +b.dataset.p; pp(); }; });
+  all('.bb button').forEach((b) => { b.onclick = () => { const i = +b.dataset.b, h = v.bad.includes(i); v.bad = h ? v.bad.filter((x) => x !== i) : v.bad.concat(i); b.classList.toggle('on', !h); }; });
+  o.querySelector('.g').onclick = () => o.remove();
+  o.querySelector('.y').onclick = async (e) => {
+    const m = o.querySelector('.m'), y = e.currentTarget; if (!v.a || !v.b || !v.c) { m.textContent = 'ให้คะแนน 1–5 ให้ครบ 3 ข้อก่อน'; return; } y.disabled = true; y.textContent = 'กำลังส่ง…'; m.textContent = '';
+    const small = Math.min(screen.width, screen.height), ua = navigator.userAgent, dev = `${small >= 600 ? 'แท็บเล็ต' : 'มือถือ'} ${/iPad|iPhone/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) ? 'iOS' : /Android/.test(ua) ? 'Android' : 'อื่น ๆ'} ${screen.width}x${screen.height}`;
+    try { await api('physTry', Object.assign({ sid: sess.me.sid, token: sess.token, say: o.querySelector('textarea').value.trim(), dev, fps: fN > 20 ? Math.round(1000 * fN / fT) : 0, w: WID[20] || 400, s: strokes(20) }, v)); LS.del(key()); inExam = false; o.firstElementChild.innerHTML = '<h2>ส่งแล้ว ขอบคุณ</h2><p>ครูจะใช้ปรับหน้าสอบก่อนวันสอบจริง</p><div class="row"><button onclick="location.href=\'index.html\'">กลับหน้าหลัก</button></div>'; }
+    catch (x) { y.disabled = false; y.textContent = 'ส่งรีวิว'; m.textContent = /SESSION/.test(x.message) ? 'เข้าสู่ระบบที่หน้าหลักอีกครั้ง' : x.message; }
+  };
+}
+sess && sess.me && !TRY ? info() : gate();
 </script></body></html>

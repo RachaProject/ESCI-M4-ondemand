@@ -73,11 +73,15 @@ function pxDir_(name) {   // the folder is looked up once, then remembered
   const k = 'PX_DIR_' + name, id = pxProp_().getProperty(k); if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
   return exLocked_(() => { const f = webDir_(name, webDir_(PX_DIR)); try { pxProp_().setProperty(k, f.getId()); } catch (e) {} return f; });
 }
+function pxDraw_(list, w) {   // strokes from a page -> a clean SVG; only numbers get through
+  let total = 0, H = 200; const S = (Array.isArray(list) ? list : []).slice(0, 6000).map((a) => { const o = []; for (let i = 0; i + 1 < a.length && total < 400000; i += 2) { const x = Math.round(Number(a[i]) * 10) / 10, y = Math.round(Number(a[i + 1]) * 10) / 10; if (!isFinite(x) || !isFinite(y)) continue; o.push(x + ',' + y); total += 2; if (y > H) H = Math.min(8000, y); } return o.join(' '); }).filter(String);
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + Math.round(H + 30) + '" width="' + w * 2 + '"><rect width="100%" height="100%" fill="#fff"/><g fill="none" stroke="#1d2a6b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + S.map((p) => '<polyline points="' + p + '"/>').join('') + '</g></svg>';
+  return { S: S, svg: svg };
+}
 function physInk(d) {   // { q: 1|2, rev, w: paper width, s: [[x,y,x,y,...], ...] } -> one SVG file per question in the teacher's Drive, overwritten each time
   const me = pxMe_(d && d.sid, d && d.token), q = Number(d.q), rev = Math.round(Number(d.rev)) || 0, w = Math.max(200, Math.min(1000, Math.round(Number(d.w)) || 400)); if (q !== 1 && q !== 2) throw new Error('ข้อมูลไม่ครบ');
   const row = pxFind_(me.sid); if (!row || row.st !== 'mc') return 'closed'; const old = row.ink[q]; if (old && old.rev >= rev) return 'ok';
-  let total = 0, H = 200; const S = (Array.isArray(d.s) ? d.s : []).slice(0, 6000).map((a) => { const o = []; for (let i = 0; i + 1 < a.length && total < 400000; i += 2) { const x = Math.round(Number(a[i]) * 10) / 10, y = Math.round(Number(a[i + 1]) * 10) / 10; if (!isFinite(x) || !isFinite(y)) continue; o.push(x + ',' + y); total += 2; if (y > H) H = Math.min(8000, y); } return o.join(' '); }).filter(String);
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + Math.round(H + 30) + '" width="' + w * 2 + '"><rect width="100%" height="100%" fill="#fff"/><g fill="none" stroke="#1d2a6b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + S.map((p) => '<polyline points="' + p + '"/>').join('') + '</g></svg>';
+  const M = pxDraw_(d.s, w), S = M.S, svg = M.svg;
   let id = old && old.id; try { if (id) { try { DriveApp.getFileById(id).setContent(svg); } catch (e) { id = null; } } if (!id) id = pxDir_(me.cls.replace('/', '-')).createFile((pxRoom_(me) || me.cls).replace('/', '-') + '_' + me.no + '_ข้อ' + q + '.svg', svg, 'image/svg+xml').getId(); }
   catch (e) { throw new Error('ระบบเก็บลายมือยังไม่พร้อม'); }
   return exLocked_(() => { const r = pxFind_(me.sid); if (!r || r.i !== row.i || r.st !== 'mc') return 'closed'; if (!r.ink[q] || r.ink[q].rev < rev) { r.ink[q] = { id: id, rev: rev, w: w, n: S.length }; pxPut_(r, 10, [JSON.stringify(r.ink)]); } return 'ok'; });

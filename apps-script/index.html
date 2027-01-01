@@ -38,6 +38,7 @@ main{max-width:680px;margin:0 auto;padding:18px 18px 120px}
 .ov{position:fixed;inset:0;background:rgba(21,23,43,.5);z-index:60;display:flex;align-items:flex-end;justify-content:center}.ovb{background:#fff;border-radius:28px 28px 0 0;padding:22px;width:100%;max-width:520px;max-height:94vh;overflow:auto}.ovb h2{font-size:21px;margin-bottom:6px}.note{color:var(--mute);font-size:15px}
 .pics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}.pic{position:relative;border-radius:18px;overflow:hidden;background:var(--soft);aspect-ratio:3/4}.pic img{width:100%;height:100%;object-fit:cover}.pic .pdf{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;overflow-wrap:anywhere;font-size:14px}.pic button{position:absolute;right:6px;top:6px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff}
 .umsg{margin:8px 0;min-height:1.4em}.pick{width:100%;cursor:pointer}.pick input{display:none}.ovr{display:flex;gap:10px;justify-content:space-between;margin-top:12px}.ghost2{background:var(--soft);border:0;border-radius:16px;padding:9px 20px;min-height:44px}
+.gd h3{font-size:18px;margin:20px 0 6px;color:var(--d)}.gd h3:first-child{margin-top:0}.gd ul{margin:0;padding-left:20px}.gd li{margin:5px 0}.gd li::marker{color:var(--c)}
 .bo{display:flex;gap:12px;padding:8px 0}.bo b{color:var(--ok);white-space:nowrap}
 @media(min-width:900px){body.in{padding-left:236px}#nav{left:20px;right:auto;top:20px;bottom:20px;width:200px;max-width:none;margin:0;flex-direction:column;gap:4px;padding:14px;box-shadow:none;background:#fff;border-radius:28px}#nav::before{content:"ห้องเรียนครูปาล์ม";font-weight:700;font-size:19px;padding:6px 10px 18px}#nav button{flex:none;display:flex;align-items:center;gap:12px;font-size:17px;padding:10px 14px;min-height:50px}#nav svg{margin:0}#nav .dot{top:20px;left:auto;right:16px}main{max-width:760px;padding:34px 24px 60px}.ov{align-items:center}.ovb{border-radius:28px}.subs{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
 @media(prefers-reduced-motion:reduce){.lateAlert{animation:none}}
@@ -65,7 +66,7 @@ window.addEventListener('pageshow', hideLoad);
 <main><header class="top hide" id="top"></header>
 <section id="who" class="hide">
   <h1>ห้องเรียน<br>ครูปาล์ม</h1>
-  <div id="step1"><p class="mute">ดาราศาสตร์ · ฟิสิกส์ · โลกและอวกาศ<br>เข้าด้วยรหัสนักเรียน ทั้ง ม.4 และ ม.5</p>
+  <div id="step1"><p class="mute">ดาราศาสตร์ · ฟิสิกส์<br>เข้าด้วยรหัสนักเรียน ทั้ง ม.4 และ ม.5</p>
     <input id="sid" inputmode="numeric" maxlength="5" placeholder="รหัสนักเรียน 5 หลัก" aria-label="รหัสนักเรียน 5 หลัก">
     <button id="next" class="btn w">ถัดไป</button><a href="teacher.html" class="lnk" style="display:inline-block;margin-top:14px">สำหรับครู</a></div>
   <div id="step2" class="hide"><p id="hello" style="font-weight:500"></p>
@@ -85,8 +86,8 @@ const run = () => (typeof google !== 'undefined' && google.script && google.scri
 const IC = { back: '<path d="M15 5l-7 7 7 7"/>', out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>', book: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13"/>', work: '<path d="M7 4h7l4 4v12H7zM14 4v4h4M10 13h5M10 16h5"/>', exam: '<path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/>', go: '<path d="M9 5l7 7-7 7"/>', check: '<path d="M5 12l5 5 9-10"/>', home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', chart: '<path d="M5 20V11M12 20V5M19 20v-6"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c1-4 4-6 7.500-6s6.500 2 7.500 6"/>', lock: '<path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/>' };
 const ic = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const ART = { astro: '<circle cx="80" cy="70" r="26"/><ellipse cx="80" cy="70" rx="52" ry="15" transform="rotate(-22 80 70)"/><path d="M62 62c12 5 26 2 34-6M60 78c14 5 30 1 41-9"/><circle cx="28" cy="36" r="2"/><circle cx="120" cy="120" r="3"/><circle cx="44" cy="116" r="2"/>', phys: '<path d="M40 24h76M78 24v10l-12 6 24 9-24 9 24 9-24 9 12 6v10"/><rect x="58" y="92" width="40" height="34" rx="4"/><path d="M118 92v34M112 120l6 7 6-7"/>', m5: '<path d="M44 104h62a20 20 0 0 0 2-40 30 30 0 0 0-57-7 24 24 0 0 0-7 47z"/><path d="M58 116l-5 12M78 116l-5 12M98 116l-5 12"/><circle cx="106" cy="40" r="13"/><path d="M106 16v6M130 40h-6M123 23l-4 4"/>' };
-const SUB = { astro: ['ดาราศาสตร์', 'ม.4 · แร่ หิน ปิโตรเลียม'], phys: ['ฟิสิกส์', 'ม.4 · งานและพลังงาน'], m5: ['โลก ดาราศาสตร์ <span class="nw">และอวกาศ</span>', 'ม.5'] };
-const SN = { astro: 'ดาราศาสตร์', phys: 'ฟิสิกส์', m5: 'โลก ม.5' }, nb = (t) => esc(t).replace(/(\d) (คะแนน|ด่าน|โต๊ะ)/g, '$1&nbsp;$2').replace(/แมกมา|ปิโตรเลียม|ถ่านหิน|ผลกระทบ|ส่งภายใน [\d/]+/g, '<span class="nw">$&</span>');
+const SUB = { astro: ['ดาราศาสตร์', 'ม.4 · แร่ หิน ปิโตรเลียม'], phys: ['ฟิสิกส์', 'ม.4 · งานและพลังงาน'], m5: ['ดาราศาสตร์', 'ม.5 · เมฆ อากาศ แนวปะทะ'] };
+const SN = { astro: 'ดาราศาสตร์', phys: 'ฟิสิกส์', m5: 'ดาราศาสตร์' }, nb = (t) => esc(t).replace(/(\d) (คะแนน|ด่าน|โต๊ะ|ข้อ|นาที|ครั้ง|เรื่อง)/g, '$1&nbsp;$2').replace(/แมกมา|ปิโตรเลียม|ถ่านหิน|ผลกระทบ|ส่งภายใน [\d/]+/g, '<span class="nw">$&</span>');
 let me = null, sess = null, idInfo = null, M = {}, DATA = null;
 try { sess = JSON.parse(localStorage.getItem('esci_sess') || 'null'); me = sess && sess.me; } catch (e) {}
 
@@ -118,11 +119,11 @@ $('#pw').onkeydown = $('#pw2').onkeydown = (e) => { if (e.key === 'Enter') $('#g
 function logout(msg) { try { localStorage.removeItem('esci_sess'); } catch (e) {} me = sess = null; if (location.hash) history.replaceState(null, '', location.pathname + location.search); askWho(msg); }
 
 /* ---------- ข้อมูลของแต่ละวิชา แปลงเป็นรูปเดียวกัน: rows คะแนน · works งาน · exam ห้องสอบ · todo สิ่งที่ต้องทำ ---------- */
-const TIP = { no: (w) => w.r === 0 ? 'เลยกำหนดแล้ว ส่งตอนนี้ยังได้ 70%' : w.due ? `ส่งภายใน ${w.due}` : 'รีบส่งใน Classroom', held: () => 'เปิดงานใน Classroom แล้วกดปุ่ม "ส่ง"', empty: () => 'กด "ยกเลิกการส่ง" → แนบไฟล์ → รอจนเห็นชื่อไฟล์ → กด "ส่ง"', none: () => 'บอกครูว่าใช้อีเมลไหนเข้า Classroom', redo: () => 'ถ่ายใหม่ให้ชัด แล้วส่งอีกครั้ง' };
+const TIP = { no: (w) => w.r === 0 ? 'เลยกำหนดแล้ว ส่งตอนนี้ยังได้ 70%' : w.due ? `ส่งภายใน ${w.due}` : 'รีบส่งใน Classroom', held: () => 'เปิดงานใน Classroom แล้วกดปุ่ม "ส่ง"', empty: () => 'กด "ยกเลิกการส่ง" → แนบไฟล์ → รอจนเห็นชื่อไฟล์ → กด "ส่ง"', none: () => 'แจ้งอีเมลที่ใช้ส่งงานด้านล่าง', redo: () => 'ถ่ายใหม่ให้ชัด แล้วส่งอีกครั้ง' };
 const cw = (s) => s ? s.works.filter((w) => w.count !== false) : [];
 const workTodo = (s) => cw(s).filter((w) => w.k).map((w) => ({ tab: 'work', i: 'work', hot: w.k !== 'none', t: w.name.replace(/_/g, ' '), s: `${w.t} · ${TIP[w.k] ? TIP[w.k](w) : ''}` }));
 function astroM(d) {
-  const s = d.score, x = d.exam, C = CTX.course, left = C.filter((c) => !(d.prog[c.id] && d.prog[c.id].pass)), m = { s, todo: [], prog: d.prog, left };
+  const s = d.score, x = d.exam, C = CTX.course, left = C.filter((c) => !(d.prog[c.id] && d.prog[c.id].pass)), m = { s, todo: [], prog: d.prog, left, ac: d.ac, gd: d.gd && d.gd.astro };
   m.tabs = [['learn', 'บทเรียน'], ['work', 'งาน'], ['exam', 'สอบ']];
   const wait = s && s.show ? 'รอครูลงคะแนน' : 'รอครูประกาศ';
   if (s) m.rows = [['ond', 'บทเรียนออนดีมานด์', s.ondLeft ? `ยังค้าง ${s.ondLeft} ด่าน` : 'ผ่านครบทุกด่าน', 1], ['cr', 'งานเก็บคะแนน', s.cr == null ? wait : `คิดจาก ${s.crDid} ใน ${cw(s).length} งาน`], ['labG', 'แล็บแร่ · กลุ่ม', s.labG == null ? wait : ''], ['labI', 'แล็บแร่ · รายคน', s.labI == null ? wait : ''], ['mid', 'สอบกลางภาค', s.mid == null ? (s.midSt === 'doing' ? 'กำลังสอบ' : 'ยังไม่ได้สอบ') : '', 1]];
@@ -132,13 +133,14 @@ function astroM(d) {
   m.todo.push(...workTodo(s)); m.sub = left.length ? `ผ่านแล้ว ${C.length - left.length} จาก ${C.length} ด่าน` : 'บทเรียนผ่านครบทุกด่าน'; return m;
 }
 function physM(x) {
-  const s = x.score, m = { s, todo: workTodo(s), tabs: [['work', 'งาน'], ['exam', 'สอบ']] }, wait = s && s.show ? 'รอครูลงคะแนน' : 'รอครูประกาศ', p = s && s.part;
+  const s = x.score, m = { s, todo: workTodo(s), ac: x.ac, gd: x.gd, tabs: [['work', 'งาน'], ['exam', 'สอบ']] }, wait = s && s.show ? 'รอครูลงคะแนน' : 'รอครูประกาศ', p = s && s.part;
   if (s) m.rows = [['rev', 'แบบทบทวน', s.rev == null ? wait : 'ส่งทันเต็ม ส่งช้า 70%', 1], ['sheet', 'ตรวจชีต', s.sheet == null ? wait : '', 1], ['mid', 'สอบกลางภาค', s.mid != null ? (p && p.total != null && !s.ed.mid ? `ปรนัย ${p.mc}/10 · ข้อเขียน ${p.w[0]}/5 และ ${p.w[1]}/5` : '') : x.st === 'done' ? (s.show ? 'รอครูตรวจข้อเขียน' : wait) : 'ยังไม่ได้สอบ', 1]];
   m.exam = Object.assign({ n: 'สอบกลางภาค · 20 คะแนน', h: B + 'physics.html' }, x.st === 'mc' ? { st: 'doing', t: 'กำลังสอบอยู่ เวลายังเดิน', b: 'ทำข้อสอบต่อ' } : x.st === 'done' ? { st: 'done', t: 'ส่งข้อสอบแล้ว', s: s && s.show && s.mid != null ? `ได้ ${s.mid} จาก 20 คะแนน` : 'รอครูตรวจข้อเขียนและประกาศคะแนน' } : x.open ? { st: 'open', t: 'ห้องสอบเปิดแล้ว', s: `${x.min} นาที สอบได้ครั้งเดียว ข้อเขียนเขียนบนจอ ใช้แท็บเล็ตจะเขียนง่ายกว่า`, b: 'เข้าห้องสอบ' } : { st: 'none' });
+  if (x.tried != null && /none|open/.test(m.exam.st) && !(x.tried && m.exam.st === 'open')) { m.tr = { done: x.tried }; if (!x.tried && m.exam.st === 'none') m.todo.push({ tab: 'exam', i: 'exam', t: 'ลองเขียนบนจอก่อนสอบ', s: '2–3 นาที ไม่มีคะแนน แล้วรีวิวให้ครู', b: 'ลองเขียน', h: B + 'physics.html?try' }); }
   return m;
 }
 function m5M(x) {
-  const s = x.all, m = { s, todo: workTodo(s), tabs: [['work', 'งาน'], ['exam', 'สอบ']] }, wait = s && s.show ? 'รอครูลงคะแนน' : 'รอครูประกาศ', o = x.score;
+  const s = x.all, m = { s, todo: workTodo(s), ac: x.ac, gd: x.gd, tabs: [['work', 'งาน'], ['exam', 'สอบ']] }, wait = s && s.show ? 'รอครูลงคะแนน' : 'รอครูประกาศ', o = x.score;
   if (s) m.rows = [['cw', 'งานใน Classroom', s.cw == null ? wait : 'ส่งทันเต็ม ส่งช้า 70%', 1], ['pj', 'ชิ้นงาน', s.pj == null ? wait : '', 1], ['mid', 'สอบกลางภาค', s.mid != null ? (s.p1 != null && !s.ed.mid ? `ตอนที่ 1 ${s.p1}/10 · ตอนที่ 2 ${s.p2}/10` : '') : x.st === 'done' ? (s.show ? 'รอครูตรวจข้อพิมพ์' : wait) : 'ยังไม่ได้สอบ', 1]];
   m.exam = Object.assign({ n: 'สอบกลางภาค · 20 คะแนน', h: B + 'exam5.html' }, x.st === 'do' ? { st: 'doing', t: 'กำลังสอบอยู่ เวลายังเดิน', b: 'ทำข้อสอบต่อ' } : x.st === 'done' ? { st: 'done', t: 'ส่งข้อสอบแล้ว', s: s && s.mid != null ? `ได้ ${s.mid} จาก 20 คะแนน` : o ? 'รอครูตรวจข้อพิมพ์' : 'รอครูประกาศคะแนน' } : x.open ? { st: 'open', t: 'ห้องสอบเปิดแล้ว', s: `${x.min} นาที ส่งได้ครั้งเดียว`, b: 'เข้าห้องสอบ' } : { st: 'none' });
   return m;
@@ -157,7 +159,7 @@ function draw() {
   const V = $('#view'), seg = ks.length > 1 ? `<div class="seg" role="group" aria-label="วิชา">${ks.map((k) => `<button data-sg="${k}" aria-pressed="${k === a.s}">${SN[k]}</button>`).join('')}</div>` : '', m = M[a.s];
   if (a.v === 'home') return home(ks); if (a.v === 'me') return mine();
   V.innerHTML = `<h1 class="big1">${a.v === 'score' ? 'คะแนน' : ks.length > 1 ? 'เรียน' : SUB[a.s][0]}</h1>${seg}` + (a.v === 'score' ? score(m) : `<div class="pills" role="tablist">${m.tabs.map(([k, t]) => `<button role="tab" data-t="${k}" aria-selected="${k === a.t}">${t}${hot(a.s, k) ? '<i></i>' : ''}</button>`).join('')}</div>${{ learn, work, exam }[a.t](m)}`);
-  V.querySelectorAll('[data-sg]').forEach((b) => { b.onclick = () => { history.replaceState(null, '', `#/${a.v}/${b.dataset.sg}`); draw(); }; }); V.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { history.replaceState(null, '', `#/learn/${a.s}/${b.dataset.t}`); draw(); }; }); V.querySelectorAll('[data-up]').forEach((b) => { b.onclick = () => uploadBox(b.dataset.up); });
+  V.querySelectorAll('[data-sg]').forEach((b) => { b.onclick = () => { history.replaceState(null, '', `#/${a.v}/${b.dataset.sg}`); draw(); }; }); V.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { history.replaceState(null, '', `#/learn/${a.s}/${b.dataset.t}`); draw(); }; }); if ($('#acGo')) askMail(); V.querySelectorAll('[data-up]').forEach((b) => { b.onclick = () => uploadBox(b.dataset.up); });
 }
 const art = (k) => `<svg class="art" viewBox="0 0 150 150" aria-hidden="true">${ART[k]}</svg>`, lessonUrl = (c) => { const q = `sid=${encodeURIComponent(me.sid)}&t=${encodeURIComponent(sess.token)}`; return window.__CTX ? `${CTX.home}?l=${c.n}&${q}` : `${B}lesson${c.n}.html?${q}`; };
 function home(ks) {   // one thing to do next, then the rest, then the subjects
@@ -183,12 +185,24 @@ function work(m) {
   const s = m.s, W = s ? s.works : []; if (!W.length) return none('ยังไม่มีงานในรายการ');
   const wait = s.show ? 'รอครูลงคะแนน' : 'รอประกาศคะแนน', up = (w) => !s.send || !(w.can || w.web) ? '' : w.web && !w.can ? `<div class="sent">ส่งในเว็บแล้ว ${esc(w.web)} <button class="lnk" data-up="${esc(w.name)}">ส่งใหม่</button></div>` : `<button class="upb" data-up="${esc(w.name)}">${w.k === 'redo' ? 'ส่งรูปใหม่' : 'ส่งรูปที่นี่แทนได้'}</button>`;
   const pct = (w) => w.late && w.r != null ? ' ได้ 70%' : '';
-  return `${W.map((w) => `<div class="wk"><div><b>${esc(w.name.replace(/_/g, ' '))}</b><small>${[w.due ? 'กำหนดส่ง ' + esc(w.due) : '', w.use && w.use !== 'นับ' ? esc(w.use) === 'ไม่นับ' ? 'ไม่นับคะแนน' : esc(w.use) : ''].filter(Boolean).join(' · ')}</small>${w.k && TIP[w.k] ? `<div class="tip">${esc(TIP[w.k](w))}</div>` : ''}${up(w)}</div><span class="pill ${w.k ? 'bad' : /✓|ทัน/.test(w.t) || w.r >= .5 ? 'ok' : w.r == null ? '' : 'bad'}">${w.k ? esc({ no: 'ยังไม่ส่ง', held: 'ยังไม่กดส่ง', empty: 'ไม่มีไฟล์', none: 'ไม่พบบัญชี', redo: 'ส่งใหม่' }[w.k] || w.t) : esc((w.t || wait) + pct(w))}</span></div>`).join('')}${s.crAt || s.at ? `<p class="mute">ข้อมูลจาก Classroom เมื่อ ${esc(s.crAt || s.at)} น. ส่งแล้วรอระบบอัปเดตรอบถัดไป</p>` : ''}`;
+  return `${W.map((w) => `<div class="wk"><div><b>${esc(w.name.replace(/_/g, ' '))}</b><small>${[w.due ? 'กำหนดส่ง ' + esc(w.due) : '', w.use && w.use !== 'นับ' ? esc(w.use) === 'ไม่นับ' ? 'ไม่นับคะแนน' : esc(w.use) : ''].filter(Boolean).join(' · ')}</small>${w.k && TIP[w.k] ? `<div class="tip">${esc(TIP[w.k](w))}</div>` : ''}${up(w)}</div><span class="pill ${w.k ? 'bad' : /✓|ทัน/.test(w.t) || w.r >= .5 ? 'ok' : w.r == null ? '' : 'bad'}">${w.k ? esc({ no: 'ยังไม่ส่ง', held: 'ยังไม่กดส่ง', empty: 'ไม่มีไฟล์', none: 'ไม่พบบัญชี', redo: 'ส่งใหม่' }[w.k] || w.t) : esc((w.t || wait) + pct(w))}</span></div>`).join('')}${s.crAt || s.at ? `<p class="mute">ข้อมูลจาก Classroom เมื่อ ${esc(s.crAt || s.at)} น. ส่งแล้วรอระบบอัปเดตรอบถัดไป</p>` : ''}${mailCard(m)}`;
+}
+function mailCard(m) {
+  const a = m.ac, miss = cw(m.s).some((w) => w.k && w.k !== 'redo'); if (!miss && !(a && a.st === 'wait')) return '';
+  const say = !a ? '' : a.st === 'wait' ? `<div class="fx ok" style="margin:12px 0 0">แจ้ง <b>${esc(a.mail)}</b> แล้ว รอครูอนุมัติ</div>` : a.st === 'ok' ? `<div class="fx ok" style="margin:12px 0 0">ครูอนุมัติ <b>${esc(a.mail)}</b> แล้ว งานจะขึ้นหลังครูดึงข้อมูลรอบถัดไป</div>` : `<div class="fx" style="margin:12px 0 0">ครูตรวจแล้ว <b>${esc(a.mail)}</b> ไม่ใช่อีเมลในห้องเรียนนี้ ตรวจตัวสะกดแล้วแจ้งใหม่</div>`;
+  return `<div class="card" style="margin-top:16px"><b>ส่งแล้วแต่ระบบขึ้นว่ายังไม่ส่ง</b><p class="mute">ถ้าส่งใน Classroom ด้วยอีเมลอื่น ใส่อีเมลนั้นที่นี่ ครูจะตรวจแล้วนับงานให้</p>${say}<input id="acM" type="email" inputmode="email" autocapitalize="off" autocomplete="off" maxlength="80" placeholder="เช่น name@gmail.com" aria-label="อีเมลที่ใช้ส่งงาน" style="width:100%;font-size:18px;padding:13px 16px;border:0;border-radius:16px;background:var(--soft);margin-top:12px"><p id="acE" aria-live="polite" style="color:var(--bad);margin:6px 0 0"></p><button class="btn w" id="acGo" style="margin-top:10px">${a && a.st === 'wait' ? 'เปลี่ยนอีเมล' : 'แจ้งครู'}</button></div>`;
+}
+function askMail() {
+  $('#acGo').onclick = () => { const b = $('#acGo'), v = $('#acM').value.trim(), E = $('#acE'); if (!/^\S+@\S+\.\S+$/.test(v)) { E.textContent = 'ใส่อีเมลให้ครบ เช่น name@gmail.com'; return; } E.textContent = ''; b.disabled = true; b.textContent = 'กำลังส่ง…'; run().withSuccessHandler((a) => { Object.values(M).forEach((m) => { m.ac = a; }); const y = scrollY; draw(); window.scrollTo(0, y); }).withFailureHandler((e) => { b.disabled = false; b.textContent = 'แจ้งครู'; E.textContent = /SESSION/.test(e.message) ? 'ออกจากระบบแล้วเข้าใหม่' : e.message; }).acAsk(me.sid, sess.token, v); };
 }
 function exam(m) {
   const e = m.exam; if (!e) return none('โหลดข้อมูลห้องสอบไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง');
-  return `<div class="card"><div class="mute">${e.n}</div><h2 style="font-size:23px;margin:2px 0 6px">${e.st === 'none' ? 'ห้องสอบยังไม่เปิด' : e.t}</h2><p class="mute">${e.st === 'none' ? 'รอครูเปิดห้อง แล้วรีเฟรชหน้านี้' : e.s || ''}</p>${e.b ? `<a class="btn w" style="margin-top:16px" href="${e.h}">${e.b}</a>` : ''}</div>`;
+  return `<div class="card"><div class="mute">${e.n}</div><h2 style="font-size:23px;margin:2px 0 6px">${e.st === 'none' ? 'ห้องสอบยังไม่เปิด' : e.t}</h2><p class="mute">${e.st === 'none' ? 'รอครูเปิดห้อง แล้วรีเฟรชหน้านี้' : e.s || ''}</p>${e.b ? `<a class="btn w" style="margin-top:16px" href="${e.h}">${e.b}</a>` : ''}</div>${m.tr ? `<div class="card"><b style="font-size:20px">ลองเขียนบนจอ</b><p class="mute">ลองกระดาษทดและเขียนคำตอบด้วยลายมือ 2–3 นาที ไม่มีคะแนน เสร็จแล้วรีวิวให้ครูปรับก่อนสอบจริง</p>${m.tr.done ? '<p><span class="pill ok">รีวิวแล้ว ขอบคุณ</span></p>' : ''}<a class="btn w ${m.tr.done ? 'soft' : ''}" style="margin-top:14px" href="${B}physics.html?try">${m.tr.done ? 'ลองอีกครั้ง' : 'ลองเขียน'}</a></div>` : ''}${guide(m)}`;
 }
+function gdHtml(t) {   // '# หัวข้อ' and '- รายการ'
+  let h = '', ul = false; String(t).split('\n').forEach((l) => { l = l.trim(); if (!l) return; const li = /^[-•]\s*/.test(l); if (ul && !li) { h += '</ul>'; ul = false; } if (li) { if (!ul) { h += '<ul>'; ul = true; } h += `<li>${nb(l.replace(/^[-•]\s*/, ''))}</li>`; } else h += /^#/.test(l) ? `<h3>${esc(l.replace(/^#+\s*/, ''))}</h3>` : `<p>${nb(l)}</p>`; }); return h + (ul ? '</ul>' : '');
+}
+function guide(m) { return !m.gd || !m.gd.text ? '' : `<h2 class="sec">แนวข้อสอบ${m.gd.draft ? ' <span class="pill">ฉบับร่าง เห็นเฉพาะผู้ทดสอบ</span>' : ''}</h2><div class="card gd">${gdHtml(m.gd.text)}</div>`; }
 function learn(m) {
   const prog = m.prog, C = CTX.course, LT = prog._late || { days: 0 }, pen = Math.min(LT.cap || 0, (LT.days || 0) * (LT.perDay || 0)); let next = true, html = '';
   if (m.left.length) html += LT.days > 0 ? `<div class="lateAlert">เลยกำหนดส่ง ${esc(LT.due || '')} มาแล้ว ${LT.days} วัน <span class="nw">หักแล้วด่านละ ${pen} คะแนน</span><div class="l2">รีบทำให้ครบวันนี้</div></div>` : `<div class="lateAlert">${LATE} <span class="nw">ด่านที่ยังค้างหักวันละ 1 คะแนน</span> <span class="nw">สูงสุด 5</span><div class="l2">รีบทำให้ครบวันนี้</div></div>`;
@@ -243,7 +257,7 @@ function load() {
   const bad = (e) => { hideLoad(); if (/SESSION/.test(e && e.message)) return logout('กรุณาเข้าสู่ระบบอีกครั้ง'); $('#view').innerHTML = `<div class="card"><p>โหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่</p><button class="btn" id="re" style="margin-top:12px">ลองใหม่</button></div>`; $('#re').onclick = load; };
   const ok = (f) => (d) => { if (!me || me.sid !== id) return; hideLoad(); M = f(d); draw(); };
   if (me.m5) return run().withSuccessHandler(ok((d) => ({ m5: m5M(d) }))).withFailureHandler(bad).e5Info(id, sess.token);
-  run().withSuccessHandler(ok((d) => Object.assign({ astro: astroM(d) }, d.phys ? { phys: physM(d.phys) } : {}))).withFailureHandler(bad).homeInfo(id, sess.token);
+  run().withSuccessHandler(ok((d) => Object.assign({ astro: astroM(d) }, d.phys ? { phys: physM(Object.assign(d.phys, { ac: d.ac, gd: d.gd && d.gd.phys })) } : {}))).withFailureHandler(bad).homeInfo(id, sess.token);
 }
 window.addEventListener('hashchange', draw);
 load();

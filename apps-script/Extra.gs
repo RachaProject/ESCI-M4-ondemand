@@ -39,7 +39,7 @@ const kpCell_ = (w) => ({ n: w.name, t: w.t, r: w.r, full: w.full || 10, x: w.x,
 function kpPack_(X, s) {
   const sc = {}, by = {}; X.works.filter((w) => w.s === s).forEach((w) => { sc[w.id] = {}; }); Object.keys(X.sc).forEach((k) => { const p = k.split('|'); if (sc[p[0]] && X.sc[k] != null) sc[p[0]][p[1]] = X.sc[k]; });
   Object.keys(X.bonus).forEach((k) => { const p = k.split('|'); if (p[0] === s) X.bonus[k].forEach((b) => { const g = by[b.id] = by[b.id] || { id: b.id, p: b.p, why: b.why, at: b.at, sids: [] }; g.sids.push(p[1]); }); });
-  return { works: X.works.filter((w) => w.s === s).map((w) => Object.assign({ sc: sc[w.id] }, w)), bonus: Object.keys(by).map((k) => by[k]).reverse() };
+  return { ac: acWait_(s), gd: gdAll_()[s], works: X.works.filter((w) => w.s === s).map((w) => Object.assign({ sc: sc[w.id] }, w)), bonus: Object.keys(by).map((k) => by[k]).reverse() };
 }
 
 /* ---------- คำสั่งของครู ---------- */
@@ -83,6 +83,55 @@ function kpBonusDel(key, d) {   // { id, sid? } a whole entry, or one student of
 }
 function kpUse(key, d) { exKey_(key); const Z = { phys: PX_Z, m5: E5_Z }[d.s]; if (!Z) throw new Error('ไม่รู้จักวิชานี้'); return exLocked_(() => pxUse_(Z, String(d.room), String(d.name), !!d.use)); }   // count a Classroom work or not
 
+/* ---------- นักเรียนแจ้งอีเมลที่ใช้ใน Classroom · ครูกดอนุมัติก่อนจึงจับคู่ ไม่บอกนักเรียนว่ามีอีเมลของใครบ้าง ---------- */
+const AC_TAB = 'แจ้งอีเมล Classroom', AC_ST = { wait: 'รออนุมัติ', ok: 'อนุมัติ', no: 'ไม่ใช่' }; KP_HEAD[AC_TAB] = ['เวลา', 'ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'อีเมล', 'สถานะ'];
+function acRows_() { return scVals_(AC_TAB).slice(1).map((r, i) => ({ i: i + 2, at: scTxt_(r[0]), cls: scTxt_(r[1]), no: scTxt_(r[2]), name: scTxt_(r[3]), sid: scTxt_(r[4]), mail: scTxt_(r[5]), st: scTxt_(r[6]) })); }
+function acMine_(sid) { const L = acRows_().filter((r) => r.sid === String(sid)), x = L[L.length - 1]; return x ? { mail: x.mail, st: x.st === AC_ST.wait ? 'wait' : x.st === AC_ST.ok ? 'ok' : 'no' } : null; }
+function acFix_(m5) { return m5 ? E5_Z.fix : CG_FIX; }
+function acWait_(s) {   // for the teacher: who asked, and whether that address really is a student account without an owner in that room
+  const m5 = s === 'm5', by = {}; scVals_(acFix_(m5)).slice(1).forEach((r) => { cgMails_(r[2]).forEach((m) => { by[m] = { room: scRoom_(scTxt_(r[0]))[0], name: scTxt_(r[1]), sid: scTxt_(r[4]) }; }); });
+  return acRows_().filter((r) => r.st === AC_ST.wait && /5/.test(r.cls.split('/')[0]) === m5).map((r) => { const a = by[r.mail]; return { sid: r.sid, cls: r.cls, no: r.no, name: r.name, mail: r.mail, at: r.at, f: !a ? 'none' : a.sid && a.sid !== r.sid ? 'dup' : a.room !== scRoom_(r.cls)[0] ? 'room' : 'ok', acc: a ? a.name : '' }; });
+}
+function acAsk(sid, token, mail) {
+  let me = null; try { me = e5Me_(sid, token); } catch (e) {} if (!me) me = who_(sid, token); if (!me) throw new Error('SESSION');
+  mail = String(mail || '').trim().toLowerCase(); if (mail.length > 80 || !/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(mail)) throw new Error('อีเมลไม่ถูกต้อง ตรวจตัวสะกดอีกครั้ง');
+  return exLocked_(() => { const L = acRows_().filter((r) => r.sid === me.sid), w = L.filter((r) => r.st === AC_ST.wait)[0]; if (L.some((r) => r.mail === mail && r.st === AC_ST.ok)) throw new Error('อีเมลนี้ครูอนุมัติแล้ว'); if (L.length > 9 && !w) throw new Error('แจ้งหลายครั้งแล้ว บอกครูโดยตรง');
+    const row = [kpNow_(), me.cls, me.no, me.name, me.sid, mail, AC_ST.wait]; if (w) kpTab_(AC_TAB).getRange(w.i, 1, 1, 7).setValues([row.map(String)]); else kpAdd_(AC_TAB, [row]); return acMine_(me.sid); });
+}
+function acDo(key, d) {   // { sid, mail, ok }: yes = the address is written into the same tab the teacher fills by hand, and counts at the next pull
+  exKey_(key); return exLocked_(() => {
+    const r = acRows_().filter((x) => x.sid === String(d.sid) && x.mail === String(d.mail) && x.st === AC_ST.wait)[0]; if (!r) throw new Error('ไม่พบคำขอนี้ ลองรีเฟรช');
+    if (d.ok) {
+      const m5 = /5/.test(r.cls.split('/')[0]), name = acFix_(m5), ss = SpreadsheetApp.getActiveSpreadsheet(); let sh = ss.getSheetByName(name); if (!sh) { sh = ss.insertSheet(name); sh.getRange(1, 1, 1, 5).setValues([['ห้อง', 'ชื่อใน Classroom', 'อีเมล', 'น่าจะเป็น', 'รหัสนักเรียน (ครูใส่ช่องนี้)']]); }
+      const v = sh.getDataRange().getValues(); let at = 0; v.forEach((x, i) => { if (i && cgMails_(x[2]).indexOf(r.mail) >= 0) at = i + 1; });
+      if (at) { const o = scTxt_(v[at - 1][4]); if (o && o !== r.sid) throw new Error('อีเมลนี้เป็นของรหัส ' + o + ' อยู่แล้ว'); sh.getRange(at, 5, 1, 1).setValues([[r.sid]]); } else sh.getRange(sh.getLastRow() + 1, 1, 1, 5).setValues([[r.cls, 'นักเรียนแจ้งเอง', r.mail, r.name, r.sid]]);
+    }
+    kpTab_(AC_TAB).getRange(r.i, 7, 1, 1).setValues([[d.ok ? AC_ST.ok : AC_ST.no]]); return 'ok';
+  });
+}
+
+/* ---------- แนวข้อสอบ: ครูแก้ในหน้าเว็บ เปิดปิดทีละวิชา (ฉบับร่างอยู่ใน GuideBank ซึ่งไม่ขึ้น GitHub) ---------- */
+const GD_TAB = 'แนวข้อสอบ'; KP_HEAD[GD_TAB] = ['วิชา', 'เปิดให้นักเรียนเห็น', 'ข้อความ'];
+function gdAll_() { const o = {}; ['astro', 'phys', 'm5'].forEach((s) => { o[s] = { show: false, text: (typeof GD_BANK === 'undefined' ? {} : GD_BANK)[s] || '' }; }); scVals_(GD_TAB).slice(1).forEach((r) => { if (o[r[0]]) o[r[0]] = { show: scTxt_(r[1]) === 'เปิด', text: String(r[2] || '') || o[r[0]].text }; }); return o; }
+function gdFor_(s, test) { const g = gdAll_()[s]; return g.show || test ? { text: g.text, draft: !g.show } : null; }
+function gdSet(key, d) {
+  exKey_(key); const A = gdAll_(); if (!A[d.s]) throw new Error('ไม่รู้จักวิชานี้'); const g = { show: 'show' in d ? !!d.show : A[d.s].show, text: 'text' in d ? String(d.text || '').slice(0, 6000) : A[d.s].text };
+  return exLocked_(() => { const sh = kpTab_(GD_TAB), v = sh.getDataRange().getValues(), row = [d.s, g.show ? 'เปิด' : 'ปิด', g.text]; let at = 0; v.forEach((r, i) => { if (i && r[0] === d.s) at = i + 1; }); if (at) sh.getRange(at, 1, 1, 3).setValues([row]); else kpAdd_(GD_TAB, [row]); return g; });
+}
+
+/* ---------- ฟิสิกส์: ลองเขียนบนจอก่อนสอบ แล้วรีวิว (ไม่มีข้อสอบ ไม่มีคะแนน ส่งซ้ำได้ เก็บครั้งล่าสุด) ---------- */
+const TRY_TAB = 'รีวิวลองเขียน'; KP_HEAD[TRY_TAB] = ['เวลา', 'ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'เขียนลื่น (1-5)', 'อ่านออก (1-5)', 'กระดาษทด (1-5)', 'เขียนด้วย', 'ปัญหา', 'อยากให้ปรับ', 'เครื่อง', 'ภาพต่อวินาทีขณะเขียน', 'ไฟล์ลายมือ'];
+const TRY_BAD = ['เส้นขาด', 'เส้นมาช้า', 'มือโดนจอแล้วเป็นรอย', 'เลื่อนกระดาษยาก', 'ลบหรือย้อนยาก', 'ปุ่มเล็กหรือหาไม่เจอ', 'จอเล็กไป'];
+function tryRow_(sid) { const v = scVals_(TRY_TAB); for (let i = v.length - 1; i > 0; i--) if (scTxt_(v[i][4]) === String(sid)) return { i: i + 1, r: v[i] }; return null; }
+function physTry(d) {
+  const me = pxMe_(d && d.sid, d && d.token), n = (x) => { const v = Math.round(Number(x)); if (!(v >= 1 && v <= 5)) throw new Error('ให้คะแนนให้ครบทุกข้อ'); return v; }, a = [n(d.a), n(d.b), n(d.c)], w = Math.max(200, Math.min(1000, Math.round(Number(d.w)) || 400)), M = pxDraw_(d.s, w); if (!M.S.length) throw new Error('ลองเขียนในช่องคำตอบก่อนส่ง');
+  const old = tryRow_(me.sid); let id = old ? scTxt_(old.r[13]) : ''; try { if (id) { try { DriveApp.getFileById(id).setContent(M.svg); } catch (e) { id = ''; } } if (!id) id = pxDir_('ลองเขียน').createFile('ลองเขียน_' + (pxRoom_(me) || me.cls).replace('/', '-') + '_' + me.no + '.svg', M.svg, 'image/svg+xml').getId(); } catch (e) { id = ''; }
+  const row = [kpNow_(), me.cls, me.no, me.name, me.sid].concat(a, [d.pen ? 'ปากกา' : 'นิ้ว', TRY_BAD.filter((x, i) => (d.bad || []).indexOf(i) >= 0).join(', '), String(d.say || '').slice(0, 300), String(d.dev || '').slice(0, 60), Math.round(Number(d.fps)) || '', id]);
+  return exLocked_(() => { const o = tryRow_(me.sid), sh = kpTab_(TRY_TAB); if (o) { const g = sh.getRange(o.i, 1, 1, row.length); g.setNumberFormat('@'); g.setValues([row.map(String)]); } else { if (sh.getLastRow() < 2) sh.getRange('A:N').setNumberFormat('@'); kpAdd_(TRY_TAB, [row]); } return id ? 'ok' : 'nofile'; });
+}
+function physTryList(key) { exKey_(key); return { bad: TRY_BAD, L: scVals_(TRY_TAB).slice(1).map((r) => ({ at: scTxt_(r[0]), cls: scTxt_(r[1]), no: scTxt_(r[2]), name: scTxt_(r[3]), sid: scTxt_(r[4]), s: [kpNum_(r[5]), kpNum_(r[6]), kpNum_(r[7])], pen: scTxt_(r[8]), bad: scTxt_(r[9]), say: scTxt_(r[10]), dev: scTxt_(r[11]), fps: kpNum_(r[12]), f: scTxt_(r[13]) ? 1 : 0 })) }; }
+function physTryView(key, sid) { exKey_(key); const o = tryRow_(sid); return o ? pxSvg_(scTxt_(o.r[13])) : null; }
+
 /* ---------- ดาราศาสตร์: คะแนนรวม (ย้ายมาจากไฟล์ Score และ ClassroomPull) ---------- */
 function scOne_(L, exam, lab, works, X, sid) {   // exam = { st, total }; null = not entered yet, never counted as 0
   const got = COURSE.reduce((a, c) => a + (L[c.id] ? L[c.id].net : 0), 0), left = COURSE.filter((c) => !(L[c.id] && L[c.id].pass)).length;
@@ -114,8 +163,9 @@ function scWorks_(C, me, bad, X) {   // one student's Classroom works: r = 0..1 
 function homeInfo(sid, token) {   // the student home page of ม.4: everything in one call
   const me = who_(sid, token); if (!me) throw new Error('SESSION');
   const prog = myProgress(sid, token), out = { prog: prog, exam: null, score: null, phys: null };
+  out.ac = acMine_(me.sid); out.gd = { astro: gdFor_('astro', me.cls === TEST_CLASS), phys: gdFor_('phys', me.cls === TEST_CLASS) };
   try { out.exam = examInfo(sid, token); } catch (e) {}
-  try { out.phys = physInfo(sid, token); } catch (e) { out.physErr = 1; }
+  try { out.phys = physInfo(sid, token); if (out.phys) out.phys.tried = !!tryRow_(me.sid); } catch (e) { out.physErr = 1; }
   try {
     if (!out.exam) return out;
     const show = scShow_(), x = out.exam, X = kpData_(), works = scWorks_(scClass_(), me, null, X), at = Number(PropertiesService.getScriptProperties().getProperty('CG_AT'));
@@ -141,7 +191,7 @@ function doPost(e) {
   const F = { checkId, setPassword, login, myProgress, saveResult, lessonCtx, getDashboard, resetPassword, resetTestUsers,
     examInfo, examStart, examSave, examSubmit, examAdmin, examSet, examReset, examDemo, homeInfo, scoreAdmin, scoreSet, scorePull, workSend, scoreWeb, scoreView, scoreRedo,
     physInfo, physStart, physSave, physInk, physSubmit, physAdmin, physSet, physPull, physView, physMark, physReset,
-    e5Info, e5Start, e5Save, e5Submit, e5Admin, e5Set, e5Mark, e5Reset, e5Pull, kpEdit, kpWork, kpFill, kpBonus, kpBonusDel, kpUse };
+    e5Info, e5Start, e5Save, e5Submit, e5Admin, e5Set, e5Mark, e5Reset, e5Pull, kpEdit, kpWork, kpFill, kpBonus, kpBonusDel, kpUse, acAsk, acDo, gdSet, physTry, physTryList, physTryView };
   let out;
   try { const q = JSON.parse(e.postData.contents); if (!F[q.fn]) throw new Error('unknown'); out = { ok: true, data: F[q.fn].apply(null, q.args || []) }; }
   catch (err) { out = { ok: false, error: String((err && err.message) || err) }; }

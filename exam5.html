@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>สอบกลางภาค โลก ดาราศาสตร์ และอวกาศ ม.5</title>
+<title>สอบกลางภาค ดาราศาสตร์ ม.5</title>
 <script src="config.js"></script><script src="api.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap');
@@ -50,7 +50,7 @@ let INFO = null, X = null, cur = 0, M = {}, V = {}, tq = {}, leaves = 0, idle = 
 const key = () => 'e5_' + sess.me.sid, pack = () => ({ sid: sess.me.sid, token: sess.token, m: M, w: V, t: tq, leaves, idle, auto, rev });
 
 function gate(msg) {
-  $('#app').classList.add('hide'); $('#gate').classList.remove('hide'); const g = $('#gate'), home = '<p><a href="index.html?m5">← กลับหน้าหลัก</a></p>', T = '<h1>สอบกลางภาค โลก ดาราศาสตร์ และอวกาศ ม.5</h1>';
+  $('#app').classList.add('hide'); $('#gate').classList.remove('hide'); const g = $('#gate'), home = '<p><a href="index.html?m5">← กลับหน้าหลัก</a></p>', T = '<h1>สอบกลางภาค ดาราศาสตร์ ม.5</h1>';
   if (!sess || !sess.me) { g.innerHTML = `<div class="card">${T}<p>เข้าสู่ระบบที่หน้าหลักก่อน</p>${home}</div>`; return; }
   const me = sess.me, head = `${T}<p class="mut">${esc(me.name)} · ${esc(me.cls)} เลขที่ ${esc(me.no)}</p>`, err = msg ? `<p class="bad"><b>${esc(msg)}</b></p>` : '';
   if (!INFO) { g.innerHTML = `<div class="card">${head}${err || '<p>กำลังโหลด…</p>'}${err ? '<button id="re">ลองใหม่</button>' : ''}${home}</div>`; if ($('#re')) $('#re').onclick = info; return; }
