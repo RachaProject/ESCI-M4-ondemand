@@ -136,15 +136,48 @@ function physTry(d) {
 function physTryList(key) { exKey_(key); return { bad: TRY_BAD, L: scVals_(TRY_TAB).slice(1).map((r) => ({ at: scTxt_(r[0]), cls: scTxt_(r[1]), no: scTxt_(r[2]), name: scTxt_(r[3]), sid: scTxt_(r[4]), s: [kpNum_(r[5]), kpNum_(r[6]), kpNum_(r[7])], pen: scTxt_(r[8]), bad: scTxt_(r[9]), say: scTxt_(r[10]), dev: scTxt_(r[11]), fps: kpNum_(r[12]), f: scTxt_(r[13]) ? 1 : 0 })) }; }
 function physTryView(key, sid) { exKey_(key); const o = tryRow_(sid); return o ? pxSvg_(scTxt_(o.r[13])) : null; }
 
+/* ---------- ซ่อมคะแนนบทเรียนออนดีมานด์ · เปิดตลอด วันละ 1 ครั้ง ผ่านแล้วได้ 5/10 ไม่มีลดคะแนน · คำถามอยู่ใน FixBank.gs ---------- */
+const FX_TAB = 'ซ่อมออนดีมานด์', FX = { n: 20, pass: 10, min: 40 }, FX_ST = { go: 'กำลังทำ', ok: 'ผ่าน', no: 'ยังไม่ผ่าน', off: 'ครูให้ทำใหม่' };
+KP_HEAD[FX_TAB] = ['เริ่ม', 'วันที่', 'ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'คะแนน (20)', 'ผล', 'ใช้เวลา (นาที)', 'ออกจากหน้า (ครั้ง)', 'ส่งอัตโนมัติ', 'ระบบ: เริ่ม', 'ระบบ: ข้อสอบ', 'ระบบ: คำตอบ'];
+const fxDay_ = () => Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd'), fxOpen_ = () => PropertiesService.getScriptProperties().getProperty('FX_OFF') !== '1';
+function fxRows_() { return scVals_(FX_TAB).slice(1).map((r, i) => ({ i: i + 2, at: scTxt_(r[0]), day: scTxt_(r[1]), cls: scTxt_(r[2]), no: scTxt_(r[3]), name: scTxt_(r[4]), sid: scTxt_(r[5]), pt: kpNum_(r[6]), st: scTxt_(r[7]), leaves: kpNum_(r[9]) || 0, t0: Number(r[11]), paper: r[12], save: r[13] })); }
+const fxSave_ = (r) => { try { return JSON.parse(r.save); } catch (e) { return { m: {}, rev: 0, leaves: 0, auto: 0 }; } }, fxLate_ = (r) => r.st === FX_ST.go && Date.now() > r.t0 + (FX.min + 10) * 60000;
+function fxSum_(L) { const d = L.filter((r) => r.st === FX_ST.ok || r.st === FX_ST.no), x = d[d.length - 1], t = fxDay_(); return { n: d.length, last: x ? x.pt : null, at: x ? x.at : '', best: d.length ? Math.max.apply(null, d.map((r) => r.pt)) : null, pass: d.some((r) => r.st === FX_ST.ok), today: L.some((r) => r.day === t && r.st !== FX_ST.off), go: L.some((r) => r.st === FX_ST.go), leaves: d.reduce((a, r) => a + r.leaves, 0) }; }
+function fxAll_(rows) { const by = {}, o = {}; (rows || fxRows_()).forEach((r) => { (by[r.sid] = by[r.sid] || []).push(r); }); Object.keys(by).forEach((k) => { o[k] = fxSum_(by[k]); }); return o; }
+function fxMarks_(r, save) { const z = FX_BANK.map(() => [0, 0]); let pt = 0; JSON.parse(r.paper).forEach((q, k) => { const ok = q[2][save.m[k]] === 0 ? 1 : 0; z[q[0]][1]++; z[q[0]][0] += ok; pt += ok; }); return { pt: pt, z: z }; }
+function fxEnd_(r, save, t) { const m = fxMarks_(r, save), sh = kpTab_(FX_TAB); sh.getRange(r.i, 7, 1, 5).setValues([[m.pt, m.pt >= FX.pass ? FX_ST.ok : FX_ST.no, Math.max(1, Math.round((t - r.t0) / 60000)), save.leaves || 0, save.auto ? 'ใช่' : ''].map(String)]); sh.getRange(r.i, 14, 1, 1).setValues([[JSON.stringify(save)]]); return { pt: m.pt, pass: m.pt >= FX.pass, z: m.z }; }
+function fxTidy_(rows, sid) { const L = rows.filter((r) => fxLate_(r) && (!sid || r.sid === String(sid))); if (!L.length) return rows; exLocked_(() => fxRows_().filter((r) => fxLate_(r) && (!sid || r.sid === String(sid))).forEach((r) => fxEnd_(r, fxSave_(r), r.t0 + FX.min * 60000))); return fxRows_(); }   // a paper left open is closed with the answers that were saved
+function fxClean_(d) { const m = {}; Object.keys((d && d.m) || {}).forEach((k) => { const v = Number(d.m[k]); if (Number(k) >= 0 && Number(k) < FX.n && v >= 0 && v < 4) m[Number(k)] = v; }); const n = (v) => Math.max(0, Math.min(99, Math.round(Number(v)) || 0)); return { m: m, rev: Math.round(Number(d && d.rev)) || 0, leaves: n(d && d.leaves), auto: d && d.auto ? 1 : 0 }; }
+const fxNewer_ = (a, b) => { const x = (b.rev || 0) >= (a.rev || 0) ? b : a; return { m: x.m, rev: x.rev || 0, leaves: Math.max(a.leaves || 0, b.leaves || 0), auto: a.auto || b.auto ? 1 : 0 }; };
+function fxRaw_(L) { return { left: COURSE.filter((c) => !(L[c.id] && L[c.id].pass)).length, ond: sc1_(COURSE.reduce((a, c) => a + (L[c.id] ? L[c.id].net : 0), 0) / (COURSE.length * 10) * SC.ond) }; }
+function fxState_(me, prog, X, all) {   // what the student may do now
+  const r = fxRaw_(prog), e = X.ed['astro|' + me.sid + '|ond'], f = all[me.sid] || fxSum_([]), test = me.cls === TEST_CLASS, low = (e ? e.v : r.ond) < SC_PASS.ond; return { open: fxOpen_() || test, left: test ? 0 : r.left, need: test || (!f.pass && !r.left && low), low: low, pass: f.pass, n: f.n, best: f.best, last: f.last, today: f.today && !test && !f.go, go: f.go, test: test, min: FX.min, full: FX.n, to: FX.pass };
+}
+function fxInfo(sid, token) { const me = who_(sid, token); if (!me) throw new Error('SESSION'); const rows = fxTidy_(fxRows_(), me.sid), o = fxState_(me, myProgress(sid, token), kpData_(), fxAll_(rows)), d = rows.filter((r) => r.sid === me.sid && (r.st === FX_ST.ok || r.st === FX_ST.no)).pop(); if (d) o.res = Object.assign({ at: d.at, names: COURSE.map((c) => c.title) }, fxMarks_(d, fxSave_(d))); return o; }
+function fxGive_(r) { return { id: r.t0, left: r.t0 + FX.min * 60000 - Date.now(), save: fxSave_(r), q: JSON.parse(r.paper).map((x) => ({ t: FX_BANK[x[0]][x[1]].t, o: x[2].map((i) => FX_BANK[x[0]][x[1]].o[i]) })) }; }   // no answers and no lesson numbers leave the server
+function fxStart(sid, token) {
+  const me = who_(sid, token); if (!me) throw new Error('SESSION'); const rows = fxTidy_(fxRows_(), me.sid), mine = (L) => L.filter((r) => r.sid === me.sid), go = mine(rows).filter((r) => r.st === FX_ST.go).pop(); if (go) return fxGive_(go);
+  const s = fxState_(me, myProgress(sid, token), kpData_(), fxAll_(rows)); if (!s.open) throw new Error('CLOSED'); if (!s.need) throw new Error(s.left ? 'ทำบทเรียนให้ผ่านครบ 8 ด่านก่อน' : 'ไม่ต้องซ่อม คะแนนบทเรียนถึงเกณฑ์แล้ว'); if (s.today) throw new Error('วันนี้ทำไปแล้ว พรุ่งนี้ทำได้อีก');
+  const last = mine(rows).pop(), seen = {}; if (last) JSON.parse(last.paper).forEach((q) => { seen[q[0] + '-' + q[1]] = 1; });   // nothing from the previous round
+  const more = exMix_(FX_BANK.map((x, i) => i)).slice(0, FX.n - FX_BANK.length * 2), Q = []; FX_BANK.forEach((B, l) => { exMix_(B.map((x, i) => i).filter((i) => !seen[l + '-' + i])).slice(0, more.indexOf(l) >= 0 ? 3 : 2).forEach((i) => Q.push([l, i, exMix_([0, 1, 2, 3])])); });
+  return exLocked_(() => { const L = mine(fxRows_()), g = L.filter((r) => r.st === FX_ST.go).pop(); if (g) return fxGive_(g); if (!s.test && fxSum_(L).today) throw new Error('วันนี้ทำไปแล้ว พรุ่งนี้ทำได้อีก'); kpAdd_(FX_TAB, [[kpNow_(), fxDay_(), me.cls, me.no, me.name, me.sid, '', FX_ST.go, '', '', '', Date.now(), JSON.stringify(exMix_(Q)), '']]); return fxGive_(mine(fxRows_()).pop()); });
+}
+function fxMine_(d) { const me = who_(d && d.sid, d && d.token); if (!me) throw new Error('SESSION'); return fxRows_().filter((r) => r.sid === me.sid && r.t0 === Number(d.id))[0]; }
+function fxSave(d) { const r = fxMine_(d); if (!r || r.st !== FX_ST.go) return 'closed'; kpTab_(FX_TAB).getRange(r.i, 14, 1, 1).setValues([[JSON.stringify(fxNewer_(fxSave_(r), fxClean_(d)))]]); return 'ok'; }
+function fxSubmit(d) { return exLocked_(() => { const r = fxMine_(d); if (!r) throw new Error('ไม่พบแบบทดสอบนี้'); if (r.st === FX_ST.go) fxEnd_(r, fxNewer_(fxSave_(r), fxClean_(d)), Date.now()); return 'ok'; }); }
+function fxSet(key, d) { exKey_(key); PropertiesService.getScriptProperties().setProperty('FX_OFF', d && d.open ? '0' : '1'); return { open: fxOpen_() }; }
+function fxReset(key, sid) { exKey_(key); return exLocked_(() => { const t = fxDay_(), L = fxRows_().filter((r) => r.sid === String(sid) && r.day === t && r.st !== FX_ST.off); if (!L.length) throw new Error('วันนี้ยังไม่ได้ทำ เข้าทำได้เลย'); L.forEach((r) => kpTab_(FX_TAB).getRange(r.i, 8, 1, 1).setValues([[FX_ST.off]])); return 'ok'; }); }
+
 /* ---------- ดาราศาสตร์: คะแนนรวม (ย้ายมาจากไฟล์ Score และ ClassroomPull) ---------- */
 function scOne_(L, exam, lab, works, X, sid) {   // exam = { st, total }; null = not entered yet, never counted as 0
   const got = COURSE.reduce((a, c) => a + (L[c.id] ? L[c.id].net : 0), 0), left = COURSE.filter((c) => !(L[c.id] && L[c.id].pass)).length;
   const cnt = works.filter((w) => w.count), did = cnt.filter((w) => w.r != null), o = { max: SC, ondLeft: left, crDid: did.length, crAll: cnt.length };
   o.ond = sc1_(got / (COURSE.length * 10) * SC.ond);
+  const f = X.fx && X.fx[sid]; if (!left && o.ond < SC_PASS.ond) { if (f && f.pass) { o.up = o.ond; o.ond = SC_PASS.ond; } else o.need = 1; }   // the remedial test lifts the lessons to half, never higher
   o.cr = did.length ? sc1_(did.reduce((a, w) => a + w.r, 0) / did.length * SC.cr) : null;
   o.labG = lab ? lab.g : null; o.labI = lab ? lab.i : null;
   o.midSt = exam.st; o.mid = exam.total == null ? null : exam.total;
-  kpParts_(X, 'astro', sid, o); return scSum_(o);
+  kpParts_(X, 'astro', sid, o); if (o.ed.ond) { delete o.up; if (o.ond >= SC_PASS.ond) delete o.need; } return scSum_(o);
 }
 function scSum_(o) {
   kpTotal_(o, SC, ['ond', 'cr', 'labG', 'labI'], ['mid']);
@@ -170,9 +203,10 @@ function homeInfo(sid, token) {   // the student home page of ม.4: everything 
   out.ac = acMine_(me.sid); out.gd = { astro: gdFor_('astro', me), phys: pxRoom_(me) || me.cls === TEST_CLASS ? gdFor_('phys', me) : null };
   try { out.exam = examInfo(sid, token); } catch (e) {}
   try { out.phys = physInfo(sid, token); if (out.phys) out.phys.tried = !!tryRow_(me.sid); } catch (e) { out.physErr = 1; }
+  const X = kpData_(); try { const rows = fxTidy_(fxRows_(), me.sid); X.fx = fxAll_(rows); out.fx = fxState_(me, prog, X, X.fx); } catch (e) {}
   try {
     if (!out.exam) return out;
-    const show = scShow_(), x = out.exam, X = kpData_(), works = scWorks_(scClass_(), me, null, X), at = Number(PropertiesService.getScriptProperties().getProperty('CG_AT'));
+    const show = scShow_(), x = out.exam, works = scWorks_(scClass_(), me, null, X), at = Number(PropertiesService.getScriptProperties().getProperty('CG_AT'));
     const s = scOne_(prog, { st: x.state, total: x.result ? x.result.total : null }, scLab_().by[me.sid], works, X, me.sid); s.show = show; s.works = works;
     if (!show) { const ed = s.ed; s.cr = s.labG = s.labI = null; s.crDid = 0; kpHide_(s); ['ond', 'mid'].forEach((k) => { if (ed[k]) s.ed[k] = ed[k]; }); scSum_(s); }   // before the teacher announces: sent or not, but no score
     if (at) s.crAt = Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm');
@@ -182,11 +216,11 @@ function homeInfo(sid, token) {   // the student home page of ม.4: everything 
 }
 function scoreAdmin(key) {
   exKey_(key); const lock = LockService.getScriptLock(); lock.waitLock(20000); try { scTabs_(); } finally { lock.releaseLock(); }
-  const ss = SpreadsheetApp.getActiveSpreadsheet(), lab = scLab_(), C = scClass_(), X = kpData_(), bad = lab.bad.concat(C.bad), ex = {}, L = {}, E = examAdmin(key);   // also closes papers whose time has run out
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), lab = scLab_(), C = scClass_(), X = Object.assign(kpData_(), { fx: fxAll_(fxTidy_(fxRows_())) }), bad = lab.bad.concat(C.bad), ex = {}, L = {}, E = examAdmin(key);   // also closes papers whose time has run out
   E.people.forEach((p) => { ex[p.sid] = p; }); collect_(ss).people.forEach((p) => { if (p.sid) L[p.sid] = p.L; });
   const roster = getRoster_(), people = roster.map((p) => { const e = ex[p.sid] || { st: 'none' }, w = scWorks_(C, p, bad, X), o = scOne_(L[p.sid] || {}, { st: e.st, total: e.total }, lab.by[p.sid], w, X, p.sid); delete o.max; delete o.bl; return Object.assign({ cls: p.cls, no: p.no, name: p.name, sid: p.sid, works: w.map(kpCell_) }, o); });
   const at = Number(PropertiesService.getScriptProperties().getProperty('CG_AT'));
-  return { show: scShow_(), max: SC, classes: roster.map((p) => p.cls).filter((c, i, a) => a.indexOf(c) === i), people: people, bad: bad.slice(0, 30), badN: bad.length, url: ss.getUrl(), exam: E, kp: kpPack_(X, 'astro'), at: at ? Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm') : '',
+  return { show: scShow_(), max: SC, classes: roster.map((p) => p.cls).filter((c, i, a) => a.indexOf(c) === i), people: people, bad: bad.slice(0, 30), badN: bad.length, url: ss.getUrl(), exam: E, kp: kpPack_(X, 'astro'), fx: { open: fxOpen_(), by: X.fx }, at: at ? Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm') : '',
     works: C.works.map((w) => ({ name: w.name, full: w.full, due: w.due, rooms: w.roomText, use: w.use })) };
 }
 
@@ -195,7 +229,7 @@ function doPost(e) {
   const F = { checkId, setPassword, login, myProgress, saveResult, lessonCtx, getDashboard, resetPassword, resetTestUsers,
     examInfo, examStart, examSave, examSubmit, examAdmin, examSet, examReset, examDemo, homeInfo, scoreAdmin, scoreSet, scorePull, workSend, scoreWeb, scoreView, scoreRedo,
     physInfo, physStart, physSave, physInk, physSubmit, physAdmin, physSet, physPull, physView, physMark, physReset,
-    e5Info, e5Start, e5Save, e5Submit, e5Admin, e5Set, e5Mark, e5Reset, e5Pull, kpEdit, kpWork, kpFill, kpBonus, kpBonusDel, kpUse, acAsk, acDo, gdSet, physTry, physTryList, physTryView };
+    e5Info, e5Start, e5Save, e5Submit, e5Admin, e5Set, e5Mark, e5Reset, e5Pull, kpEdit, kpWork, kpFill, kpBonus, kpBonusDel, kpUse, acAsk, acDo, gdSet, physTry, physTryList, physTryView, fxInfo, fxStart, fxSave, fxSubmit, fxSet, fxReset };
   let out;
   try { const q = JSON.parse(e.postData.contents); if (!F[q.fn]) throw new Error('unknown'); out = { ok: true, data: F[q.fn].apply(null, q.args || []) }; }
   catch (err) { out = { ok: false, error: String((err && err.message) || err) }; }

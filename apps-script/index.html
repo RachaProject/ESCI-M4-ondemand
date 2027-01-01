@@ -123,13 +123,14 @@ const TIP = { no: (w) => w.r === 0 ? 'เลยกำหนดแล้ว ส�
 const cw = (s) => s ? s.works.filter((w) => w.count !== false) : [];
 const workTodo = (s) => cw(s).filter((w) => w.k).map((w) => ({ tab: 'work', i: 'work', hot: w.k !== 'none', t: w.name.replace(/_/g, ' '), s: `${w.t} · ${TIP[w.k] ? TIP[w.k](w) : ''}` }));
 function astroM(d) {
-  const s = d.score, x = d.exam, C = CTX.course, left = C.filter((c) => !(d.prog[c.id] && d.prog[c.id].pass)), m = { s, todo: [], prog: d.prog, left, ac: d.ac, gd: d.gd && d.gd.astro };
+  const s = d.score, x = d.exam, C = CTX.course, left = C.filter((c) => !(d.prog[c.id] && d.prog[c.id].pass)), m = { s, fx: d.fx, todo: [], prog: d.prog, left, ac: d.ac, gd: d.gd && d.gd.astro };
   m.tabs = [['learn', 'บทเรียน'], ['work', 'งาน'], ['exam', 'สอบ']];
   const wait = s && s.show ? 'รอครูลงคะแนน' : 'รอครูประกาศ';
-  if (s) m.rows = [['ond', 'บทเรียนออนดีมานด์', s.ondLeft ? `ยังค้าง ${s.ondLeft} ด่าน` : 'ผ่านครบทุกด่าน', 1], ['cr', 'งานเก็บคะแนน', s.cr == null ? wait : `คิดจาก ${s.crDid} ใน ${cw(s).length} งาน`], ['labG', 'แล็บแร่ · กลุ่ม', s.labG == null ? wait : ''], ['labI', 'แล็บแร่ · รายคน', s.labI == null ? wait : ''], ['mid', 'สอบกลางภาค', s.mid == null ? (s.midSt === 'doing' ? 'กำลังสอบ' : 'ยังไม่ได้สอบ') : '', 1]];
+  if (s) m.rows = [['ond', 'บทเรียนออนดีมานด์', s.ondLeft ? `ยังค้าง ${s.ondLeft} ด่าน` : s.up != null ? `ซ่อมผ่านแล้ว จากเดิม ${s.up}` : 'ผ่านครบทุกด่าน', 1], ['cr', 'งานเก็บคะแนน', s.cr == null ? wait : `คิดจาก ${s.crDid} ใน ${cw(s).length} งาน`], ['labG', 'แล็บแร่ · กลุ่ม', s.labG == null ? wait : ''], ['labI', 'แล็บแร่ · รายคน', s.labI == null ? wait : ''], ['mid', 'สอบกลางภาค', s.mid == null ? (s.midSt === 'doing' ? 'กำลังสอบ' : 'ยังไม่ได้สอบ') : '', 1]];
   m.exam = !x ? null : x.state === 'done' ? { st: 'done', t: `ได้ ${s && s.mid != null ? s.mid : x.result.total} จาก 20 คะแนน`, s: x.result.zone.map((z) => `${z.n} ${z.got}/${z.max}`).join(' · '), b: x.reveal ? 'ดูคะแนนและเฉลย' : 'ดูคะแนน' } : x.state === 'doing' ? { st: 'doing', t: 'กำลังสอบอยู่ เวลายังเดิน', b: 'ทำข้อสอบต่อ' } : x.open ? { st: 'open', t: 'ห้องสอบเปิดแล้ว', s: 'แล็บกริ๊ง 20 โต๊ะ ประมาณ 31 นาที ใช้จอแนวนอน', b: 'เข้าห้องสอบ' } : { st: 'none' };
   if (m.exam) { m.exam.h = B + 'labgring.html'; m.exam.n = 'สอบกลางภาค · แล็บกริ๊ง 20 คะแนน'; }
   if (left.length) m.todo.push({ tab: 'learn', i: 'book', hot: d.prog._late && d.prog._late.days > 0, t: `บทเรียนยังค้าง ${left.length} ด่าน`, s: d.prog._late && d.prog._late.days > 0 ? 'เลยกำหนดแล้ว คะแนนลดทุกวัน' : `ทำต่อที่ด่าน ${left[0].n}` });
+  const fx = d.fx; if (fx && (fx.go || (fx.need && !fx.test && fx.open && !fx.today))) m.todo.push({ tab: 'learn', i: 'book', hot: !!fx.go, t: fx.go ? 'แบบทดสอบซ่อมทำค้างอยู่' : 'ซ่อมคะแนนบทเรียน', s: fx.go ? 'เวลายังเดิน' : 'ตอนนี้ต่ำกว่าครึ่ง ผ่านแล้วได้ 5/10', b: fx.go ? 'ทำต่อ' : 'ไปซ่อม', h: B + 'fix.html' });
   m.todo.push(...workTodo(s)); m.sub = left.length ? `ผ่านแล้ว ${C.length - left.length} จาก ${C.length} ด่าน` : 'บทเรียนผ่านครบทุกด่าน'; return m;
 }
 function physM(x) {
@@ -203,11 +204,17 @@ function gdHtml(t) {   // '# หัวข้อ' and '- รายการ'
   let h = '', ul = false; String(t).split('\n').forEach((l) => { l = l.trim(); if (!l) return; const li = /^[-•]\s*/.test(l); if (ul && !li) { h += '</ul>'; ul = false; } if (li) { if (!ul) { h += '<ul>'; ul = true; } h += `<li>${nb(l.replace(/^[-•]\s*/, ''))}</li>`; } else h += /^\[.*\]$/.test(l) ? `<p class="gr">${esc(l.slice(1, -1))}</p>` : /^#/.test(l) ? `<h3>${esc(l.replace(/^#+\s*/, ''))}</h3>` : `<p>${nb(l)}</p>`; }); return h + (ul ? '</ul>' : '');
 }
 function guide(m) { return !m.gd || !m.gd.text ? '' : `<h2 class="sec">แนวข้อสอบ${m.gd.draft ? ' <span class="pill">ฉบับร่าง เห็นเฉพาะผู้ทดสอบ</span>' : ''}</h2><div class="card gd">${gdHtml(m.gd.text)}</div>`; }
+function fixCard(f) {
+  if (!f || !(f.go || f.need || (f.pass && f.low))) return ''; if (f.pass && !f.test) return '<div class="card"><b>ซ่อมคะแนนบทเรียน</b> <span class="pill ok">ผ่านแล้ว</span><p class="mute">คะแนนบทเรียนในหน้าคะแนนเป็น 5/10 แล้ว</p></div>';
+  const last = f.n ? `<p class="mute">ทำไปแล้ว <span class="nw">${f.n} ครั้ง</span> <span class="nw">ล่าสุดได้ ${f.last}/${f.full}</span></p>` : '', go = f.go || (f.open && !f.today);
+  return `<div class="card"><b style="font-size:20px">ซ่อมคะแนนบทเรียน</b><p class="mute">${f.go ? 'ทำค้างอยู่ เวลายังเดิน' : `แบบทดสอบ <span class="nw">${f.full} ข้อ</span> <span class="nw">ได้ ${f.to} ขึ้นไป</span> <span class="nw">คะแนนบทเรียนเป็น 5/10</span> <span class="nw">ไม่ผ่านก็ไม่โดนลด</span> <span class="nw">ทำได้วันละ 1 ครั้ง</span>`}</p>${last}${go ? `<a class="btn w" style="margin-top:14px" href="${B}fix.html">${f.go ? 'ทำต่อ' : 'เริ่มซ่อม'}</a>` : `<p><span class="pill">${f.open ? 'วันนี้ทำแล้ว พรุ่งนี้ทำได้อีก' : 'ครูปิดการซ่อมแล้ว'}</span></p>`}</div>`;
+}
 function learn(m) {
   const prog = m.prog, C = CTX.course, LT = prog._late || { days: 0 }, pen = Math.min(LT.cap || 0, (LT.days || 0) * (LT.perDay || 0)); let next = true, html = '';
   if (m.left.length) html += LT.days > 0 ? `<div class="lateAlert">เลยกำหนดส่ง ${esc(LT.due || '')} มาแล้ว ${LT.days} วัน <span class="nw">หักแล้วด่านละ ${pen} คะแนน</span><div class="l2">รีบทำให้ครบวันนี้</div></div>` : `<div class="lateAlert">${LATE} <span class="nw">ด่านที่ยังค้างหักวันละ 1 คะแนน</span> <span class="nw">สูงสุด 5</span><div class="l2">รีบทำให้ครบวันนี้</div></div>`;
   const full = C.length * 10, got = C.reduce((a, c) => a + (prog[c.id] ? prog[c.id].net : 0), 0);
   html += `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span>ผ่านแล้ว ${C.length - m.left.length} จาก ${C.length} ด่าน</span><b>${got}/${full}</b></div><div class="bar"><i style="width:${(C.length - m.left.length) / C.length * 100}%"></i></div><p class="mute" style="margin-top:8px">ดูคลิป → เล่นเกม → ทำแบบทดสอบ <span class="nw">คะแนนคิดจากการทำครั้งแรก</span></p></div>`;
+  html += fixCard(m.fx);
   for (const u of [...new Set(C.map((c) => c.unit))]) {
     html += `<h2 class="sec">หน่วย${esc(u)}</h2>`;
     for (const c of C.filter((x) => x.unit === u)) {
