@@ -136,7 +136,7 @@ function tick() {
 let PADS = {}, era = false, ln = null, pid = null, two = null, pan = null, seenPen = false, padT = 0, pw = 0, ph = 0, pk = 1, due = false, wantPad = false, seenCur = -1; const SY = {}, cv = $('#c'), cx = cv.getContext('2d'), bs = document.createElement('canvas'), bx = bs.getContext('2d'), PH = 4000, pts = new Map();
 const pg = () => PADS[cur] || (PADS[cur] = []), isPad = () => !$('#pad').classList.contains('hide'), W = () => WID[cur] || (WID[cur] = pw < 600 ? 400 : 700), sy = () => SY[cur] || 0;
 function padFor() {   // on a written question the answer sheet is always open
-  const w = cur >= 20; $('#pad').classList.toggle('hide', !(w || wantPad)); $('#pad').classList.toggle('big', w); $('#main').classList.remove('full'); $('#pName').textContent = w ? 'คำตอบ' : 'ทด'; $('#pX').textContent = w ? 'ขยาย' : 'ปิด'; $('#bT').classList.toggle('hide', w); $('#bT').textContent = wantPad ? 'ปิดกระดาษทด' : '✏️ ทดเลข'; ln = null; pid = null; drawPad(true);
+  const w = cur >= 20; $('#pad').classList.toggle('hide', !(w || wantPad)); $('#pad').classList.toggle('big', w); $('#main').classList.remove('full'); $('#pName').textContent = w ? 'คำตอบ' : 'ทด'; $('#pX').textContent = w ? 'ขยาย' : 'ปิด'; $('#bT').classList.toggle('hide', w); $('#bT').textContent = wantPad ? 'ปิดกระดาษทด' : '✏️ ทดเลข'; ln = null; pid = null; two = pan = last = wipe = null; pts.clear(); drawPad(true);
 }
 $('#bT').onclick = () => { wantPad = !wantPad; padFor(); }; $('#pX').onclick = () => { if (cur >= 20) { const f = $('#main').classList.toggle('full'); $('#pX').textContent = f ? 'ดูโจทย์' : 'ขยาย'; drawPad(true); } else { wantPad = false; padFor(); } };
 $('#pPen').onclick = $('#pEra').onclick = (e) => { era = e.currentTarget.id === 'pEra'; $('#pPen').classList.toggle('on', !era); $('#pEra').classList.toggle('on', era); };
@@ -151,20 +151,39 @@ function base() {   // everything already written, drawn once; while a line is b
   pg().forEach((s) => { if (s.del) return; for (let i = 1; i < s.length; i += 2) if (s[i] > t - 60 && s[i] < e + 60) { trace(bx, s); return; } });
 }
 let lastT = 0, fN = 0, fT = 0;   // how smoothly the line is drawn, for the practice review
-let needBase = true; function drawPad(all) { if (all) needBase = true; if (!isPad() || due) return; due = true; requestAnimationFrame((t) => { due = false; if (!isPad()) return; if (ln) { const g = t - lastT; if (g > 0 && g < 250) { fN++; fT += g; } lastT = t; } if (needBase) { needBase = false; base(); } cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(bs, 0, 0); if (ln) { pen(cx); trace(cx, ln); } }); }
+let needBase = true; function drawPad(all) { if (all) needBase = true; if (!isPad() || due) return; due = true; requestAnimationFrame((t) => { due = false; if (!isPad()) return; if (ln) { const g = t - lastT; if (g > 0 && g < 250) { fN++; fT += g; } lastT = t; } if (needBase) { needBase = false; base(); } cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(bs, 0, 0); if (ln) { pen(cx); trace(cx, ln); } if (era && last) { pen(cx); cx.strokeStyle = '#8c97ae'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(last[0], last[1], ER, 0, 7); cx.stroke(); } }); }
 const loc = (e) => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / pk * 10) / 10, Math.round(((e.clientY - r.top) / pk + sy()) * 10) / 10]; };
-function rub(x, y) { const L = pg(), hit = L.filter((s) => { if (s.del) return false; for (let i = 0; i < s.length; i += 2) { const a = Math.max(0, i - 2), dx = s[i] - s[a], dy = s[i + 1] - s[a + 1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((x - s[a]) * dx + (y - s[a + 1]) * dy) / l)) : 0; if (Math.hypot(x - s[a] - t * dx, y - s[a + 1] - t * dy) < 12) return true; } return false; }); if (hit.length) { PADS[cur] = L.filter((s) => !hit.includes(s)); PADS[cur].push({ del: hit }); drawPad(true); } }
+const BOX = new WeakMap(), box = (s) => { let b = BOX.get(s); if (!b) { b = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < s.length; i += 2) { b[0] = Math.min(b[0], s[i]); b[1] = Math.min(b[1], s[i + 1]); b[2] = Math.max(b[2], s[i]); b[3] = Math.max(b[3], s[i + 1]); } BOX.set(s, b); } return b; };
+let last = null, wipe = null, rubbed = false; const ER = 15;   // wipe = everything removed in one sweep, undone together
+function near(s, x, y) { const b = box(s); if (x < b[0] - ER || x > b[2] + ER || y < b[1] - ER || y > b[3] + ER) return false; for (let i = 0; i < s.length; i += 2) { const a = Math.max(0, i - 2), dx = s[i] - s[a], dy = s[i + 1] - s[a + 1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((x - s[a]) * dx + (y - s[a + 1]) * dy) / l)) : 0; if (Math.hypot(x - s[a] - t * dx, y - s[a + 1] - t * dy) < ER) return true; } return false; }
+function rub(x, y) {   // a fast sweep is filled in, so no line is skipped
+  const f = last || [x, y], n = Math.max(1, Math.ceil(Math.hypot(x - f[0], y - f[1]) / 9)); last = [x, y]; let L = pg(), hit = [];
+  for (let k = 1; k <= n; k++) { const px = f[0] + (x - f[0]) * k / n, py = f[1] + (y - f[1]) * k / n; L.forEach((s) => { if (!s.del && !hit.includes(s) && near(s, px, py)) hit.push(s); }); }
+  if (hit.length) { L = L.filter((s) => !hit.includes(s) && s !== wipe); wipe = wipe || { del: [] }; wipe.del.push(...hit); L.push(wipe); PADS[cur] = L; rubbed = true; drawPad(true); } else drawPad();
+}
 function endStroke() { if (ln) { pg().push(ln); if (!needBase) { pen(bx); trace(bx, ln); } ln = null; } pid = null; }
+let t0 = 0, far = 0;   // when this touch began and how far it has moved
+const begin = (e) => { pid = e.pointerId; t0 = Date.now(); far = 0; try { cv.setPointerCapture(pid); } catch (x) {} const p = loc(e); last = wipe = null; if (era) rub(...p); else { ln = p; drawPad(); } };
 cv.addEventListener('pointerdown', (e) => {
-  e.preventDefault(); if (!inExam || e.button > 0) return; if (e.pointerType === 'pen') { seenPen = true; if (pid === null) { two = pan = null; } }
-  if (e.pointerType === 'touch') { pts.set(e.pointerId, e.clientY); if (seenPen) { if (pid === null && pan === null) pan = { id: e.pointerId, y: e.clientY, s: sy() }; return; } if (pts.size === 2) { ln = null; pid = null; two = { y: [...pts.values()].reduce((a, b) => a + b) / 2, s: sy() }; drawPad(); return; } if (pts.size > 2) return; }   // once a pen is used, a finger or palm only scrolls
-  if (pid !== null) return; pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (x) {} const p = loc(e); if (era) rub(...p); else { ln = p; drawPad(); }
+  e.preventDefault(); if (!inExam || e.button > 0) return; if (e.pointerType === 'pen') { seenPen = true; if (pid !== null && pts.has(pid)) { pts.delete(pid); ln = null; pid = null; } if (pid === null) { two = pan = null; } }
+  if (e.pointerType === 'touch') {
+    if (e.isPrimary) pts.clear(); pts.set(e.pointerId, e.clientY);
+    if (seenPen) { if (pid === null && pan === null) pan = { id: e.pointerId, y: e.clientY, s: sy() }; return; }   // once a pen is used, a finger or palm only scrolls
+    if (Math.max(e.width || 0, e.height || 0) > 70) return;   // a resting hand, not a fingertip
+    if (two) return;
+    if (pid !== null) {   // a second touch: together with the first = scroll · while a line is being written = the hand, ignored · the first never moved = that one was the hand
+      if (Date.now() - t0 < 160 && far < 10) { ln = null; pid = null; two = { y: [...pts.values()].reduce((a, b) => a + b) / pts.size, s: sy() }; drawPad(); return; }
+      if (far >= 6) return; ln = null; begin(e); return;
+    }
+  }
+  if (pid !== null) return; begin(e);
 });
 cv.addEventListener('pointermove', (e) => {
-  if (pts.has(e.pointerId)) pts.set(e.pointerId, e.clientY); if (pan && e.pointerId === pan.id) { if (pid === null) roll(pan.s - (e.clientY - pan.y) / pk); return; } if (two) { if (pts.size >= 2) roll(two.s - ([...pts.values()].slice(0, 2).reduce((a, b) => a + b) / 2 - two.y) / pk); return; }
-  if (e.pointerId !== pid) return; const L = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (L.length ? L : [e]).forEach((v) => { const p = loc(v); if (era) return rub(...p); if (ln && Math.hypot(p[0] - ln[ln.length - 2], p[1] - ln[ln.length - 1]) > 1.5) ln.push(...p); }); if (ln) drawPad();
+  if (pts.has(e.pointerId)) pts.set(e.pointerId, e.clientY); if (pan && e.pointerId === pan.id) { if (pid === null) roll(pan.s - (e.clientY - pan.y) / pk); return; } if (two) { if (pts.size >= 2) roll(two.s - ([...pts.values()].reduce((a, b) => a + b) / pts.size - two.y) / pk); return; }
+  if (e.pointerId !== pid) return; const L = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (era) { const p = loc(e); far += 1; rub(...p); return; }
+  (L.length ? L : [e]).forEach((v) => { const p = loc(v), d = ln ? Math.hypot(p[0] - ln[ln.length - 2], p[1] - ln[ln.length - 1]) : 0; if (ln && d > 1) { ln.push(...p); far += d; } }); if (ln) drawPad();
 });
-const up = (e) => { pts.delete(e.pointerId); if (pan && e.pointerId === pan.id) { pan = null; return; } if (two) { if (!pts.size) two = null; return; } if (e.pointerId !== pid) return; endStroke(); drawPad(); wrote(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+const up = (e) => { pts.delete(e.pointerId); if (pan && e.pointerId === pan.id) { pan = null; return; } if (two) { if (!pts.size) two = null; return; } if (e.pointerId !== pid) return; const did = !!ln || rubbed; rubbed = false; last = wipe = null; endStroke(); drawPad(); if (did) wrote(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 ['touchstart', 'touchmove'].forEach((n) => cv.addEventListener(n, (e) => e.preventDefault(), { passive: false })); new ResizeObserver(() => drawPad(true)).observe($('#cv'));
 
 /* ---------- กันโกง ชุดเดียวกับบทเรียน: ครั้งแรกเตือน ครั้งที่ 2 ส่งปรนัย ---------- */

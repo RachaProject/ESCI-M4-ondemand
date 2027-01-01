@@ -2,7 +2,7 @@
    แยกจาก ม.4 ทั้งหมด: รายชื่ออยู่แท็บ "รายชื่อ ม.5" ผลสอบอยู่แท็บ "สอบ ม.5" · นักเรียน ม.5 เรียกฟังก์ชันของ ม.4 ไม่ได้ (who_ ของ ม.4 ไม่รู้จัก) และ ม.4 เรียกของ ม.5 ไม่ได้
    ข้อสอบ เฉลย และรายชื่ออยู่ใน Earth5Bank.gs ห้ามขึ้น GitHub */
 const E5 = { min: 50, netMin: 10, rooms: ['5/1', '5/5', '5/6', '5/7', '5/8'] }, E5_LIST = 'รายชื่อ ม.5', E5_HID = 'ม.5 รายคน', E5_TAB = 'สอบ ม.5', E5_TEST = 'ทดสอบ ม.5';
-function e5List_() {   // the roster tab is made once from the bank; after that the teacher edits it in the sheet
+function e5Read_() {   // the roster tab is made once from the bank; after that the teacher edits it in the sheet
   const ss = SpreadsheetApp.getActiveSpreadsheet(); let sh = ss.getSheetByName(E5_LIST);
   if (!sh) { sh = ss.insertSheet(E5_LIST); sh.getRange('D:D').setNumberFormat('@'); const rows = [['ห้อง', 'เลขที่', 'ชื่อ-นามสกุล', 'รหัสนักเรียน']].concat(E5_ROSTER, [1, 2, 3, 4, 5].map((i) => [E5_TEST, i, 'ผู้ทดสอบ ม.5 ' + i, String(99010 + i)])); sh.getRange(1, 1, rows.length, 4).setValues(rows); sh.setFrozenRows(1); }
   return sh.getDataRange().getValues().slice(1).filter((r) => r[0] && r[3]).map((r) => ({ cls: String(r[0]), no: Number(r[1]), name: String(r[2]), sid: String(r[3]).trim(), m5: 1 }));
@@ -57,6 +57,7 @@ function e5Out_(row, me) {
 
 /* ---------- นักเรียน ---------- */
 function e5Info(sid, token) {
+  memOn_();
   const me = e5Me_(sid, token); let row = e5Row_(me.sid); if (row && e5Due_(row)) row = exLocked_(() => e5Tick_(e5Row_(me.sid), me));
   const S = e5Set_(), o = { open: me.cls === E5_TEST || S.open.indexOf(e5Room_(me)) >= 0, st: row ? row.st : 'none', min: E5.min, score: null }; if (row && row.st === 'done' && S.show) { const s = e5Score_(row); o.score = { p1: s.p1, p2: s.p2, total: s.total }; }
   const D = e5Data_(), at = Number(PropertiesService.getScriptProperties().getProperty('E5_AT')); o.all = e5Sum_(me, row, D); o.all.show = S.show; if (at) o.all.at = Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm'); if (!S.show) { o.all.cw = o.all.pj = o.all.mid = null; kpHide_(o.all); e5Tot_(o.all); } o.ac = acMine_(me.sid); o.gd = gdFor_('m5', me); return o;

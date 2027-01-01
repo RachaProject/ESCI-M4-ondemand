@@ -198,6 +198,7 @@ function scWorks_(C, me, bad, X) {   // one student's Classroom works: r = 0..1 
   return X ? L.map((o) => kpFix_(X, 'astro', me.sid, o)).concat(kpWorks_(X, 'astro', me)) : L;   // without X: only the Classroom works (used when a student sends pictures)
 }
 function homeInfo(sid, token) {   // the student home page of ม.4: everything in one call
+  memOn_();
   const me = who_(sid, token); if (!me) throw new Error('SESSION');
   const prog = myProgress(sid, token), out = { prog: prog, exam: null, score: null, phys: null };
   out.ac = acMine_(me.sid); out.gd = { astro: gdFor_('astro', me), phys: pxRoom_(me) || me.cls === TEST_CLASS ? gdFor_('phys', me) : null };
@@ -224,6 +225,23 @@ function scoreAdmin(key) {
     works: C.works.map((w) => ({ name: w.name, full: w.full, due: w.due, rooms: w.roomText, use: w.use })) };
 }
 
+/* ---------- ความเร็ว: หน้าแรกนักเรียนอ่านแต่ละแท็บครั้งเดียว แท็บที่ทุกคนใช้ร่วมกันจำไว้ 90 วินาที รายชื่อจำไว้ 5 นาที · ครูกดอะไรในหน้าครูแล้วล้างทันที ---------- */
+let MEM_ = null; const shared_ = () => [GD_TAB, KP_W, KP_S, KP_E, KP_B, CR_TAB, SC_TAB, PX_SC, PX_Z.wk, PX_Z.sub, E5_Z.wk, E5_Z.sub], cache_ = () => CacheService.getScriptCache();
+const fits_ = (j) => { let n = 0; for (let i = 0; i < j.length; i++) n += j.charCodeAt(i) > 127 ? 3 : 1; return n < 95000; };
+function memOn_() { MEM_ = { v: {}, c: {}, pw: {} }; try { MEM_.c = cache_().getAll(shared_().map((n) => 't|' + n)) || {}; } catch (e) {} }
+function memClear_() { try { cache_().removeAll(shared_().map((n) => 't|' + n)); } catch (e) {} }
+function scVals_(name) {   // replaces the one in ClassroomScore; outside the student home page it always reads the sheet
+  if (MEM_ && MEM_.v[name]) return MEM_.v[name]; if (MEM_ && MEM_.c['t|' + name]) return (MEM_.v[name] = JSON.parse(MEM_.c['t|' + name]));
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name), v = sh && sh.getLastRow() ? sh.getDataRange().getValues() : []; if (!MEM_ || name === FX_TAB) return v;   // the remedial tab can change while the page loads
+  MEM_.v[name] = v; if (shared_().indexOf(name) >= 0 && !v.some((r) => r.some((c) => c instanceof Date))) { try { const j = JSON.stringify(v); if (fits_(j)) cache_().put('t|' + name, j, 90); } catch (e) {} } return v;
+}
+function pwRow_(sid) { if (MEM_ && sid in MEM_.pw) return MEM_.pw[sid]; const v = pwSheet_().getDataRange().getValues(); let o = null; for (let i = 1; i < v.length && !o; i++) if (String(v[i][0]) === String(sid)) o = { i: i + 1, hash: v[i][1], salt: v[i][2], ver: String(v[i][3]) }; if (MEM_) MEM_.pw[sid] = o; return o; }
+const LIST_ = {};
+function list_(k, read, fresh) { if (!fresh && !LIST_[k]) { try { const j = cache_().get('l|' + k); if (j) LIST_[k] = JSON.parse(j); } catch (e) {} } if (fresh || !LIST_[k]) { LIST_[k] = read(); try { const j = JSON.stringify(LIST_[k]); if (LIST_[k].length && fits_(j)) cache_().put('l|' + k, j, 300); } catch (e) {} } return LIST_[k].map((p) => Object.assign({}, p)); }
+function getRoster_(fresh) { return list_('m4', () => rosterSheet_(SpreadsheetApp.getActiveSpreadsheet()).getDataRange().getValues().slice(1).filter((r) => r[0] && r[2]).map((r) => ({ cls: String(r[0]), no: Number(r[1]), name: String(r[2]), sid: String(r[3] || '').trim() })), fresh === true); }
+function e5List_(fresh) { return list_('m5', e5Read_, fresh === true); }
+function student_(sid) { sid = String(sid || '').trim(); const f = (L) => L.filter((p) => p.sid === sid)[0] || null; return sid ? f(getRoster_()) || (e5List_().some((p) => p.sid === sid) ? null : f(getRoster_(true))) : null; }   // someone just added to the sheet is found at once
+
 /* ประตูรับคำสั่งจากหน้าเว็บ ชุดล่าสุด (ต้องอยู่ล่างสุดของทั้งโปรเจกต์) */
 function doPost(e) {
   const F = { checkId, setPassword, login, myProgress, saveResult, lessonCtx, getDashboard, resetPassword, resetTestUsers,
@@ -231,7 +249,7 @@ function doPost(e) {
     physInfo, physStart, physSave, physInk, physSubmit, physAdmin, physSet, physPull, physView, physMark, physReset,
     e5Info, e5Start, e5Save, e5Submit, e5Admin, e5Set, e5Mark, e5Reset, e5Pull, kpEdit, kpWork, kpFill, kpBonus, kpBonusDel, kpUse, acAsk, acDo, gdSet, physTry, physTryList, physTryView, fxInfo, fxStart, fxSave, fxSubmit, fxSet, fxReset };
   let out;
-  try { const q = JSON.parse(e.postData.contents); if (!F[q.fn]) throw new Error('unknown'); out = { ok: true, data: F[q.fn].apply(null, q.args || []) }; }
+  try { const q = JSON.parse(e.postData.contents); if (!F[q.fn]) throw new Error('unknown'); out = { ok: true, data: F[q.fn].apply(null, q.args || []) }; if (/^(kp|acDo|gdSet|score(Set|Pull|Redo)|(phys|e5)(Set|Pull|Mark)|fxSet|resetPassword)/.test(q.fn)) memClear_(); }
   catch (err) { out = { ok: false, error: String((err && err.message) || err) }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
