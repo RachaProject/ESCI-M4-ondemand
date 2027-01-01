@@ -86,11 +86,12 @@ function physInk(d) {   // { q: 1|2, rev, w: paper width, s: [[x,y,x,y,...], ...
 /* ---------- แบบทบทวนใน Classroom ---------- */
 const pxDay_ = (ms) => Utilities.formatDate(new Date(ms), 'Asia/Bangkok', 'yyyy-MM-dd'), pxEod_ = (ymd) => +new Date(ymd + 'T23:59:59+07:00');
 const pxYmd_ = (v) => { if (v instanceof Date) { const p = pxDay_(+v), y = Number(p.slice(0, 4)); return (y > 2400 ? y - 543 : y) + p.slice(4); } const d = cgDueOf_(String(v || '').trim()); return d ? pxDay_(+d) : ''; }, pxShort_ = (ms) => { const p = pxDay_(ms).split('-').map(Number); return p[2] + '/' + p[1]; };
-function pxWorks_() {   // tab "งานฟิสิกส์"
-  return scVals_(PX_WK).slice(1).filter((r) => r[0] && r[1]).map((r) => ({ room: (scRoom_(r[0])[0] || ''), name: String(r[1]), full: Number(r[2]) || 10, post: Number(r[3]) || 0, cls: Number(r[4]) || 0, own: r[5], use: String(r[6]).trim() !== 'ไม่นับ' }));
+const PX_Z = { rooms: PX.rooms, people: () => getRoster_(), wk: PX_WK, sub: PX_SUB, posted: PX_POSTED, at: 'PX_AT', grade: 'ม.', fix: null, pick: (cw) => { const an = cw.filter((x) => cgTitle_(x.title) === cgTitle_(PX_ANCHOR))[0], topic = an && an.topicId; return cw.filter((x) => topic ? x.topicId === topic : /ทบทวน/.test(x.title)); } };
+function pxWorks_(Z) {   // tab "งานฟิสิกส์" (or the one of the subject in Z)
+  return scVals_((Z || PX_Z).wk).slice(1).filter((r) => r[0] && r[1]).map((r) => ({ room: (scRoom_(r[0])[0] || ''), name: String(r[1]), full: Number(r[2]) || 10, post: Number(r[3]) || 0, cls: Number(r[4]) || 0, own: r[5], use: String(r[6]).trim() !== 'ไม่นับ' }));
 }
 const pxCut_ = (w, days) => pxYmd_(w.own) ? pxEod_(pxYmd_(w.own)) : w.cls || pxEod_(pxDay_(w.post + days * 864e5));   // the teacher's own date, then the date set in Classroom, then so many days after it was posted
-function pxSubs_() { const by = {}; scVals_(PX_SUB).slice(1).forEach((r) => { by[String(r[3]).trim() + '|' + cgTitle_(r[4])] = { k: String(r[5]), at: Number(r[7]) || 0, g: r[8] === '' || r[8] == null ? null : Number(r[8]) }; }); return by; }
+function pxSubs_(Z) { const by = {}; scVals_((Z || PX_Z).sub).slice(1).forEach((r) => { by[String(r[3]).trim() + '|' + cgTitle_(r[4])] = { k: String(r[5]), at: Number(r[7]) || 0, g: r[8] === '' || r[8] == null ? null : Number(r[8]) }; }); return by; }
 function pxOne_(w, s, days) {   // one work of one student: r = 0..1, null while there is still time
   const cut = pxCut_(w, days), o = { name: w.name, full: w.full, due: pxShort_(cut), r: null, t: 'ยังไม่มีข้อมูล' }; if (!s) return o;
   if (s.g != null) { o.r = s.g; o.t = 'ครูตรวจแล้ว'; return o; }
@@ -99,37 +100,44 @@ function pxOne_(w, s, days) {   // one work of one student: r = 0..1, null while
 }
 function physPull(key) {
   exKey_(key); if (typeof Classroom === 'undefined') throw new Error('ยังไม่ได้เพิ่มบริการ Google Classroom API');
-  const lock = LockService.getDocumentLock(); lock.waitLock(60000); try { return pxPull_(); } finally { lock.releaseLock(); }
+  const lock = LockService.getDocumentLock(); lock.waitLock(60000); try { return pxPull_(PX_Z); } finally { lock.releaseLock(); }
 }
-function pxPull_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet(), people = getRoster_().map((p) => Object.assign({ room: pxRoom_(p) }, p)).filter((p) => p.room && p.sid), mailTo = {}, note = [], lines = [], works = [], subs = [], old = pxWorks_(), was = scVals_(PX_SUB).slice(1);
+function pxPull_(Z) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), people = Z.people().map((p) => Object.assign({ room: scRoom_(p.cls).filter((r) => Z.rooms.indexOf(r) >= 0)[0] }, p)).filter((p) => p.room && p.sid), mailTo = {}, note = [], lines = [], works = [], subs = [], old = pxWorks_(Z), was = scVals_(Z.sub).slice(1), left = [], fixed = [];
   const tab = cgMailTab_(ss); if (tab) tab.getDataRange().getValues().slice(1).forEach((r) => cgMails_(r[4]).forEach((m) => { mailTo[m] = String(r[2]).trim(); }));
-  scVals_(CG_FIX).slice(1).forEach((r) => { const sid = String(r[4] || '').trim(); if (sid) cgMails_(r[2]).forEach((m) => { mailTo[m] = sid; }); });
+  scVals_(CG_FIX).slice(1).concat(Z.fix ? scVals_(Z.fix).slice(1) : []).forEach((r) => { const sid = String(r[4] || '').trim(); if (sid) cgMails_(r[2]).forEach((m) => { mailTo[m] = sid; }); });
+  if (Z.fix) scVals_(Z.fix).slice(1).forEach((r) => { if (String(r[4] || '').trim()) fixed.push(r.slice(0, 5)); });
   const courses = cgAll_((t) => Classroom.Courses.list({ teacherId: 'me', courseStates: ['ACTIVE'], pageToken: t }), 'courses');
-  PX.rooms.forEach((room) => {
+  Z.rooms.forEach((room) => {
     try {
       const c = cgCourse_(courses, room); if (!c) throw new Error('หาห้องใน Classroom ไม่เจอ'); const P = people.filter((p) => p.room === room);
       const acc = cgAll_((t) => Classroom.Courses.Students.list(c.id, { pageToken: t }), 'students').map((s) => { const f = s.profile || {}; return { id: s.userId, name: (f.name || {}).fullName || '', mail: String(f.emailAddress || '').toLowerCase() }; });
-      const M = cgMatch_(P, acc, mailTo), has = {}; Object.keys(M.of).forEach((id) => { has[M.of[id]] = 1; });
-      const cw = cgAll_((t) => Classroom.Courses.CourseWork.list(c.id, { pageToken: t }), 'courseWork').filter((x) => !x.state || x.state === 'PUBLISHED'), an = cw.filter((x) => cgTitle_(x.title) === cgTitle_(PX_ANCHOR))[0], topic = an && an.topicId;
-      const mine = cw.filter((x) => topic ? x.topicId === topic : /ทบทวน/.test(x.title)).sort((a, b) => new Date(a.creationTime) - new Date(b.creationTime)); if (!mine.length) throw new Error('ไม่พบงานฟิสิกส์'); const rWorks = [], rSubs = [];
+      const M = cgMatch_(P, acc, mailTo), has = {}; Object.keys(M.of).forEach((id) => { has[M.of[id]] = 1; }); if (Z.fix) M.left.forEach((a) => left.push([room, a.name, a.mail, a.guess, '']));
+      const cw = cgAll_((t) => Classroom.Courses.CourseWork.list(c.id, { pageToken: t }), 'courseWork').filter((x) => !x.state || x.state === 'PUBLISHED');
+      const mine = Z.pick(cw).sort((a, b) => new Date(a.creationTime) - new Date(b.creationTime)); if (!mine.length) throw new Error('ไม่พบงานของวิชานี้'); const rWorks = [], rSubs = [];
       mine.forEach((x) => {
         const d = x.dueDate, t = x.dueTime || {}, due = d ? (x.dueTime ? Date.UTC(d.year, d.month - 1, d.day, t.hours || 0, t.minutes || 0, 59) : pxEod_(d.year + '-' + ('0' + d.month).slice(-2) + '-' + ('0' + d.day).slice(-2))) : 0;
-        const known = PX_POSTED[room + '|' + x.title.trim()], prev = old.filter((w) => w.room === room && cgTitle_(w.name) === cgTitle_(x.title))[0], post = known ? +new Date(known + 'T12:00:00+07:00') : +new Date(x.scheduledTime || x.creationTime);
+        const known = Z.posted[room + '|' + x.title.trim()], prev = old.filter((w) => w.room === room && cgTitle_(w.name) === cgTitle_(x.title))[0], post = known ? +new Date(known + 'T12:00:00+07:00') : +new Date(x.scheduledTime || x.creationTime);
         rWorks.push([room, x.title.trim(), x.maxPoints || '', post, due || '', prev ? prev.own : '', prev && !prev.use ? 'ไม่นับ' : 'นับ']);
         const by = {}; cgAll_((t2) => Classroom.Courses.CourseWork.StudentSubmissions.list(c.id, x.id, { pageToken: t2 }), 'studentSubmissions').forEach((s) => { const sid = M.of[s.userId]; if (sid) (by[sid] = by[sid] || []).push(s); });
         P.forEach((p) => { const r = has[p.sid] ? cgCell_(by[p.sid] || [], x.maxPoints || 10, x.maxPoints || 10, new Date(8e15)) : { k: 'none' }; rSubs.push([room, p.no, p.name, p.sid, x.title.trim(), r.k, r.at ? Utilities.formatDate(new Date(r.at), 'Asia/Bangkok', 'd/M HH:mm') : r.k === 'g' ? 'ครูตรวจแล้ว' : CG_W[r.k] || '', r.at || '', r.k === 'g' ? Math.min(1, Math.round(r.v / (x.maxPoints || 10) * 1000) / 1000) : '']); });
       });
       works.push.apply(works, rWorks); subs.push.apply(subs, rSubs);
-    } catch (e) { note.push('⚠️ ' + room + ': ' + e.message + ' (ใช้ข้อมูลเดิมของห้องนี้)'); scVals_(PX_WK).slice(1).filter((r) => scRoom_(r[0])[0] === room).forEach((r) => works.push(r)); was.filter((r) => scRoom_(r[0])[0] === room).forEach((r) => subs.push(r)); }
+    } catch (e) { note.push('⚠️ ' + room + ': ' + e.message + ' (ใช้ข้อมูลเดิมของห้องนี้)'); scVals_(Z.wk).slice(1).filter((r) => scRoom_(r[0])[0] === room).forEach((r) => works.push(r)); was.filter((r) => scRoom_(r[0])[0] === room).forEach((r) => subs.push(r)); }
   });
   const write = (name, head, rows) => { const sh = ss.getSheetByName(name) || ss.insertSheet(name); rows = [head].concat(rows.map((r) => ['ม.' + scRoom_(r[0])[0]].concat(r.slice(1, head.length)))); sh.clearContents(); sh.getRange(1, 1, rows.length, head.length).setValues(rows); sh.setFrozenRows(1); };
-  write(PX_WK, ['ห้อง', 'งาน', 'คะแนนเต็ม', 'โพสต์ (ระบบใช้)', 'กำหนดใน Classroom (ระบบใช้)', 'กำหนดส่งที่ครูตั้งเอง (เช่น 25/12/2569)', 'นับ / ไม่นับ'], works);
-  write(PX_SUB, ['ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'งาน', 'สถานะ (ระบบใช้)', 'ส่งเมื่อ', 'เวลา (ระบบใช้)', 'สัดส่วนคะแนนที่ครูให้'], subs);
-  pxProp_().setProperty('PX_AT', String(Date.now()));
-  return { title: 'ดึงแบบทบทวนฟิสิกส์แล้ว ' + works.length + ' งาน', text: note.join('\n') };
+  write(Z.wk, ['ห้อง', 'งาน', 'คะแนนเต็ม', 'โพสต์ (ระบบใช้)', 'กำหนดใน Classroom (ระบบใช้)', 'กำหนดส่งที่ครูตั้งเอง (เช่น 25/12/2569)', 'นับ / ไม่นับ'], works);
+  write(Z.sub, ['ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'งาน', 'สถานะ (ระบบใช้)', 'ส่งเมื่อ', 'เวลา (ระบบใช้)', 'สัดส่วนคะแนนที่ครูให้'], subs);
+  if (Z.fix && (left.length || fixed.length)) { const sh = ss.getSheetByName(Z.fix) || ss.insertSheet(Z.fix), rows = [['ห้อง', 'ชื่อใน Classroom', 'อีเมล', 'น่าจะเป็น', 'รหัสนักเรียน (ครูใส่ช่องนี้)']].concat(left.map((x) => ['ม.' + x[0]].concat(x.slice(1))), fixed); sh.clearContents(); sh.getRange(1, 1, rows.length, 5).setValues(rows); sh.setFrozenRows(1); if (left.length) note.push('⚠️ จับคู่ไม่ได้ ' + left.length + ' บัญชี ดูแท็บ "' + Z.fix + '" ใส่รหัสนักเรียนแล้วดึงใหม่ (ครูหรือคนที่ย้ายออกแล้ว เว้นว่างได้)'); }
+  const none = {}; subs.forEach((r) => { if (r[5] === 'none') none[r[3]] = 'ม.' + scRoom_(r[0])[0] + ' เลขที่ ' + r[1]; }); const nn = Object.keys(none).map((k) => none[k]); if (nn.length) note.push('⚠️ ยังไม่พบบัญชีใน Classroom ' + nn.length + ' คน: ' + nn.slice(0, 15).join(', '));
+  pxProp_().setProperty(Z.at, String(Date.now()));
+  return { title: 'ดึงงานจาก Classroom แล้ว ' + works.length + ' รายการ', text: note.join('\n') };
 }
 
+function pxStat_(D, roster) {   // one line per Classroom work for the teacher page
+  return D.works.map((w) => { const c = { room: w.room, name: w.name, use: w.use, fix: !!pxYmd_(w.own) || !!w.cls, due: pxShort_(pxCut_(w, D.days)), sent: 0, no: 0, l7: 0, l14: 0, g: 0 }, c7 = pxCut_(w, 7), c14 = pxCut_(w, 14); roster.filter((p) => scRoom_(p.cls)[0] === w.room).forEach((p) => { const s = D.subs[p.sid + '|' + cgTitle_(w.name)]; if (!s) return; if (s.g != null) { c.g++; return; } if (!s.at) { c.no++; return; } c.sent++; if (s.at > c7) c.l7++; if (s.at > c14) c.l14++; }); return c; });
+}
+function pxUse_(Z, room, name, use) { const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(Z.wk); let n = 0; if (sh) sh.getDataRange().getValues().forEach((r, i) => { if (i && scRoom_(r[0])[0] === room && cgTitle_(r[1]) === cgTitle_(name)) { sh.getRange(i + 1, 7, 1, 1).setValues([[use ? 'นับ' : 'ไม่นับ']]); n++; } }); return n; }
 /* ---------- ผลการเรียน ---------- */
 function pxTab_() {   // tab where the teacher types the notebook score
   const ss = SpreadsheetApp.getActiveSpreadsheet(); let sh = ss.getSheetByName(PX_SC);
@@ -166,7 +174,7 @@ function physAdmin(key) {
     const r = by[p.sid], s = pxSum_(p, r, D), o = { cls: p.cls, room: pxRoom_(p), no: p.no, name: p.name, sid: p.sid, st: r ? r.st : 'none', rev: s.rev, sheet: s.sheet, mid: s.mid, total: s.total, outOf: s.outOf, bonus: s.bonus, ed: s.ed, works: s.works.map(kpCell_) }; if (!r) return o;
     const x = pxScore_(r, p); return Object.assign(o, { set: r.set, mc: x.mc, w: x.w, ink: [1, 2].map((q) => r.ink[q] ? r.ink[q].n : 0), leaves: r.save.leaves || 0, idle: r.save.idle || 0, auto: r.save.auto || 0, done: Object.keys(r.save.ans).filter((k) => r.save.ans[k] >= 0).length, blank: r.res ? r.res.blank : null, t: r.res ? Object.keys(r.res.q).map(Number).sort((a, b) => a - b).map((n) => r.res.q[n][2]) : null, ok: r.res ? Object.keys(r.res.q).map(Number).sort((a, b) => a - b).map((n) => r.res.q[n][0]) : null, min: r.tE ? Math.round((r.tE - r.t0) / 60000) : null });
   });
-  const works = D.works.map((w) => { const c = { room: w.room, name: w.name, use: w.use, fix: !!pxYmd_(w.own) || !!w.cls, due: pxShort_(pxCut_(w, S.days)), sent: 0, no: 0, l7: 0, l14: 0, g: 0 }, c7 = pxCut_(w, 7), c14 = pxCut_(w, 14); roster.filter((p) => pxRoom_(p) === w.room).forEach((p) => { const s = D.subs[p.sid + '|' + cgTitle_(w.name)]; if (!s) return; if (s.g != null) { c.g++; return; } if (!s.at) { c.no++; return; } c.sent++; if (s.at > c7) c.l7++; if (s.at > c14) c.l14++; }); return c; });
+  const works = pxStat_(D, roster);
   const at = Number(pxProp_().getProperty('PX_AT'));
   return { open: S.open, show: S.show, days: S.days, rooms: PX.rooms, max: PX_MAX, people: people, kp: kpPack_(D.X, 'phys'), works: works, bad: bad.slice(0, 20), badN: bad.length, url: SpreadsheetApp.getActiveSpreadsheet().getUrl(), at: at ? Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm') : '' };
 }

@@ -1,15 +1,14 @@
 /* ===== แก้คะแนน · งานเพิ่มนอก Classroom · โบนัส ใช้ทั้ง 3 วิชา =====
    อยู่ล่างสุดของไฟล์ Exams (ต้องเป็นไฟล์สุดท้ายของโปรเจกต์) · วิชา: astro ดาราศาสตร์ ม.4 · phys ฟิสิกส์ ม.4 · m5 โลก ม.5
    แท็บที่ระบบสร้าง: "งานเพิ่ม" "คะแนนงานเพิ่ม" "แก้คะแนน" (เก็บประวัติทุกครั้ง แถวล่างสุดของช่องนั้นคือค่าที่ใช้) "โบนัส"
-   กติกา: งานเพิ่มเฉลี่ยรวมกับงานใน Classroom คะแนนเต็มของส่วนนั้นไม่เปลี่ยน · โบนัสบวกในคะแนนเก็บก่อนกลางภาค ไม่เกินเต็มของส่วนที่ออกแล้ว ไม่ไปเพิ่มคะแนนสอบ
+   กติกา: งานเพิ่มเฉลี่ยรวมกับงานใน Classroom คะแนนเต็มของส่วนนั้นไม่เปลี่ยน (ม.5: งานเพิ่มคือชิ้นงาน แยกเป็น 10 คะแนน) · โบนัสบวกในคะแนนเก็บก่อนกลางภาค ไม่เกินเต็มของส่วนที่ออกแล้ว ไม่ไปเพิ่มคะแนนสอบ
    ดึง Classroom ใหม่ไม่ทับค่าที่แก้ เพราะค่าที่แก้อยู่คนละแท็บ */
 const KP_W = 'งานเพิ่ม', KP_S = 'คะแนนงานเพิ่ม', KP_E = 'แก้คะแนน', KP_B = 'โบนัส';
 const KP_HEAD = { 'งานเพิ่ม': ['รหัสงาน', 'วิชา', 'งาน', 'คะแนนเต็ม', 'ห้อง', 'กำหนดส่ง', 'นับ / ไม่นับ', 'สถานะ'], 'คะแนนงานเพิ่ม': ['รหัสงาน', 'รหัสนักเรียน', 'ห้อง', 'เลขที่', 'ชื่อ', 'งาน', 'คะแนน'],
   'แก้คะแนน': ['เวลา', 'วิชา', 'ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'ช่อง', 'เดิม', 'ใหม่ (ว่าง = คืนค่าเดิม)', 'เหตุผล'], 'โบนัส': ['รหัส', 'เวลา', 'วิชา', 'ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'คะแนน', 'เหตุผล', 'สถานะ'] };
-const KP_ED = { astro: { ond: 10, cr: 5, mid: 20 }, phys: { rev: 15, mid: 20 }, m5: { cw: 0, mid: 20 } };   // parts that are worked out by the system
+const KP_ED = { astro: { ond: 10, cr: 5, mid: 20 }, phys: { rev: 15, mid: 20 }, m5: { cw: 15, pj: 10, mid: 20 } };   // parts that are worked out by the system
 const KP_TYPED = { astro: { labG: [SC_TAB, 5, SC.labG], labI: [SC_TAB, 6, SC.labI] }, phys: { sheet: [PX_SC, 5, PX_MAX.sheet] }, m5: {} };   // parts typed by the teacher: the web page writes into the same cell
 const KP_GONE = 'ลบแล้ว';
-function kpCw_() { return Number(PropertiesService.getScriptProperties().getProperty('M5_CW')) || 25; }
 const kpNow_ = () => Utilities.formatDate(new Date(), 'Asia/Bangkok', 'd/M HH:mm'), kpNum_ = (v) => { const t = scTxt_(v), n = Number(t); return t === '' || !isFinite(n) ? null : n; };
 const kpId_ = () => Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
 function kpTab_(name) { const ss = SpreadsheetApp.getActiveSpreadsheet(); let sh = ss.getSheetByName(name); if (!sh) { sh = ss.insertSheet(name); sh.getRange('A:J').setNumberFormat('@'); sh.getRange(1, 1, 1, KP_HEAD[name].length).setValues([KP_HEAD[name]]); sh.setFrozenRows(1); } return sh; }
@@ -53,7 +52,7 @@ function kpTyped_(s, k, vals) {   // { sid: score | null } into the teacher's ow
 }
 function kpEdit(key, d) {   // { s, sid, k: part | 'w:work name', full, v: score | null (= back to the original), was, why }
   exKey_(key); const p = kpWho_(d.s)[String(d.sid)]; if (!p) throw new Error('ไม่พบนักเรียน'); let k = String(d.k), T = KP_TYPED[d.s][k], max;
-  if (T) max = T[2]; else if (k.slice(0, 2) === 'w:') { max = Number(d.full) || 10; k = 'w:' + cgTitle_(k.slice(2)); } else { max = k === 'cw' ? kpCw_() : KP_ED[d.s][k]; if (!max) throw new Error('แก้ช่องนี้ไม่ได้'); }
+  if (T) max = T[2]; else if (k.slice(0, 2) === 'w:') { max = Number(d.full) || 10; k = 'w:' + cgTitle_(k.slice(2)); } else { max = KP_ED[d.s][k]; if (!max) throw new Error('แก้ช่องนี้ไม่ได้'); }
   const v = kpVal_(d.v, max); return exLocked_(() => { let was = d.was; if (T) { const o = {}; o[p.sid] = v; was = kpTyped_(d.s, k, o)[p.sid]; } kpAdd_(KP_E, [[kpNow_(), d.s, p.cls, p.no, p.name, p.sid, k, was, v, String(d.why || '').slice(0, 120)]]); return 'ok'; });
 }
 function kpWork(key, d) {   // new, change or remove one added work
@@ -82,7 +81,7 @@ function kpBonus(key, d) {   // { s, sids, p, why }
 function kpBonusDel(key, d) {   // { id, sid? } a whole entry, or one student of it
   exKey_(key); return exLocked_(() => { const sh = kpTab_(KP_B), v = sh.getDataRange().getValues(); let n = 0; v.forEach((r, i) => { if (i && scTxt_(r[0]) === d.id && r[9] !== KP_GONE && (!d.sid || scTxt_(r[6]) === String(d.sid))) { v[i][9] = KP_GONE; n++; } }); if (n) sh.getRange(2, 10, v.length - 1, 1).setValues(v.slice(1).map((r) => [r[9]])); return n; });
 }
-function kpSet(key, d) { exKey_(key); const n = Number(d && d.cw); if (!(n >= 1 && n <= 60)) throw new Error('คะแนนเก็บเต็มต้องเป็น 1–60'); PropertiesService.getScriptProperties().setProperty('M5_CW', String(n)); return n; }
+function kpUse(key, d) { exKey_(key); const Z = { phys: PX_Z, m5: E5_Z }[d.s]; if (!Z) throw new Error('ไม่รู้จักวิชานี้'); return exLocked_(() => pxUse_(Z, String(d.room), String(d.name), !!d.use)); }   // count a Classroom work or not
 
 /* ---------- ดาราศาสตร์: คะแนนรวม (ย้ายมาจากไฟล์ Score และ ClassroomPull) ---------- */
 function scOne_(L, exam, lab, works, X, sid) {   // exam = { st, total }; null = not entered yet, never counted as 0
@@ -142,7 +141,7 @@ function doPost(e) {
   const F = { checkId, setPassword, login, myProgress, saveResult, lessonCtx, getDashboard, resetPassword, resetTestUsers,
     examInfo, examStart, examSave, examSubmit, examAdmin, examSet, examReset, examDemo, homeInfo, scoreAdmin, scoreSet, scorePull, workSend, scoreWeb, scoreView, scoreRedo,
     physInfo, physStart, physSave, physInk, physSubmit, physAdmin, physSet, physPull, physView, physMark, physReset,
-    e5Info, e5Start, e5Save, e5Submit, e5Admin, e5Set, e5Mark, e5Reset, kpEdit, kpWork, kpFill, kpBonus, kpBonusDel, kpSet };
+    e5Info, e5Start, e5Save, e5Submit, e5Admin, e5Set, e5Mark, e5Reset, e5Pull, kpEdit, kpWork, kpFill, kpBonus, kpBonusDel, kpUse };
   let out;
   try { const q = JSON.parse(e.postData.contents); if (!F[q.fn]) throw new Error('unknown'); out = { ok: true, data: F[q.fn].apply(null, q.args || []) }; }
   catch (err) { out = { ok: false, error: String((err && err.message) || err) }; }

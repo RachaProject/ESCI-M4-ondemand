@@ -56,14 +56,21 @@ function e5Out_(row, me) {
 function e5Info(sid, token) {
   const me = e5Me_(sid, token); let row = e5Row_(me.sid); if (row && e5Due_(row)) row = exLocked_(() => e5Tick_(e5Row_(me.sid), me));
   const S = e5Set_(), o = { open: me.cls === E5_TEST || S.open.indexOf(e5Room_(me)) >= 0, st: row ? row.st : 'none', min: E5.min, score: null }; if (row && row.st === 'done' && S.show) { const s = e5Score_(row); o.score = { p1: s.p1, p2: s.p2, total: s.total }; }
-  o.all = e5Sum_(me, row, kpData_()); o.all.show = S.show; if (!S.show) { o.all.cw = o.all.mid = null; kpHide_(o.all); e5Tot_(o.all); } return o;
+  const D = e5Data_(), at = Number(PropertiesService.getScriptProperties().getProperty('E5_AT')); o.all = e5Sum_(me, row, D); o.all.show = S.show; if (at) o.all.at = Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm'); if (!S.show) { o.all.cw = o.all.pj = o.all.mid = null; kpHide_(o.all); e5Tot_(o.all); } return o;
 }
-function e5Sum_(me, row, X) {   // coursework the teacher adds on the site + the midterm
-  const W = kpWorks_(X, 'm5', me), did = W.filter((w) => w.count && w.r != null), o = { max: { cw: kpCw_(), mid: 20 }, works: W, crDid: did.length, p1: null, p2: null };
-  o.cw = did.length ? sc1_(did.reduce((a, w) => a + w.r, 0) / did.length * o.max.cw) : null; const s = row && row.st === 'done' ? e5Score_(row) : null; o.mid = s ? s.total : null; if (s) { o.p1 = s.p1; o.p2 = s.p2; }
-  kpParts_(X, 'm5', me.sid, o); return e5Tot_(o);
+/* คะแนนเก็บ ม.5 ก่อนกลางภาค 25 = งานใน Classroom 15 (เฉพาะเทอม 2) + ชิ้นงาน 10 (ครูเพิ่มและกรอกในหน้าเว็บ) */
+const E5_MAX = { cw: 15, pj: 10, mid: 20 }, E5_FROM = '2026-10-15';   // งานที่สร้างก่อนวันนี้เป็นของเทอม 1 ไม่ดึง
+const E5_POSTED = { '5/1|การเกิดเมฆ': '2026-11-03', '5/1|เสถียรภาพของอากาศ': '2026-11-10', '5/1|แนวปะทะอากาศ': '2026-11-17', '5/5|การเกิดเมฆ': '2026-11-04', '5/5|เสถียรภาพของอากาศ': '2026-11-11', '5/5|แนวปะทะอากาศ': '2026-11-18', '5/6|การเกิดเมฆ': '2026-11-04', '5/6|เสถียรภาพของอากาศ': '2026-11-11', '5/6|แนวปะทะอากาศ': '2026-11-18',
+  '5/7|ใบงาน การเกิดเมฆ': '2026-11-03', '5/7|เสถียรภาพของอากาศ': '2026-11-10', '5/7|แนวปะทะอากาศ': '2026-11-17', '5/8|การเกิดเมฆ': '2026-11-02', '5/8|เสถียรภาพอากาศ': '2026-11-09', '5/8|แนวปะทะอากาศ': '2026-11-16' };   // วันที่โพสต์จริงตามหน้า Classroom
+const E5_Z = { rooms: E5.rooms, people: () => e5List_(), wk: 'งาน ม.5', sub: 'ส่งงาน ม.5', posted: E5_POSTED, at: 'E5_AT', fix: 'บัญชี ม.5 ที่จับคู่ไม่ได้', pick: (cw) => { const known = {}; Object.keys(E5_POSTED).forEach((k) => { known[cgTitle_(k.split('|')[1])] = 1; }); return cw.filter((x) => known[cgTitle_(x.title)] || new Date(x.scheduledTime || x.creationTime) >= new Date(E5_FROM + 'T00:00:00+07:00')); } };
+function e5Pull(key) { exKey_(key); if (typeof Classroom === 'undefined') throw new Error('ยังไม่ได้เพิ่มบริการ Google Classroom API'); const lock = LockService.getDocumentLock(); lock.waitLock(60000); try { return pxPull_(E5_Z); } finally { lock.releaseLock(); } }
+function e5Data_() { return { works: pxWorks_(E5_Z), subs: pxSubs_(E5_Z), days: Number(PropertiesService.getScriptProperties().getProperty('E5_DAYS')) || 7, X: kpData_() }; }
+function e5Sum_(me, row, D) {
+  const room = e5Room_(me), C = D.works.filter((w) => w.room === room && w.use).map((w) => kpFix_(D.X, 'm5', me.sid, Object.assign(pxOne_(w, D.subs[me.sid + '|' + cgTitle_(w.name)], D.days), { count: true }))), P = kpWorks_(D.X, 'm5', me), did = (L) => L.filter((w) => w.count && w.r != null), part = (L, mx) => { const d = did(L); return d.length ? sc1_(d.reduce((a, w) => a + w.r, 0) / d.length * mx) : null; };
+  const o = { max: E5_MAX, works: C.concat(P), crDid: did(C).length, pjDid: did(P).length, p1: null, p2: null, cw: part(C, E5_MAX.cw), pj: part(P, E5_MAX.pj) }, s = row && row.st === 'done' ? e5Score_(row) : null; o.mid = s ? s.total : null; if (s) { o.p1 = s.p1; o.p2 = s.p2; }
+  kpParts_(D.X, 'm5', me.sid, o); return e5Tot_(o);
 }
-function e5Tot_(o) { return kpTotal_(o, o.max, ['cw'], ['mid']); }
+function e5Tot_(o) { return kpTotal_(o, o.max, ['cw', 'pj'], ['mid']); }
 function e5Give_(row) {
   const o = { id: row.t0, st: row.st, left: e5End_(row) - Date.now(), save: row.save }; if (row.st === 'done') return o;
   o.fig = E5_FIG; o.q = row.paper.o.map((n, k) => ({ t: E5_Q[n].t, f: E5_Q[n].f || null, o: row.paper.p[k].map((i) => E5_Q[n].o[i]) }));
@@ -82,18 +89,19 @@ function e5Submit(d) { const me = e5Me_(d && d.sid, d && d.token); return exLock
 function e5Admin(key) {
   exKey_(key); const list = exLocked_(e5List_), who = {}; list.forEach((p) => { who[p.sid] = p; }); let rows = e5All_();
   if (rows.some((r) => who[r.sid] && e5Due_(r))) { exLocked_(() => rows.filter((r) => who[r.sid] && e5Due_(r)).forEach((r) => e5Tick_(e5Row_(r.sid), who[r.sid]))); rows = e5All_(); }
-  const by = {}, hasPw = {}; rows.forEach((r) => { by[r.sid] = r; }); pwSheet_().getDataRange().getValues().slice(1).forEach((r) => { hasPw[String(r[0])] = 1; }); const todo = [], full = [], S = e5Set_(), X = kpData_();
+  const by = {}, hasPw = {}; rows.forEach((r) => { by[r.sid] = r; }); pwSheet_().getDataRange().getValues().slice(1).forEach((r) => { hasPw[String(r[0])] = 1; }); const todo = [], full = [], S = e5Set_(), D = e5Data_(), X = D.X;
   const people = list.map((p) => {
-    const r = by[p.sid], o = { cls: p.cls, room: e5Room_(p), no: p.no, name: p.name, sid: p.sid, st: r ? r.st : 'none', pw: !!hasPw[p.sid] }, z = e5Sum_(p, r, X); Object.assign(o, { cw: z.cw, mid: z.mid, sum: z.total, outOf: z.outOf, wait2: z.wait, bonus: z.bonus, ed: z.ed, works: z.works.map(kpCell_) }); if (!r) return o;
+    const r = by[p.sid], o = { cls: p.cls, room: e5Room_(p), no: p.no, name: p.name, sid: p.sid, st: r ? r.st : 'none', pw: !!hasPw[p.sid] }, z = e5Sum_(p, r, D); Object.assign(o, { cw: z.cw, pj: z.pj, mid: z.mid, sum: z.total, outOf: z.outOf, wait2: z.wait, bonus: z.bonus, ed: z.ed, works: z.works.map(kpCell_) }); if (!r) return o;
     o.leaves = r.save.leaves || 0; o.idle = r.save.idle || 0; o.auto = r.save.auto || 0; if (r.st === 'do') { o.did = Object.keys(r.save.m).filter((k) => r.save.m[k] >= 0).length; return o; }
     const s = e5Score_(r); Object.assign(o, { p1: s.p1, p2: s.p2, total: s.total, wait: s.wait, min: Math.round((r.tE - r.t0) / 60000), g: E5_IT.map((x) => s.g[x[0]]) }); if (o.room) full.push({ sum: s.p1 + s.p2, g: o.g });
     E5_X.filter((x) => x.y === 'text' && r.res[x.id] === null).forEach((x) => todo.push({ sid: p.sid, cls: p.cls, no: p.no, id: x.id, t: r.save.w[x.id], v: r.mark[x.id] == null ? null : r.mark[x.id] })); return o;
   });
+  const at = Number(PropertiesService.getScriptProperties().getProperty('E5_AT'));
   full.sort((a, b) => b.sum - a.sum); const k = Math.round(full.length * .27), avg = (L, i, m) => { const v = L.map((z) => z.g[i]).filter((z) => z != null); return v.length ? v.reduce((a, z) => a + z, 0) / v.length / m : null; };
   const items = E5_IT.map((x, i) => { const p = avg(full, i, x[2]), hi = k ? avg(full.slice(0, k), i, x[2]) : null, lo = k ? avg(full.slice(-k), i, x[2]) : null; return { n: x[1], full: x[2], p: p, r: full.length >= 10 && hi != null && lo != null ? hi - lo : null }; });
-  return { open: S.open, show: S.show, rooms: E5.rooms, max: { cw: kpCw_(), mid: 20 }, kp: kpPack_(X, 'm5'), people: people, todo: todo, items: items, text: E5_X.filter((x) => x.y === 'text').map((x) => ({ id: x.id, l: x.l, p: x.p, key: x.key })) };
+  return { open: S.open, show: S.show, rooms: E5.rooms, max: E5_MAX, days: D.days, works: pxStat_(D, list), at: at ? Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm') : '', url: SpreadsheetApp.getActiveSpreadsheet().getUrl(), kp: kpPack_(X, 'm5'), people: people, todo: todo, items: items, text: E5_X.filter((x) => x.y === 'text').map((x) => ({ id: x.id, l: x.l, p: x.p, key: x.key })) };
 }
-function e5Set(key, s) { exKey_(key); const p = PropertiesService.getScriptProperties(); if (s && Array.isArray(s.open)) p.setProperty('E5_OPEN', JSON.stringify(s.open.filter((r) => E5.rooms.indexOf(r) >= 0))); if (s && 'show' in s) p.setProperty('E5_SHOW', s.show ? '1' : '0'); return e5Set_(); }
+function e5Set(key, s) { exKey_(key); const p = PropertiesService.getScriptProperties(); if (s && Array.isArray(s.open)) p.setProperty('E5_OPEN', JSON.stringify(s.open.filter((r) => E5.rooms.indexOf(r) >= 0))); if (s && 'show' in s) p.setProperty('E5_SHOW', s.show ? '1' : '0'); if (s && (s.days === 7 || s.days === 14)) p.setProperty('E5_DAYS', String(s.days)); return e5Set_(); }
 function e5Mark(key, sid, id, v) { exKey_(key); const x = E5_X.filter((z) => z.id === id && z.y === 'text')[0], n = Number(v); if (!x || v === null || !(n >= 0 && n <= x.p)) throw new Error('คะแนนไม่ถูกต้อง'); return exLocked_(() => { const row = e5Row_(sid), me = e5Find_(sid); if (!row || row.st !== 'done' || !me) throw new Error('คนนี้ยังไม่ได้ส่ง'); row.mark[id] = Math.round(n * 2) / 2; e5Put_(row, 8, [JSON.stringify(row.mark)]); e5Out_(row, me); return e5Score_(row).total; }); }
 function e5Reset(key, sid) { exKey_(key); return exLocked_(() => { const row = e5Row_(sid); if (!row) return 'none'; e5Put_(row, 1, [String(sid) + ' (ยกเลิก ' + Date.now() + ')']); const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(E5_TAB); if (sh) { const v = sh.getDataRange().getValues(); for (let i = v.length - 1; i >= 1; i--) if (String(v[i][3]) === String(sid)) sh.deleteRow(i + 1); } return 'ok'; }); }
 

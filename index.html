@@ -1,53 +1,51 @@
 <!DOCTYPE html>
-<html lang="th"><head><script src="config.js?v=1ba016bc"></script><script src="api.js?v=1ba016bc"></script><meta charset="utf-8">
+<html lang="th"><head><script src="config.js?v=369f73a0"></script><script src="api.js?v=369f73a0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ห้องเรียนครูปาล์ม</title><meta name="theme-color" content="#221e33">
+<title>ห้องเรียนครูปาล์ม</title><meta name="theme-color" content="#f6f7fb">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap');
-:root{--ink:#221e33;--mute:#686377;--line:#e4e1ea;--bg:#f5f4f8;--ok:#1d6b35;--okb:#e5f4e9;--bad:#b02a1e;--badb:#fdeceA;--c:#221e33;--s:#eceaf2;--d:#221e33}
-[data-s=astro]{--c:#5546b8;--s:#edebfa;--d:#352a80}[data-s=phys]{--c:#c04a1b;--s:#fdeee5;--d:#7c2d0c}[data-s=m5]{--c:#0e7557;--s:#e2f4ed;--d:#084c38}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:Kanit,'Noto Sans Thai',sans-serif;font-weight:400;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.5}
-.hide{display:none!important}b,h1,h2,h3{font-weight:500}h1,h2,h3,p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
+@import url('https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap');
+:root{--ink:#15172b;--mute:#5d617b;--soft:#eef0f7;--line:#eceef5;--bg:#f6f7fb;--ok:#14693a;--okb:#def5e6;--bad:#b3261e;--badb:#ffe7e4;--c:#4634c7;--s:#e9e6ff;--d:#2c2085}
+[data-s=astro]{--c:#5a48e0;--s:#e9e6ff;--d:#2c2085}[data-s=phys]{--c:#c94c15;--s:#ffe9dd;--d:#7a2a08}[data-s=m5]{--c:#0f8a63;--s:#d9f5e9;--d:#07503a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{background:var(--bg)}
+body{margin:0;font-family:Anuphan,'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.hide{display:none!important}b,h1,h2,h3{font-weight:600}h1,h2,h3,p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #1f6feb;outline-offset:2px}
 svg.i{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.28em}
-.in{max-width:860px;margin:0 auto;padding:0 16px}.nw{white-space:nowrap}.mute{color:var(--mute);font-size:15px}
-.top{background:var(--c);color:#fff;transition:background .2s}.top .in{display:flex;align-items:center;gap:12px;min-height:64px;padding-top:8px;padding-bottom:8px}
-.top h1{font-size:22px;font-weight:600;line-height:1.25}.top .who{font-size:14px;opacity:.85}.top .g{flex:1;min-width:0}
-.top button,.top a{color:#fff;background:rgba(255,255,255,.14);border:0;border-radius:12px;min-height:44px;min-width:44px;padding:0 12px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:15px}
-.tabs{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}.tabs .in{display:flex;padding:0 8px}
-.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:13px 4px 10px;color:var(--mute);white-space:nowrap;font-size:16px}.tabs button[aria-selected=true]{color:var(--d);border-color:var(--c);font-weight:500}
-.tabs i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#d93a2b;margin-left:5px;vertical-align:2px}
-main{padding:18px 0 48px}.sec{font-size:17px;margin:22px 0 10px}.sec:first-child{margin-top:0}
-.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
-.todo{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;width:100%;text-align:left;min-height:56px}
-.todo .ic{width:40px;height:40px;border-radius:12px;background:var(--s);color:var(--d);display:flex;align-items:center;justify-content:center;flex:none}.todo span{flex:1;min-width:0}.todo small{display:block;color:var(--mute);font-size:14px}#view .hot .ic{background:#fff}.todo.hot{border-color:var(--c);background:var(--s)}
-.subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
-.sub{position:relative;overflow:hidden;border:0;border-radius:22px;background:var(--c);color:#fff;padding:20px;text-align:left;min-height:190px;display:flex;flex-direction:column}
-.sub .art{position:absolute;right:-14px;top:-10px;width:150px;height:150px;opacity:.28;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.sub h2{font-size:25px;font-weight:600;line-height:1.25;max-width:78%}.sub p{opacity:.9;font-size:15px}.sub .ft{margin-top:auto;padding-top:16px;display:flex;align-items:flex-end;gap:10px;width:100%}.sub .big{font-size:36px;font-weight:600;line-height:1}.sub .big small{font-size:16px;font-weight:400;opacity:.9}
-.sub .go{margin-left:auto;background:#fff;color:var(--d);border-radius:12px;padding:9px 16px;font-weight:500;white-space:nowrap}
-.sum{display:flex;align-items:center;gap:18px}.ring{--p:0;width:112px;height:112px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--s) 0);display:flex;align-items:center;justify-content:center;flex:none}.ring div{width:88px;height:88px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.ring b{font-size:29px;font-weight:600;color:var(--d)}.ring small{font-size:13px;color:var(--mute)}
-.row{padding:13px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0;padding-top:0}.row .l{display:flex;gap:10px;align-items:baseline}.row .l>span:first-child{flex:1;min-width:0}.row .v{white-space:nowrap}.row .v b{font-size:21px;font-weight:600}.row .v small{color:var(--mute)}.row.low .v b{color:var(--bad)}
-.bar{height:7px;border-radius:4px;background:var(--s);margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c);border-radius:4px}.row.low .bar i{background:var(--bad)}.row:last-child{padding-bottom:0}.wk:first-child{padding-top:0}.wk:last-child{padding-bottom:0}.row small.s{display:block;color:var(--mute);font-size:14px;margin-top:4px}
-.pill{display:inline-block;font-size:14px;border-radius:9px;padding:3px 10px;background:var(--bg);color:var(--mute);white-space:nowrap}.pill.ok{background:var(--okb);color:var(--ok)}.pill.bad{background:var(--badb);color:var(--bad)}.pill.c{background:var(--s);color:var(--d)}
-.wk{display:flex;gap:12px;padding:14px 0;border-top:1px solid var(--line);align-items:flex-start}.wk:first-of-type{border-top:0}.wk>div{flex:1;min-width:0;overflow-wrap:anywhere}.wk small{display:block;color:var(--mute);font-size:14px}.wk .tip{color:var(--bad);font-size:15px;margin-top:4px}
-.btn,.upb{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--c);color:#fff;border:0;border-radius:13px;min-height:46px;padding:9px 18px;font-weight:500;text-decoration:none;font-size:17px}.btn.w{width:100%}.btn:disabled,.upb:disabled{opacity:.5}.upb{min-height:42px;font-size:15px;margin-top:8px;padding:7px 14px}.lnk{background:none;border:0;padding:8px 4px;color:#1f5fbf;text-decoration:underline;font-size:14px}.sent{color:var(--ok);font-size:15px;margin-top:4px}
-.fx{border-radius:14px;padding:12px 16px;margin-bottom:14px;background:var(--badb);color:var(--bad)}.fx.ok{background:var(--okb);color:var(--ok)}
-.les{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:8px;text-decoration:none;color:inherit;min-height:68px}.les .n{width:42px;height:42px;border-radius:50%;background:var(--bg);color:var(--mute);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:19px;flex:none}.les span.t{flex:1;min-width:0;line-height:1.35}.les small{display:block;color:var(--mute);font-size:14px}.les .pt{white-space:nowrap;font-weight:500}
-.les.done .n{background:var(--okb);color:var(--ok)}.les.now{border:2px solid var(--c);background:var(--s)}.les.now .n{background:var(--c);color:#fff}.les.lock,.les.soon{pointer-events:none;color:var(--mute)}
-.lateAlert{background:#c62828;color:#fff;font-size:16px;line-height:1.5;padding:12px 16px;border-radius:14px;text-align:center;margin-bottom:14px;animation:lateBlink 1s steps(1,end) infinite}.lateAlert .l2{font-size:24px;font-weight:600;white-space:nowrap}@keyframes lateBlink{50%{background:#ff1744;box-shadow:0 0 0 4px #ffcdd2}}
-#who{max-width:430px;margin:26px auto}#who h2{font-size:24px;margin-bottom:4px}#who input{width:100%;font-size:20px;padding:12px 14px;border:1.5px solid #c9c4d4;border-radius:13px;margin:12px 0 0;background:#fff}#who .btn{margin-top:14px}#wmsg{color:var(--bad);margin-top:10px}
-.ov{position:fixed;inset:0;background:rgba(25,20,40,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:14px}.ovb{background:#fff;border-radius:20px;padding:18px;width:100%;max-width:480px;max-height:92vh;overflow:auto}.ovb h2{font-size:20px;margin-bottom:6px}.note{color:var(--mute);font-size:15px}
-.pics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}.pic{position:relative;border-radius:12px;overflow:hidden;background:var(--bg);aspect-ratio:3/4}.pic img{width:100%;height:100%;object-fit:cover}.pic .pdf{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;overflow-wrap:anywhere;font-size:14px}.pic button{position:absolute;right:6px;top:6px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff}
-.umsg{margin:8px 0;min-height:1.4em}.pick{width:100%;cursor:pointer}.pick input{display:none}.ovr{display:flex;gap:10px;justify-content:space-between;margin-top:8px}.ghost2{background:#fff;border:1.5px solid #c9c4d4;border-radius:13px;padding:9px 18px;min-height:46px}
-.bo{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.bo:first-of-type{border-top:0}.bo b{color:var(--ok);white-space:nowrap}
+.nw{white-space:nowrap}.mute{color:var(--mute);font-size:15px}
+main{max-width:680px;margin:0 auto;padding:18px 18px 120px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:20px}.top .av{width:44px;height:44px;border-radius:50%;background:#e4e1ff;color:#3b2ab5;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:19px;flex:none}.top .g{flex:1;min-width:0;line-height:1.35}.top small{color:var(--mute);font-size:14px;display:block}.top b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nav{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;max-width:480px;margin:0 auto;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-radius:24px;box-shadow:0 6px 28px rgba(21,23,43,.13);display:flex;padding:6px}
+#nav button{flex:1;border:0;background:none;border-radius:18px;padding:7px 0 6px;color:var(--mute);font-size:13px;line-height:1.3;position:relative;min-height:54px}#nav svg{display:block;width:24px;height:24px;margin:0 auto 2px}#nav button[aria-current=page]{color:var(--ink);font-weight:600;background:var(--soft)}#nav .dot{position:absolute;top:8px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:#e5382a;box-shadow:0 0 0 2px #fff}
+.big1{font-size:32px;font-weight:700;line-height:1.22;letter-spacing:-.01em;margin-bottom:20px}.sec{font-size:19px;margin:28px 0 12px}
+.card{background:#fff;border-radius:24px;padding:20px;margin-bottom:14px}
+.hero{display:block;width:100%;text-align:left;border:0;background:var(--ink);color:#fff;border-radius:28px;padding:22px;margin-bottom:14px;position:relative;overflow:hidden}.hero .art{position:absolute;right:-16px;top:-14px;width:170px;height:170px;opacity:.9;fill:none;stroke:var(--hc);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.hero[data-s=astro]{--hc:#8f80ff}.hero[data-s=phys]{--hc:#ff8f5c}.hero[data-s=m5]{--hc:#3fd09d}
+.hero small{display:block;color:#b9bcd6;font-size:15px;max-width:68%}.hero h2{font-size:25px;line-height:1.3;max-width:68%;margin:4px 0 0}.hero p{color:#b9bcd6;font-size:15px;margin-top:4px}.hero .mb{height:7px;border-radius:4px;background:#34375a;margin-top:22px;overflow:hidden}.hero .mb i{display:block;height:100%;border-radius:4px;background:var(--hc)}.hero .go{display:block;position:relative;background:#fff;color:var(--ink);border-radius:16px;text-align:center;font-weight:600;padding:13px;margin-top:18px}
+.todo{display:flex;align-items:center;gap:14px;background:#fff;border:0;border-radius:22px;padding:14px 16px;margin-bottom:10px;width:100%;text-align:left;min-height:68px}.todo .ic{width:44px;height:44px;border-radius:15px;background:var(--s);color:var(--d);display:flex;align-items:center;justify-content:center;flex:none}.todo span.x{flex:1;min-width:0;font-weight:600;line-height:1.35}.todo small{display:block;color:var(--mute);font-size:14.5px;font-weight:400}.todo>svg{color:#a3a7bf}
+.subs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.subs.one{grid-template-columns:1fr}.sub{border:0;border-radius:26px;background:var(--s);color:var(--d);padding:18px;text-align:left;min-height:178px;display:flex;flex-direction:column}.sub .art{width:54px;height:54px;fill:none;stroke:var(--c);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;margin:-4px 0 8px -4px}.sub h2{font-size:20px;line-height:1.3}.sub .n{margin-top:auto;padding-top:14px;font-size:38px;font-weight:700;line-height:1;letter-spacing:-.02em}.sub .n small{font-size:15px;font-weight:400;letter-spacing:0}.sub .w{margin-top:auto;padding-top:14px;font-size:15px}
+.seg{display:flex;gap:6px;background:var(--soft);border-radius:18px;padding:5px;margin-bottom:16px}.seg button{flex:1;border:0;background:none;border-radius:14px;min-height:46px;padding:6px 8px;color:var(--mute);line-height:1.25}.seg button[aria-pressed=true]{background:var(--c);color:#fff;font-weight:600}
+.pills{display:flex;gap:8px;margin-bottom:18px}.pills button{border:0;border-radius:16px;min-height:44px;padding:6px 18px;background:#fff;color:var(--mute);position:relative}.pills button[aria-selected=true]{background:var(--ink);color:#fff;font-weight:600}.pills i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5382a;margin-left:6px;vertical-align:2px}
+.tot{background:var(--s);color:var(--d);border-radius:28px;padding:24px;margin-bottom:14px}.tot .n{font-size:64px;font-weight:700;line-height:1;letter-spacing:-.03em}.tot .n small{font-size:20px;font-weight:500;letter-spacing:0}.tot p{margin-top:10px;font-size:15px}.tot .mb{height:10px;border-radius:5px;background:#fff;margin-top:18px;overflow:hidden}.tot .mb i{display:block;height:100%;background:var(--c);border-radius:5px}
+.row{padding:12px 0}.row:first-child{padding-top:0}.row .l{display:flex;gap:10px;align-items:baseline}.row .l>span:first-child{flex:1;min-width:0;font-weight:500}.row .v{white-space:nowrap}.row .v b{font-size:22px}.row .v small{color:var(--mute)}.row.low .v b{color:var(--bad)}
+.bar{height:8px;border-radius:4px;background:var(--soft);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c);border-radius:4px}.row.low .bar i{background:#e5382a}.row:last-child{padding-bottom:0}.row small.s{display:block;color:var(--mute);font-size:14.5px;margin-top:5px}
+.pill{display:inline-block;font-size:14px;border-radius:10px;padding:4px 11px;background:var(--soft);color:var(--mute);white-space:nowrap;font-weight:500}.pill.ok{background:var(--okb);color:var(--ok)}.pill.bad{background:var(--badb);color:var(--bad)}.pill.c{background:var(--s);color:var(--d)}
+.wk{display:flex;gap:12px;align-items:flex-start;background:#fff;border-radius:22px;padding:16px 18px;margin-bottom:10px}.wk>div{flex:1;min-width:0;overflow-wrap:anywhere}.wk small{display:block;color:var(--mute);font-size:14.5px}.wk .tip{color:var(--bad);font-size:15px;margin-top:4px}
+.btn,.upb{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--ink);color:#fff;border:0;border-radius:16px;min-height:52px;padding:10px 20px;font-weight:600;text-decoration:none;font-size:17px}.btn.w{width:100%}.btn.soft{background:var(--soft);color:var(--ink)}.btn:disabled,.upb:disabled{opacity:.45}.upb{min-height:44px;font-size:15px;margin-top:10px;padding:8px 16px;background:var(--s);color:var(--d)}.upb.go{background:var(--ink);color:#fff;margin:0}.lnk{background:none;border:0;padding:8px 4px;color:#1f5fbf;text-decoration:underline;font-size:14.5px}.sent{color:var(--ok);font-size:15px;margin-top:4px}
+.fx{border-radius:22px;padding:16px 18px;margin-bottom:14px;background:var(--badb);color:var(--bad)}.fx.ok{background:var(--okb);color:var(--ok)}
+.les{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:22px;background:#fff;margin-bottom:8px;text-decoration:none;color:inherit;min-height:72px}.les .n{width:44px;height:44px;border-radius:15px;background:var(--soft);color:var(--mute);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:19px;flex:none}.les span.t{flex:1;min-width:0;line-height:1.35;font-weight:500}.les small{display:block;color:var(--mute);font-size:14.5px;font-weight:400}.les .pt{white-space:nowrap;font-weight:600}
+.les.done .n{background:var(--okb);color:var(--ok)}.les.now{background:var(--s);color:var(--d)}.les.now small{color:var(--d)}.les.now .n{background:var(--c);color:#fff}.les.lock,.les.soon{pointer-events:none;background:none;color:var(--mute)}
+.lateAlert{background:#c62828;color:#fff;font-size:16px;line-height:1.5;padding:16px 18px;border-radius:22px;margin-bottom:14px;animation:lateBlink 1s steps(1,end) infinite}.lateAlert .l2{font-size:24px;font-weight:700;white-space:nowrap}@keyframes lateBlink{50%{background:#ff1744}}
+#who{max-width:400px;margin:7vh auto 0}#who h1{font-size:38px;font-weight:700;line-height:1.15;letter-spacing:-.02em;margin-bottom:10px}#who input{width:100%;font-size:20px;padding:15px 18px;border:2px solid transparent;border-radius:18px;margin:18px 0 0;background:#fff}#who input:focus{border-color:var(--c);outline:0}#who .btn{margin-top:12px}#wmsg{color:var(--bad);margin-top:10px}
+.ov{position:fixed;inset:0;background:rgba(21,23,43,.5);z-index:60;display:flex;align-items:flex-end;justify-content:center}.ovb{background:#fff;border-radius:28px 28px 0 0;padding:22px;width:100%;max-width:520px;max-height:94vh;overflow:auto}.ovb h2{font-size:21px;margin-bottom:6px}.note{color:var(--mute);font-size:15px}
+.pics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}.pic{position:relative;border-radius:18px;overflow:hidden;background:var(--soft);aspect-ratio:3/4}.pic img{width:100%;height:100%;object-fit:cover}.pic .pdf{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;overflow-wrap:anywhere;font-size:14px}.pic button{position:absolute;right:6px;top:6px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff}
+.umsg{margin:8px 0;min-height:1.4em}.pick{width:100%;cursor:pointer}.pick input{display:none}.ovr{display:flex;gap:10px;justify-content:space-between;margin-top:12px}.ghost2{background:var(--soft);border:0;border-radius:16px;padding:9px 20px;min-height:44px}
+.bo{display:flex;gap:12px;padding:8px 0}.bo b{color:var(--ok);white-space:nowrap}
+@media(min-width:900px){body.in{padding-left:236px}#nav{left:20px;right:auto;top:20px;bottom:20px;width:200px;max-width:none;margin:0;flex-direction:column;gap:4px;padding:14px;box-shadow:none;background:#fff;border-radius:28px}#nav::before{content:"ห้องเรียนครูปาล์ม";font-weight:700;font-size:19px;padding:6px 10px 18px}#nav button{flex:none;display:flex;align-items:center;gap:12px;font-size:17px;padding:10px 14px;min-height:50px}#nav svg{margin:0}#nav .dot{top:20px;left:auto;right:16px}main{max-width:760px;padding:34px 24px 60px}.ov{align-items:center}.ovb{border-radius:28px}.subs{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
 @media(prefers-reduced-motion:reduce){.lateAlert{animation:none}}
 </style></head>
 <body>
 <!-- loading overlay: shown while a button waits for the server or a link opens another page -->
 <style>
-#ldr{position:fixed;inset:0;background:rgba(34,30,51,.55);display:none;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:14px;color:#fff;font-size:20px;font-weight:600}
+#ldr{position:fixed;inset:0;background:rgba(21,23,43,.55);display:none;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:14px;color:#fff;font-size:20px;font-weight:600}
 #ldr.on{display:flex}#ldr i{width:54px;height:54px;border:6px solid rgba(255,255,255,.3);border-top-color:#ffd27a;border-radius:50%;animation:ldrspin .8s linear infinite}
 @keyframes ldrspin{to{transform:rotate(360deg)}}
 </style>
@@ -63,14 +61,13 @@ document.addEventListener('click', (e) => {   // any link that opens another pag
 window.addEventListener('pageshow', hideLoad);
 </script>
 
-<header class="top"><div class="in" id="top"></div></header>
-<nav class="tabs hide" id="tabs"><div class="in" role="tablist"></div></nav>
-<main><div class="in">
-<section id="who" class="card hide">
-  <h2>เข้าสู่ระบบ</h2>
-  <div id="step1"><p class="mute">ใช้รหัสนักเรียน เข้าได้ทั้ง ม.4 และ ม.5</p>
+<nav id="nav" class="hide" aria-label="เมนูหลัก"></nav>
+<main><header class="top hide" id="top"></header>
+<section id="who" class="hide">
+  <h1>ห้องเรียน<br>ครูปาล์ม</h1>
+  <div id="step1"><p class="mute">ดาราศาสตร์ · ฟิสิกส์ · โลกและอวกาศ<br>เข้าด้วยรหัสนักเรียน ทั้ง ม.4 และ ม.5</p>
     <input id="sid" inputmode="numeric" maxlength="5" placeholder="รหัสนักเรียน 5 หลัก" aria-label="รหัสนักเรียน 5 หลัก">
-    <button id="next" class="btn w">ถัดไป</button></div>
+    <button id="next" class="btn w">ถัดไป</button><a href="teacher.html" class="lnk" style="display:inline-block;margin-top:14px">สำหรับครู</a></div>
   <div id="step2" class="hide"><p id="hello" style="font-weight:500"></p>
     <div id="setBox" class="hide"><p class="mute">เข้าครั้งแรก ตั้งรหัสผ่านของตัวเองอย่างน้อย 4 ตัว และจำไว้ให้ดี</p>
       <input id="pw1" type="password" placeholder="ตั้งรหัสผ่าน" aria-label="ตั้งรหัสผ่าน"><input id="pw2" type="password" placeholder="พิมพ์รหัสผ่านอีกครั้ง" aria-label="พิมพ์รหัสผ่านอีกครั้ง"></div>
@@ -80,22 +77,22 @@ window.addEventListener('pageshow', hideLoad);
   <p id="wmsg" aria-live="polite"></p>
 </section>
 <div id="view"></div>
-</div></main>
+</main>
 <script>
 const CTX = window.__CTX || window.SITE || { home: '#', course: [] }, B = CTX.base || '';
 const $ = (q) => document.querySelector(q), esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const run = () => (typeof google !== 'undefined' && google.script && google.script.run) ? google.script.run : null;
-const IC = { back: '<path d="M15 5l-7 7 7 7"/>', out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>', book: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13"/>', work: '<path d="M7 4h7l4 4v12H7zM14 4v4h4M10 13h5M10 16h5"/>', exam: '<path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/>', go: '<path d="M9 5l7 7-7 7"/>', check: '<path d="M5 12l5 5 9-10"/>', lock: '<path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/>' };
+const IC = { back: '<path d="M15 5l-7 7 7 7"/>', out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>', book: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13"/>', work: '<path d="M7 4h7l4 4v12H7zM14 4v4h4M10 13h5M10 16h5"/>', exam: '<path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/>', go: '<path d="M9 5l7 7-7 7"/>', check: '<path d="M5 12l5 5 9-10"/>', home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', chart: '<path d="M5 20V11M12 20V5M19 20v-6"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c1-4 4-6 7.500-6s6.500 2 7.500 6"/>', lock: '<path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/>' };
 const ic = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const ART = { astro: '<circle cx="80" cy="70" r="26"/><ellipse cx="80" cy="70" rx="52" ry="15" transform="rotate(-22 80 70)"/><path d="M62 62c12 5 26 2 34-6M60 78c14 5 30 1 41-9"/><circle cx="28" cy="36" r="2"/><circle cx="120" cy="120" r="3"/><circle cx="44" cy="116" r="2"/>', phys: '<path d="M40 24h76M78 24v10l-12 6 24 9-24 9 24 9-24 9 12 6v10"/><rect x="58" y="92" width="40" height="34" rx="4"/><path d="M118 92v34M112 120l6 7 6-7"/>', m5: '<path d="M44 104h62a20 20 0 0 0 2-40 30 30 0 0 0-57-7 24 24 0 0 0-7 47z"/><path d="M58 116l-5 12M78 116l-5 12M98 116l-5 12"/><circle cx="106" cy="40" r="13"/><path d="M106 16v6M130 40h-6M123 23l-4 4"/>' };
 const SUB = { astro: ['ดาราศาสตร์', 'ม.4 · แร่ หิน ปิโตรเลียม'], phys: ['ฟิสิกส์', 'ม.4 · งานและพลังงาน'], m5: ['โลก ดาราศาสตร์ <span class="nw">และอวกาศ</span>', 'ม.5'] };
-const SN = { astro: 'ดาราศาสตร์', phys: 'ฟิสิกส์', m5: 'โลก ม.5' }, nb = (t) => esc(t).replace(/(\d) (คะแนน|ด่าน|โต๊ะ)/g, '$1&nbsp;$2').replace(/(วันละ|ภายใน) (\d)/g, '$1&nbsp;$2');
+const SN = { astro: 'ดาราศาสตร์', phys: 'ฟิสิกส์', m5: 'โลก ม.5' }, nb = (t) => esc(t).replace(/(\d) (คะแนน|ด่าน|โต๊ะ)/g, '$1&nbsp;$2').replace(/แมกมา|ปิโตรเลียม|ถ่านหิน|ผลกระทบ|ส่งภายใน [\d/]+/g, '<span class="nw">$&</span>');
 let me = null, sess = null, idInfo = null, M = {}, DATA = null;
 try { sess = JSON.parse(localStorage.getItem('esci_sess') || 'null'); me = sess && sess.me; } catch (e) {}
 
 /* ---------- เข้าสู่ระบบ ---------- */
 function askWho(msg) {
-  M = {}; topBar(null); $('#tabs').classList.add('hide'); $('#view').innerHTML = ''; $('#who').classList.remove('hide'); $('#step1').classList.remove('hide'); $('#step2').classList.add('hide'); $('#wmsg').textContent = msg || ''; ['#next', '#go'].forEach((b) => { $(b).disabled = false; }); ['#pw', '#pw1', '#pw2'].forEach((q) => { $(q).value = ''; });
+  M = {}; chrome(false); $('#view').innerHTML = ''; $('#who').classList.remove('hide'); $('#step1').classList.remove('hide'); $('#step2').classList.add('hide'); $('#wmsg').textContent = msg || ''; ['#next', '#go'].forEach((b) => { $(b).disabled = false; }); ['#pw', '#pw1', '#pw2'].forEach((q) => { $(q).value = ''; });
 }
 function fail(e) { hideLoad(); $('#wmsg').textContent = String((e && e.message) || e); ['#next', '#go'].forEach((b) => { $(b).disabled = false; }); }
 $('#next').onclick = () => {
@@ -126,7 +123,7 @@ const cw = (s) => s ? s.works.filter((w) => w.count !== false) : [];
 const workTodo = (s) => cw(s).filter((w) => w.k).map((w) => ({ tab: 'work', i: 'work', hot: w.k !== 'none', t: w.name.replace(/_/g, ' '), s: `${w.t} · ${TIP[w.k] ? TIP[w.k](w) : ''}` }));
 function astroM(d) {
   const s = d.score, x = d.exam, C = CTX.course, left = C.filter((c) => !(d.prog[c.id] && d.prog[c.id].pass)), m = { s, todo: [], prog: d.prog, left };
-  m.tabs = [['learn', `บทเรียน ${C.length - left.length}/${C.length}`], ['score', 'คะแนน'], ['work', 'งาน'], ['exam', 'สอบ']];
+  m.tabs = [['learn', 'บทเรียน'], ['work', 'งาน'], ['exam', 'สอบ']];
   const wait = s && s.show ? 'รอครูลงคะแนน' : 'รอครูประกาศ';
   if (s) m.rows = [['ond', 'บทเรียนออนดีมานด์', s.ondLeft ? `ยังค้าง ${s.ondLeft} ด่าน` : 'ผ่านครบทุกด่าน', 1], ['cr', 'งานเก็บคะแนน', s.cr == null ? wait : `คิดจาก ${s.crDid} ใน ${cw(s).length} งาน`], ['labG', 'แล็บแร่ · กลุ่ม', s.labG == null ? wait : ''], ['labI', 'แล็บแร่ · รายคน', s.labI == null ? wait : ''], ['mid', 'สอบกลางภาค', s.mid == null ? (s.midSt === 'doing' ? 'กำลังสอบ' : 'ยังไม่ได้สอบ') : '', 1]];
   m.exam = !x ? null : x.state === 'done' ? { st: 'done', t: `ได้ ${s && s.mid != null ? s.mid : x.result.total} จาก 20 คะแนน`, s: x.result.zone.map((z) => `${z.n} ${z.got}/${z.max}`).join(' · '), b: x.reveal ? 'ดูคะแนนและเฉลย' : 'ดูคะแนน' } : x.state === 'doing' ? { st: 'doing', t: 'กำลังสอบอยู่ เวลายังเดิน', b: 'ทำข้อสอบต่อ' } : x.open ? { st: 'open', t: 'ห้องสอบเปิดแล้ว', s: 'แล็บกริ๊ง 20 โต๊ะ ประมาณ 31 นาที ใช้จอแนวนอน', b: 'เข้าห้องสอบ' } : { st: 'none' };
@@ -135,45 +132,50 @@ function astroM(d) {
   m.todo.push(...workTodo(s)); m.sub = left.length ? `ผ่านแล้ว ${C.length - left.length} จาก ${C.length} ด่าน` : 'บทเรียนผ่านครบทุกด่าน'; return m;
 }
 function physM(x) {
-  const s = x.score, m = { s, todo: workTodo(s), tabs: [['score', 'คะแนน'], ['work', 'งาน'], ['exam', 'สอบ']] }, wait = s && s.show ? 'รอครูลงคะแนน' : 'รอครูประกาศ', p = s && s.part;
+  const s = x.score, m = { s, todo: workTodo(s), tabs: [['work', 'งาน'], ['exam', 'สอบ']] }, wait = s && s.show ? 'รอครูลงคะแนน' : 'รอครูประกาศ', p = s && s.part;
   if (s) m.rows = [['rev', 'แบบทบทวน', s.rev == null ? wait : 'ส่งทันเต็ม ส่งช้า 70%', 1], ['sheet', 'ตรวจชีต', s.sheet == null ? wait : '', 1], ['mid', 'สอบกลางภาค', s.mid != null ? (p && p.total != null && !s.ed.mid ? `ปรนัย ${p.mc}/10 · ข้อเขียน ${p.w[0]}/5 และ ${p.w[1]}/5` : '') : x.st === 'done' ? (s.show ? 'รอครูตรวจข้อเขียน' : wait) : 'ยังไม่ได้สอบ', 1]];
   m.exam = Object.assign({ n: 'สอบกลางภาค · 20 คะแนน', h: B + 'physics.html' }, x.st === 'mc' ? { st: 'doing', t: 'กำลังสอบอยู่ เวลายังเดิน', b: 'ทำข้อสอบต่อ' } : x.st === 'done' ? { st: 'done', t: 'ส่งข้อสอบแล้ว', s: s && s.show && s.mid != null ? `ได้ ${s.mid} จาก 20 คะแนน` : 'รอครูตรวจข้อเขียนและประกาศคะแนน' } : x.open ? { st: 'open', t: 'ห้องสอบเปิดแล้ว', s: `${x.min} นาที สอบได้ครั้งเดียว ข้อเขียนเขียนบนจอ ใช้แท็บเล็ตจะเขียนง่ายกว่า`, b: 'เข้าห้องสอบ' } : { st: 'none' });
   return m;
 }
 function m5M(x) {
-  const s = x.all, m = { s, todo: [], tabs: [['score', 'คะแนน'], ['work', 'งาน'], ['exam', 'สอบ']] }, wait = s && s.show ? 'รอครูลงคะแนน' : 'รอครูประกาศ', o = x.score;
-  if (s) m.rows = [['cw', 'งานเก็บคะแนน', s.cw == null ? wait : `คิดจาก ${s.crDid} ใน ${cw(s).length} งาน`, 1], ['mid', 'สอบกลางภาค', s.mid != null ? (s.p1 != null && !s.ed.mid ? `ตอนที่ 1 ${s.p1}/10 · ตอนที่ 2 ${s.p2}/10` : '') : x.st === 'done' ? (s.show ? 'รอครูตรวจข้อพิมพ์' : wait) : 'ยังไม่ได้สอบ', 1]];
+  const s = x.all, m = { s, todo: workTodo(s), tabs: [['work', 'งาน'], ['exam', 'สอบ']] }, wait = s && s.show ? 'รอครูลงคะแนน' : 'รอครูประกาศ', o = x.score;
+  if (s) m.rows = [['cw', 'งานใน Classroom', s.cw == null ? wait : 'ส่งทันเต็ม ส่งช้า 70%', 1], ['pj', 'ชิ้นงาน', s.pj == null ? wait : '', 1], ['mid', 'สอบกลางภาค', s.mid != null ? (s.p1 != null && !s.ed.mid ? `ตอนที่ 1 ${s.p1}/10 · ตอนที่ 2 ${s.p2}/10` : '') : x.st === 'done' ? (s.show ? 'รอครูตรวจข้อพิมพ์' : wait) : 'ยังไม่ได้สอบ', 1]];
   m.exam = Object.assign({ n: 'สอบกลางภาค · 20 คะแนน', h: B + 'exam5.html' }, x.st === 'do' ? { st: 'doing', t: 'กำลังสอบอยู่ เวลายังเดิน', b: 'ทำข้อสอบต่อ' } : x.st === 'done' ? { st: 'done', t: 'ส่งข้อสอบแล้ว', s: s && s.mid != null ? `ได้ ${s.mid} จาก 20 คะแนน` : o ? 'รอครูตรวจข้อพิมพ์' : 'รอครูประกาศคะแนน' } : x.open ? { st: 'open', t: 'ห้องสอบเปิดแล้ว', s: `${x.min} นาที ส่งได้ครั้งเดียว`, b: 'เข้าห้องสอบ' } : { st: 'none' });
   return m;
 }
 
-/* ---------- หน้าจอ ---------- */
-const at = () => { const p = location.hash.replace(/^#\/?/, '').split('/'); return M[p[0]] ? { s: p[0], t: M[p[0]].tabs.some((x) => x[0] === p[1]) ? p[1] : M[p[0]].tabs[0][0] } : { s: null }; };
-const nav = (s, t) => { location.hash = s ? `#/${s}${t ? '/' + t : ''}` : '#/'; };
-function topBar(s) {
-  document.body.dataset.s = s || ''; const who = me ? `${esc(me.name)} · <span class="nw">${esc(me.cls)} เลขที่ ${esc(me.no)}</span>` : 'ดาราศาสตร์ · ฟิสิกส์ · โลกและอวกาศ';
-  $('#top').innerHTML = s ? `<button id="tBack" aria-label="กลับหน้าแรก">${ic('back')}</button><div class="g"><h1>${SUB[s][0]}</h1><div class="who">${esc(me.name)}</div></div>` : `<div class="g"><h1>ห้องเรียนครูปาล์ม</h1><div class="who">${who}</div></div>${me ? `<button id="tOut">${ic('out')}<span class="nw">ออก</span></button>` : `<a href="teacher.html">ครู</a>`}`;
-  if ($('#tBack')) $('#tBack').onclick = () => nav(); if ($('#tOut')) $('#tOut').onclick = () => logout();
-}
+/* ---------- หน้าจอ: #/ หน้าแรก · #/learn/วิชา/แท็บ · #/score/วิชา · #/me ---------- */
+let LASTS = null;
+const at = () => { const p = location.hash.replace(/^#\/?/, '').split('/'), v = ['learn', 'score', 'me'].includes(p[0]) ? p[0] : 'home', s = M[p[1]] ? p[1] : M[LASTS] ? LASTS : Object.keys(M)[0]; return { v, s, t: M[s] && M[s].tabs.some((x) => x[0] === p[2]) ? p[2] : M[s] ? M[s].tabs[0][0] : '' }; };
+const nav = (v, s, t) => { const h = '#/' + [v === 'home' ? '' : v, s, t].filter(Boolean).join('/'); if (location.hash === h) draw(); else location.hash = h; };
+const live = (k) => M[k].exam && /open|doing/.test(M[k].exam.st), hot = (k, t) => t === 'exam' ? live(k) : M[k].todo.some((x) => x.tab === t && x.hot);
+function chrome(on) { $('#nav').classList.toggle('hide', !on); document.body.classList.toggle('in', on); if (!on) { $('#top').innerHTML = ''; $('#view').innerHTML = ''; document.body.dataset.s = ''; } }
 function draw() {
-  if (!me || !Object.keys(M).length) return; const a = at(); topBar(a.s); window.scrollTo(0, 0);
-  const T = $('#tabs'); T.classList.toggle('hide', !a.s); if (!a.s) return hub(); const m = M[a.s];
-  T.firstElementChild.innerHTML = m.tabs.map(([k, t]) => `<button role="tab" data-t="${k}" aria-selected="${k === a.t}">${t}${(k === 'exam' && m.exam && /open|doing/.test(m.exam.st)) || (k === 'work' && m.todo.some((x) => x.tab === 'work' && x.hot)) ? '<i></i>' : ''}</button>`).join('');
-  T.querySelectorAll('button').forEach((b) => { b.onclick = () => history.replaceState(null, '', `#/${a.s}/${b.dataset.t}`) || draw(); });
-  $('#view').innerHTML = { learn, score, work, exam }[a.t](m); $('#view').querySelectorAll('[data-up]').forEach((b) => { b.onclick = () => uploadBox(b.dataset.up); });
+  if (!me || !Object.keys(M).length) return; const a = at(), ks = Object.keys(M); chrome(true); LASTS = a.s; document.body.dataset.s = a.v === 'learn' || a.v === 'score' ? a.s : ''; window.scrollTo(0, 0);
+  $('#top').innerHTML = a.v === 'home' ? `<span class="av">${esc(me.name.replace(/^(นางสาว|นาย|เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.)\s*/, '').replace(/^[เแโใไ]/, '')[0] || '')}</span><div class="g"><small>ห้องเรียนครูปาล์ม</small><b>${esc(me.name)}</b></div><span class="pill">${esc(me.cls)}</span>` : ''; $('#top').classList.toggle('hide', a.v !== 'home');
+  const dot = ks.some((k) => live(k) || M[k].todo.some((x) => x.hot)); $('#nav').innerHTML = [['home', 'home', 'หน้าแรก'], ['learn', 'book', 'เรียน'], ['score', 'chart', 'คะแนน'], ['me', 'me', 'ฉัน']].map(([v, i, t]) => `<button data-v="${v}" ${v === a.v ? 'aria-current="page"' : ''}>${ic(i)}${t}${v === 'learn' && dot ? '<span class="dot"></span>' : ''}</button>`).join(''); $('#nav').querySelectorAll('button').forEach((b) => { b.onclick = () => nav(b.dataset.v); });
+  const V = $('#view'), seg = ks.length > 1 ? `<div class="seg" role="group" aria-label="วิชา">${ks.map((k) => `<button data-sg="${k}" aria-pressed="${k === a.s}">${SN[k]}</button>`).join('')}</div>` : '', m = M[a.s];
+  if (a.v === 'home') return home(ks); if (a.v === 'me') return mine();
+  V.innerHTML = `<h1 class="big1">${a.v === 'score' ? 'คะแนน' : ks.length > 1 ? 'เรียน' : SUB[a.s][0]}</h1>${seg}` + (a.v === 'score' ? score(m) : `<div class="pills" role="tablist">${m.tabs.map(([k, t]) => `<button role="tab" data-t="${k}" aria-selected="${k === a.t}">${t}${hot(a.s, k) ? '<i></i>' : ''}</button>`).join('')}</div>${{ learn, work, exam }[a.t](m)}`);
+  V.querySelectorAll('[data-sg]').forEach((b) => { b.onclick = () => { history.replaceState(null, '', `#/${a.v}/${b.dataset.sg}`); draw(); }; }); V.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { history.replaceState(null, '', `#/learn/${a.s}/${b.dataset.t}`); draw(); }; }); V.querySelectorAll('[data-up]').forEach((b) => { b.onclick = () => uploadBox(b.dataset.up); });
 }
-function hub() {
-  const ks = Object.keys(M), todo = []; ks.forEach((k) => { const e = M[k].exam; if (e && /open|doing/.test(e.st)) todo.unshift({ k, tab: 'exam', i: 'exam', hot: 1, t: e.t, s: `${SN[k]} · ${e.n}` }); }); ks.forEach((k) => M[k].todo.forEach((x) => todo.push(Object.assign({ k }, x, { s: `${SN[k]} · ${x.s}` }))));
-  $('#view').innerHTML = (todo.length ? `<h2 class="sec">ต้องทำ ${todo.length} อย่าง</h2>` + todo.map((x, i) => `<button class="todo ${x.hot ? 'hot' : ''}" data-s="${x.k}" data-i="${i}"><span class="ic" style="flex:none">${ic(x.i)}</span><span>${esc(x.t)}<small>${nb(x.s)}</small></span>${ic('go')}</button>`).join('') : `<div class="fx ok">${ic('check')} ไม่มีงานค้าง เยี่ยมมาก</div>`) +
-    `<h2 class="sec">วิชาของฉัน</h2><div class="subs">${ks.map((k) => { const m = M[k], s = m.s, e = m.exam; return `<button class="sub" data-s="${k}"><svg class="art" viewBox="0 0 150 150" aria-hidden="true">${ART[k]}</svg><h2>${SUB[k][0]}</h2><p>${SUB[k][1]}</p>${m.sub ? `<p>${m.sub}</p>` : ''}<span class="ft"><span>${s && s.outOf ? `<span class="big">${s.total}<small> / ${s.outOf} คะแนน</small></span>` : '<span>คะแนนรอครูประกาศ</span>'}</span><span class="go">เข้าวิชา</span></span></button>`; }).join('')}</div>`;
-  $('#view').querySelectorAll('.todo').forEach((b) => { b.onclick = () => nav(b.dataset.s, todo[+b.dataset.i].tab); }); $('#view').querySelectorAll('.sub').forEach((b) => { b.onclick = () => nav(b.dataset.s); });
+const art = (k) => `<svg class="art" viewBox="0 0 150 150" aria-hidden="true">${ART[k]}</svg>`, lessonUrl = (c) => { const q = `sid=${encodeURIComponent(me.sid)}&t=${encodeURIComponent(sess.token)}`; return window.__CTX ? `${CTX.home}?l=${c.n}&${q}` : `${B}lesson${c.n}.html?${q}`; };
+function home(ks) {   // one thing to do next, then the rest, then the subjects
+  const L = []; ks.forEach((k) => { if (live(k)) L.unshift({ k, tab: 'exam', i: 'exam', t: M[k].exam.t, s: M[k].exam.n, b: M[k].exam.b, h: M[k].exam.h }); }); ks.forEach((k) => M[k].todo.forEach((x) => { const c = x.tab === 'learn' && M[k].left[0]; L.push(Object.assign({ k }, x, c ? { t: c.title, s: `ด่าน ${c.n} · ${x.t}`, p: 1 - M[k].left.length / CTX.course.length, b: 'เรียนต่อ', h: lessonUrl(c), x: x.s } : {})); }));
+  const a = L[0], rest = L.slice(1), hero = !a ? '<div class="fx ok"><b>ไม่มีงานค้าง เยี่ยมมาก</b></div>' : `<${a.h ? `a href="${a.h}" target="_top" style="text-decoration:none;box-sizing:border-box"` : `button data-i="0"`} class="hero" data-s="${a.k}">${art(a.k)}<small>${SN[a.k]}</small><h2>${nb(a.t)}</h2><p>${nb(a.s)}</p>${a.p != null ? `<div class="mb"><i style="width:${Math.max(3, a.p * 100)}%"></i></div>` : ''}<span class="go">${a.b || 'เปิดดู'}</span></${a.h ? 'a' : 'button'}>`;
+  $('#view').innerHTML = `<h1 class="big1">${L.length ? `วันนี้มี<br>${L.length} อย่างให้ทำ` : 'วันนี้ว่าง'}</h1>${hero}${rest.map((x, i) => `<button class="todo" data-s="${x.k}" data-i="${i + 1}"><span class="ic">${ic(x.i)}</span><span class="x">${nb(x.t)}<small>${SN[x.k]} · ${nb(x.s)}</small></span>${ic('go')}</button>`).join('')}
+    <h2 class="sec">วิชาของฉัน</h2><div class="subs ${ks.length < 2 ? 'one' : ''}">${ks.map((k) => { const s = M[k].s; return `<button class="sub" data-s="${k}">${art(k)}<h2>${SUB[k][0]}</h2>${s && s.outOf ? `<span class="n">${s.total}<small> / ${s.outOf}</small></span>` : '<span class="w">คะแนนรอครูประกาศ</span>'}</button>`; }).join('')}</div>`;
+  $('#view').querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => nav('learn', b.dataset.s, L[+b.dataset.i].tab); }); $('#view').querySelectorAll('.sub').forEach((b) => { b.onclick = () => nav('learn', b.dataset.s); });
+}
+function mine() {
+  $('#view').innerHTML = `<h1 class="big1">ฉัน</h1><div class="card"><b style="font-size:20px">${esc(me.name)}</b><p class="mute">${esc(me.cls)} เลขที่ ${esc(me.no)} · รหัส ${esc(me.sid)}</p></div><div class="card"><b>วิชาที่เรียน</b><p class="mute">${Object.keys(M).map((k) => SUB[k][0]).join(' · ')}</p></div><button class="btn soft w" id="tOut">${ic('out')}ออกจากระบบ</button><p class="mute" style="margin-top:16px">ใช้เครื่องร่วมกับคนอื่น ให้ออกจากระบบทุกครั้ง ลืมรหัสผ่านแจ้งครูให้รีเซ็ต</p>`; $('#tOut').onclick = () => logout();
 }
 const none = (t) => `<div class="card mute">${t}</div>`;
 function score(m) {
   const s = m.s; if (!s) return none('ยังไม่มีข้อมูลคะแนน ลองรีเฟรชหน้าอีกครั้ง'); const X = s.max;
   const row = ([k, n, sub, low]) => { const v = s[k], bad = low && v != null && v < X[k] / 2; return `<div class="row ${bad ? 'low' : ''}"><div class="l"><span>${n}${s.ed && s.ed[k] ? ' <span class="pill c">ครูปรับคะแนน</span>' : ''}</span><span class="v">${v == null ? '<b>–</b>' : `<b>${v}</b>`}<small> / ${X[k]}</small></span></div>${v == null ? '' : `<div class="bar"><i style="width:${Math.min(100, v / X[k] * 100)}%"></i></div>`}${sub ? `<small class="s">${sub}</small>` : ''}</div>`; };
   const b = s.bonus, fix = s.fix && s.fix.length ? `<div class="fx"><b>ต้องซ่อม: ${s.fix.map((x) => x === 'ออนดีมานด์' ? 'บทเรียนออนดีมานด์' : 'สอบกลางภาค').join(' และ ')}</b><br>${s.ondLeft && s.fix.includes('ออนดีมานด์') ? `ทำด่านที่ค้างอีก ${s.ondLeft} ด่านก่อน` : 'รอครูแจ้งวันซ่อม'}</div>` : '';
-  return `<div class="card sum"><div class="ring" style="--p:${s.outOf ? Math.round(s.total / s.outOf * 100) : 0}"><div>${s.outOf ? `<b>${s.total}</b><small>จาก ${s.outOf}</small>` : '<b>–</b>'}</div></div><div>${s.outOf ? `<b style="font-size:20px">คะแนนที่ออกแล้ว</b>` : `<b style="font-size:20px">${s.show ? 'ยังไม่มีคะแนนออก' : 'รอครูประกาศคะแนน'}</b>`}<div class="mute">เต็มถึงกลางภาค ${s.full} คะแนน${s.wait ? '<br>ส่วนที่ยังไม่ออก ไม่ได้คิดเป็น 0' : ''}</div></div></div>${fix}
+  return `<div class="tot">${s.outOf ? `<div class="n">${s.total}<small> / ${s.outOf}</small></div><div class="mb"><i style="width:${Math.min(100, s.total / s.outOf * 100)}%"></i></div>` : `<b style="font-size:22px">${s.show ? 'ยังไม่มีคะแนนออก' : 'รอครูประกาศคะแนน'}</b>`}<p>${s.outOf ? 'คะแนนที่ออกแล้ว · ' : ''}เต็มถึงกลางภาค ${s.full}${s.wait ? ' <span class="nw">ส่วนที่ยังไม่ออกไม่ได้คิดเป็น 0</span>' : ''}</p></div>${fix}
     <div class="card">${m.rows.map(row).join('')}</div>
     ${b ? `<div class="card"><b>โบนัส +${b.p}</b><div style="margin-top:6px">${b.list.map((x) => `<div class="bo"><b>+${x.p}</b><span>${esc(x.why || 'โบนัสจากครู')}</span></div>`).join('')}</div>${b.used < b.p ? `<p class="mute" style="margin-top:6px">ใช้เติมคะแนนเก็บแล้ว ${b.used} · ที่เหลือจะเติมให้เมื่อคะแนนเก็บส่วนอื่นออกแล้วยังไม่เต็ม</p>` : '<p class="mute" style="margin-top:6px">รวมอยู่ในคะแนนด้านบนแล้ว</p>'}</div>` : ''}<p class="mute">คะแนนไม่ตรง แจ้งครูได้เลย</p>`;
 }
@@ -181,7 +183,7 @@ function work(m) {
   const s = m.s, W = s ? s.works : []; if (!W.length) return none('ยังไม่มีงานในรายการ');
   const wait = s.show ? 'รอครูลงคะแนน' : 'รอประกาศคะแนน', up = (w) => !s.send || !(w.can || w.web) ? '' : w.web && !w.can ? `<div class="sent">ส่งในเว็บแล้ว ${esc(w.web)} <button class="lnk" data-up="${esc(w.name)}">ส่งใหม่</button></div>` : `<button class="upb" data-up="${esc(w.name)}">${w.k === 'redo' ? 'ส่งรูปใหม่' : 'ส่งรูปที่นี่แทนได้'}</button>`;
   const pct = (w) => w.late && w.r != null ? ' ได้ 70%' : '';
-  return `<div class="card">${W.map((w) => `<div class="wk"><div><b>${esc(w.name.replace(/_/g, ' '))}</b><small>${[w.due ? 'กำหนดส่ง ' + esc(w.due) : '', w.use && w.use !== 'นับ' ? esc(w.use) === 'ไม่นับ' ? 'ไม่นับคะแนน' : esc(w.use) : ''].filter(Boolean).join(' · ')}</small>${w.k && TIP[w.k] ? `<div class="tip">${esc(TIP[w.k](w))}</div>` : ''}${up(w)}</div><span class="pill ${w.k ? 'bad' : /✓|ทัน/.test(w.t) || w.r >= .5 ? 'ok' : w.r == null ? '' : 'bad'}">${w.k ? esc({ no: 'ยังไม่ส่ง', held: 'ยังไม่กดส่ง', empty: 'ไม่มีไฟล์', none: 'ไม่พบบัญชี', redo: 'ส่งใหม่' }[w.k] || w.t) : esc((w.t || wait) + pct(w))}</span></div>`).join('')}</div>${s.crAt || s.at ? `<p class="mute">ข้อมูลจาก Classroom เมื่อ ${esc(s.crAt || s.at)} น. ส่งแล้วรอระบบอัปเดตรอบถัดไป</p>` : ''}`;
+  return `${W.map((w) => `<div class="wk"><div><b>${esc(w.name.replace(/_/g, ' '))}</b><small>${[w.due ? 'กำหนดส่ง ' + esc(w.due) : '', w.use && w.use !== 'นับ' ? esc(w.use) === 'ไม่นับ' ? 'ไม่นับคะแนน' : esc(w.use) : ''].filter(Boolean).join(' · ')}</small>${w.k && TIP[w.k] ? `<div class="tip">${esc(TIP[w.k](w))}</div>` : ''}${up(w)}</div><span class="pill ${w.k ? 'bad' : /✓|ทัน/.test(w.t) || w.r >= .5 ? 'ok' : w.r == null ? '' : 'bad'}">${w.k ? esc({ no: 'ยังไม่ส่ง', held: 'ยังไม่กดส่ง', empty: 'ไม่มีไฟล์', none: 'ไม่พบบัญชี', redo: 'ส่งใหม่' }[w.k] || w.t) : esc((w.t || wait) + pct(w))}</span></div>`).join('')}${s.crAt || s.at ? `<p class="mute">ข้อมูลจาก Classroom เมื่อ ${esc(s.crAt || s.at)} น. ส่งแล้วรอระบบอัปเดตรอบถัดไป</p>` : ''}`;
 }
 function exam(m) {
   const e = m.exam; if (!e) return none('โหลดข้อมูลห้องสอบไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง');
@@ -197,8 +199,8 @@ function learn(m) {
     for (const c of C.filter((x) => x.unit === u)) {
       const r = prog[c.id], pass = r && r.pass; let k, st, right = '';
       if (pass) { k = 'done'; st = `ผ่านแล้ว${r.pen ? ` · ถูกหัก ${r.pen}` : ''}`; right = `${r.net}/${r.max}`; } else if (!c.ready) { k = 'soon'; st = 'เร็ว ๆ นี้'; next = false; } else if (next) { k = 'now'; st = r ? `ทำต่อ · ล่าสุด ${r.best}/${r.max}` : 'เริ่มเรียนได้เลย'; right = ic('go'); next = false; } else { k = 'lock'; st = 'ผ่านด่านก่อนหน้าก่อน'; right = ic('lock'); }
-      if (pass) next = true; const q = `sid=${encodeURIComponent(me.sid)}&t=${encodeURIComponent(sess.token)}`;
-      html += `<a class="les ${k}" ${k === 'lock' || k === 'soon' ? 'aria-disabled="true" tabindex="-1"' : ''} href="${window.__CTX ? `${CTX.home}?l=${c.n}&${q}` : `${B}lesson${c.n}.html?${q}`}" target="_top"><span class="n">${pass ? ic('check') : c.n}</span><span class="t">${esc(c.title).replace(/แมกมา|ปิโตรเลียม|ถ่านหิน|ผลกระทบ/g, '<span class="nw">$&</span>')}<small>ด่าน ${c.n} · ${st}</small></span><span class="pt">${right}</span></a>`;
+      if (pass) next = true;
+      html += `<a class="les ${k}" ${k === 'lock' || k === 'soon' ? 'aria-disabled="true" tabindex="-1"' : ''} href="${lessonUrl(c)}" target="_top"><span class="n">${pass ? ic('check') : c.n}</span><span class="t">${esc(c.title).replace(/แมกมา|ปิโตรเลียม|ถ่านหิน|ผลกระทบ/g, '<span class="nw">$&</span>')}<small>ด่าน ${c.n} · ${st}</small></span><span class="pt">${right}</span></a>`;
     }
   }
   return html;
@@ -237,8 +239,8 @@ function uploadBox(work) {
 }
 
 function load() {
-  if (!me || !sess) return askWho(); $('#who').classList.add('hide'); topBar(null); showLoad('กำลังโหลด…'); const id = me.sid;
-  const bad = (e) => { hideLoad(); if (/SESSION/.test(e && e.message)) return logout('กรุณาเข้าสู่ระบบอีกครั้ง'); $('#tabs').classList.add('hide'); $('#view').innerHTML = `<div class="card"><p>โหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่</p><button class="btn" id="re" style="margin-top:12px">ลองใหม่</button></div>`; $('#re').onclick = load; };
+  if (!me || !sess) return askWho(); $('#who').classList.add('hide'); showLoad('กำลังโหลด…'); const id = me.sid;
+  const bad = (e) => { hideLoad(); if (/SESSION/.test(e && e.message)) return logout('กรุณาเข้าสู่ระบบอีกครั้ง'); $('#view').innerHTML = `<div class="card"><p>โหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่</p><button class="btn" id="re" style="margin-top:12px">ลองใหม่</button></div>`; $('#re').onclick = load; };
   const ok = (f) => (d) => { if (!me || me.sid !== id) return; hideLoad(); M = f(d); draw(); };
   if (me.m5) return run().withSuccessHandler(ok((d) => ({ m5: m5M(d) }))).withFailureHandler(bad).e5Info(id, sess.token);
   run().withSuccessHandler(ok((d) => Object.assign({ astro: astroM(d) }, d.phys ? { phys: physM(d.phys) } : {}))).withFailureHandler(bad).homeInfo(id, sess.token);
