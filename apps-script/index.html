@@ -177,8 +177,8 @@ function physLoad(id) {
   run().withSuccessHandler((x) => { if (x && me && me.sid === id) physCard(x); }).withFailureHandler(() => {}).physInfo(id, sess.token);
 }
 function physCard(x) {
-  const s = x.score, now = x.st === 'mc' || x.st === 'wr';
-  if (now || x.st === 'done' || x.open) $('#physBox').innerHTML = `<section class="card" style="border-color:#1f4fa3"><h2>⚡ สอบกลางภาค ฟิสิกส์</h2><p>${now ? '<b>กำลังสอบอยู่ เวลายังเดิน</b>' : x.st === 'done' ? `✅ ส่งข้อสอบแล้ว${s && s.show && s.mid != null ? '' : ' รอครูตรวจข้อเขียนและประกาศคะแนน'}` : `ห้องสอบเปิดแล้ว · ${x.min} นาที · สอบได้ครั้งเดียว<br>เตรียมกระดาษกับปากกาสำหรับข้อเขียน`}</p>${x.st === 'done' ? '' : `<a href="physics.html" style="display:inline-block;background:#1f4fa3;color:#fff;padding:9px 16px;border-radius:10px;text-decoration:none;font-weight:600">${now ? 'ทำข้อสอบต่อ' : 'เข้าห้องสอบ'}</a>`}</section>`;
+  const s = x.score, now = x.st === 'mc';
+  if (now || x.st === 'done' || x.open) $('#physBox').innerHTML = `<section class="card" style="border-color:#1f4fa3"><h2>⚡ สอบกลางภาค ฟิสิกส์</h2><p>${now ? '<b>กำลังสอบอยู่ เวลายังเดิน</b>' : x.st === 'done' ? `✅ ส่งข้อสอบแล้ว${s && s.show && s.mid != null ? '' : ' รอครูตรวจข้อเขียนและประกาศคะแนน'}` : `ห้องสอบเปิดแล้ว · ${x.min} นาที · สอบได้ครั้งเดียว<br>ข้อเขียนเขียนบนจอ ใช้แท็บเล็ตหรือจอใหญ่จะเขียนง่ายกว่า`}</p>${x.st === 'done' ? '' : `<a href="physics.html" style="display:inline-block;background:#1f4fa3;color:#fff;padding:9px 16px;border-radius:10px;text-decoration:none;font-weight:600">${now ? 'ทำข้อสอบต่อ' : 'เข้าห้องสอบ'}</a>`}</section>`;
   if (!s) return; const M = s.max, wait = s.show ? 'รอครูลงคะแนน' : 'รอครูประกาศ';
   const row = (name, got, max, sub) => `<div class="pr ${got == null ? 'wt' : got < max / 2 ? 'bad' : ''}"><div class="pt"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</div><div class="pv">${got == null ? '<i>–</i>' : `<b>${got}</b>`}<span>/${max}</span></div></div>`;
   const TIP = { no: 'ส่งตอนนี้ยังได้ 70%', held: 'เปิดงานใน Classroom แล้วกดปุ่ม "ส่ง"', empty: 'กด "ยกเลิกการส่ง" → แนบไฟล์ → รอจนเห็นชื่อไฟล์ → กด "ส่ง"', none: 'บอกครูว่าใช้อีเมลไหนเข้า Classroom' };
