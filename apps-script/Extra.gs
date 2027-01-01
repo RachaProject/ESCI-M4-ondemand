@@ -113,7 +113,11 @@ function acDo(key, d) {   // { sid, mail, ok }: yes = the address is written int
 /* ---------- แนวข้อสอบ: ครูแก้ในหน้าเว็บ เปิดปิดทีละวิชา (ฉบับร่างอยู่ใน GuideBank ซึ่งไม่ขึ้น GitHub) ---------- */
 const GD_TAB = 'แนวข้อสอบ'; KP_HEAD[GD_TAB] = ['วิชา', 'เปิดให้นักเรียนเห็น', 'ข้อความ'];
 function gdAll_() { const o = {}; ['astro', 'phys', 'm5'].forEach((s) => { o[s] = { show: false, text: (typeof GD_BANK === 'undefined' ? {} : GD_BANK)[s] || '' }; }); scVals_(GD_TAB).slice(1).forEach((r) => { if (o[r[0]]) o[r[0]] = { show: scTxt_(r[1]) === 'เปิด', text: String(r[2] || '') || o[r[0]].text }; }); return o; }
-function gdFor_(s, test) { const g = gdAll_()[s]; return g.show || test ? { text: g.text, draft: !g.show } : null; }
+function gdFor_(s, me) { const g = gdAll_()[s], test = me.cls === TEST_CLASS || me.cls === E5_TEST; return g.show || test ? { text: test ? g.text : gdCut_(g.text, me.cls), draft: !g.show } : null; }
+function gdCut_(t, cls) {   // '[ห้อง 4/1]' up to the next '[...]' goes to that room only, so other rooms' parts never leave the server
+  const my = (String(cls).match(/\d+\/\d+/) || [''])[0]; let on = true;
+  return String(t).split('\n').filter((l) => { const m = l.trim().match(/^\[(.*)\]$/); if (!m) return on; const r = m[1].match(/\d+\/\d+/g); on = !r || r.indexOf(my) >= 0; return false; }).join('\n');
+}
 function gdSet(key, d) {
   exKey_(key); const A = gdAll_(); if (!A[d.s]) throw new Error('ไม่รู้จักวิชานี้'); const g = { show: 'show' in d ? !!d.show : A[d.s].show, text: 'text' in d ? String(d.text || '').slice(0, 6000) : A[d.s].text };
   return exLocked_(() => { const sh = kpTab_(GD_TAB), v = sh.getDataRange().getValues(), row = [d.s, g.show ? 'เปิด' : 'ปิด', g.text]; let at = 0; v.forEach((r, i) => { if (i && r[0] === d.s) at = i + 1; }); if (at) sh.getRange(at, 1, 1, 3).setValues([row]); else kpAdd_(GD_TAB, [row]); return g; });
@@ -163,7 +167,7 @@ function scWorks_(C, me, bad, X) {   // one student's Classroom works: r = 0..1 
 function homeInfo(sid, token) {   // the student home page of ม.4: everything in one call
   const me = who_(sid, token); if (!me) throw new Error('SESSION');
   const prog = myProgress(sid, token), out = { prog: prog, exam: null, score: null, phys: null };
-  out.ac = acMine_(me.sid); out.gd = { astro: gdFor_('astro', me.cls === TEST_CLASS), phys: gdFor_('phys', me.cls === TEST_CLASS) };
+  out.ac = acMine_(me.sid); out.gd = { astro: gdFor_('astro', me), phys: pxRoom_(me) || me.cls === TEST_CLASS ? gdFor_('phys', me) : null };
   try { out.exam = examInfo(sid, token); } catch (e) {}
   try { out.phys = physInfo(sid, token); if (out.phys) out.phys.tried = !!tryRow_(me.sid); } catch (e) { out.physErr = 1; }
   try {

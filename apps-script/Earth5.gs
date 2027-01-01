@@ -56,7 +56,7 @@ function e5Out_(row, me) {
 function e5Info(sid, token) {
   const me = e5Me_(sid, token); let row = e5Row_(me.sid); if (row && e5Due_(row)) row = exLocked_(() => e5Tick_(e5Row_(me.sid), me));
   const S = e5Set_(), o = { open: me.cls === E5_TEST || S.open.indexOf(e5Room_(me)) >= 0, st: row ? row.st : 'none', min: E5.min, score: null }; if (row && row.st === 'done' && S.show) { const s = e5Score_(row); o.score = { p1: s.p1, p2: s.p2, total: s.total }; }
-  const D = e5Data_(), at = Number(PropertiesService.getScriptProperties().getProperty('E5_AT')); o.all = e5Sum_(me, row, D); o.all.show = S.show; if (at) o.all.at = Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm'); if (!S.show) { o.all.cw = o.all.pj = o.all.mid = null; kpHide_(o.all); e5Tot_(o.all); } o.ac = acMine_(me.sid); o.gd = gdFor_('m5', me.cls === E5_TEST); return o;
+  const D = e5Data_(), at = Number(PropertiesService.getScriptProperties().getProperty('E5_AT')); o.all = e5Sum_(me, row, D); o.all.show = S.show; if (at) o.all.at = Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm'); if (!S.show) { o.all.cw = o.all.pj = o.all.mid = null; kpHide_(o.all); e5Tot_(o.all); } o.ac = acMine_(me.sid); o.gd = gdFor_('m5', me); return o;
 }
 /* คะแนนเก็บ ม.5 ก่อนกลางภาค 25 = งานใน Classroom 15 (เฉพาะเทอม 2) + ชิ้นงาน 10 (ครูเพิ่มและกรอกในหน้าเว็บ) */
 const E5_MAX = { cw: 15, pj: 10, mid: 20 }, E5_FROM = '2026-10-15';   // งานที่สร้างก่อนวันนี้เป็นของเทอม 1 ไม่ดึง
