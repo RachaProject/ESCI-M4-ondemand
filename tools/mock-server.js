@@ -16,6 +16,7 @@ http.createServer((q,r)=>{ vm.runInContext('if(typeof MEM_!=="undefined"){MEM_=n
  if(q.url.startsWith('/set?')){for(const k in CC)delete CC[k];const u=new URL('http://x'+q.url).searchParams,sh=sheets[u.get('tab')];JSON.parse(u.get('cells')).forEach(([r,c,v])=>{(sh.v[r-1]||(sh.v[r-1]=[]))[c-1]=v});r.end('ok');return;}
  if(q.url.startsWith('/prop?')){for(const [k,v] of new URL('http://x'+q.url).searchParams)props[k]=v;r.end('ok');return;}
  if(q.url.startsWith('/tab?')){r.setHeader('Content-Type','application/json; charset=utf-8');r.end(JSON.stringify((sheets[new URL('http://x'+q.url).searchParams.get('tab')]||{v:[]}).v));return;}
+ if(q.url==='/own45'){sheets['บัญชีที่ระบบจับคู่'].v.push(['77777','ม.4/5','9','คนอื่น','o@x.th']);r.end('ok');return;}
  if(q.url==='/files'){r.setHeader('Content-Type','application/json; charset=utf-8');r.end(JSON.stringify(Object.values(files).map(f=>[f.path,f.b.name,f.b.getBytes().length])));return;}
  if(q.url==='/exam'){r.setHeader('Content-Type','application/json; charset=utf-8');r.end(JSON.stringify({tab:(sheets['สอบกลางภาค']||{v:[]}).v,hid:(sheets['ข้อสอบรายคน']||{v:[]}).v}));return;}
  if(q.method==='POST'){ if(down){q.resume();r.writeHead(503);r.end();return;}let b='';q.on('data',d=>b+=d);q.on('end',()=>{const o=ctx.doPost({postData:{contents:b}});r.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});r.end(o.t)});return;}

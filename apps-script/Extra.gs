@@ -7,7 +7,15 @@ const KP_W = 'งานเพิ่ม', KP_S = 'คะแนนงานเพ�
 const KP_HEAD = { 'งานเพิ่ม': ['รหัสงาน', 'วิชา', 'งาน', 'คะแนนเต็ม', 'ห้อง', 'กำหนดส่ง', 'นับ / ไม่นับ', 'สถานะ'], 'คะแนนงานเพิ่ม': ['รหัสงาน', 'รหัสนักเรียน', 'ห้อง', 'เลขที่', 'ชื่อ', 'งาน', 'คะแนน'],
   'แก้คะแนน': ['เวลา', 'วิชา', 'ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'ช่อง', 'เดิม', 'ใหม่ (ว่าง = คืนค่าเดิม)', 'เหตุผล'], 'โบนัส': ['รหัส', 'เวลา', 'วิชา', 'ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'คะแนน', 'เหตุผล', 'สถานะ'] };
 const KP_ED = { astro: { ond: 10, cr: 5, mid: 20 }, phys: { rev: 15, mid: 20 }, m5: { cw: 15, pj: 10, mid: 20 } };   // parts that are worked out by the system
-const KP_TYPED = { astro: { labG: [SC_TAB, 5, SC.labG], labI: [SC_TAB, 6, SC.labI] }, phys: { sheet: [PX_SC, 5, PX_MAX.sheet] }, m5: {} };   // parts typed by the teacher: the web page writes into the same cell
+SC.labG = 10; delete SC.labI;   // ครู 1 ม.ค. 2570: แล็บแร่มีคะแนนกลุ่มอย่างเดียว 10 คะแนน (แทน 7 + 3 ใน Exam)
+const KP_TYPED = { astro: { labG: [SC_TAB, 5, SC.labG] }, phys: { sheet: [PX_SC, 5, PX_MAX.sheet] }, m5: {} };   // parts typed by the teacher: the web page writes into the same cell
+function scLab_() {   // replaces the one in Exam: one group score, typed in column E
+  const by = {}, bad = []; scVals_(SC_TAB).slice(1).forEach((r) => {
+    const sid = scTxt_(r[3]), t = scTxt_(r[4]), n = Number(t); if (!sid) return; const ok = t === '' || (!(r[4] instanceof Date) && isFinite(n) && n >= 0 && n <= SC.labG);
+    if (!ok) bad.push(r[0] + ' เลขที่ ' + r[1] + ' · แล็บแร่ "' + t + '" ต้องเป็น 0–' + SC.labG); by[sid] = { g: ok && t !== '' ? n : null };
+  }); return { by: by, bad: bad };
+}
+function labHead_() { try { const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SC_TAB), h = 'แล็บแร่ กลุ่ม (เต็ม ' + SC.labG + ')'; if (sh && scTxt_(sh.getRange(1, 5, 1, 1).getValues()[0][0]) !== h) sh.getRange(1, 5, 1, 2).setValues([[h, '']]); } catch (e) {} }
 const KP_GONE = 'ลบแล้ว';
 const kpNow_ = () => Utilities.formatDate(new Date(), 'Asia/Bangkok', 'd/M HH:mm'), kpNum_ = (v) => { const t = scTxt_(v), n = Number(t); return t === '' || !isFinite(n) ? null : n; };
 const kpId_ = () => Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
@@ -64,8 +72,8 @@ function kpWork(key, d) {   // new, change or remove one added work
     if (!old) kpAdd_(KP_W, [row]); else { const sh = kpTab_(KP_W), v = sh.getDataRange().getValues(); v.forEach((r, i) => { if (i && scTxt_(r[0]) === id) sh.getRange(i + 1, 1, 1, 8).setValues([row.map(String)]); }); } return id;
   });
 }
-function kpFill(key, d) {   // { s, id: added work | labG | labI | sheet, vals: { sid: score | null } } only the cells that changed
-  exKey_(key); const who = kpWho_(d.s), T = KP_TYPED[d.s][d.id], w = T ? null : kpData_().works.filter((x) => x.id === d.id && x.s === d.s)[0]; if (!T && !w) throw new Error('ไม่พบงานนี้');
+function kpFill(key, d) {   // { s, id: added work | labG | sheet, vals: { sid: score | null } } only the cells that changed
+  exKey_(key); if (d.id === 'labG') labHead_(); const who = kpWho_(d.s), T = KP_TYPED[d.s][d.id], w = T ? null : kpData_().works.filter((x) => x.id === d.id && x.s === d.s)[0]; if (!T && !w) throw new Error('ไม่พบงานนี้');
   const vals = {}; Object.keys(d.vals || {}).forEach((sid) => { if (who[sid]) vals[sid] = kpVal_(d.vals[sid], T ? T[2] : w.full); }); const ids = Object.keys(vals); if (!ids.length) return 0;
   return exLocked_(() => {
     if (T) { const old = kpTyped_(d.s, d.id, vals), t = kpNow_(); kpAdd_(KP_E, ids.map((sid) => [t, d.s, who[sid].cls, who[sid].no, who[sid].name, sid, d.id, old[sid], vals[sid], 'กรอกทั้งห้อง'])); return ids.length; }
@@ -110,11 +118,11 @@ function amPull_(key, f) {
     if (rows.length) exLocked_(() => { const sh = kpTab_(AM_TAB); sh.clearContents(); sh.getRange(1, 1, 1, 5).setValues([KP_HEAD[AM_TAB]]); sh.getRange(2, 1, rows.length, 5).setNumberFormat('@'); sh.getRange(2, 1, rows.length, 5).setValues(rows); });
   } catch (e) {} ACC_ = null; return res;
 }
-function scorePull(key) { return amPull_(key, () => cgRun_(new Date())); }
+function scorePull(key) { exKey_(key); labHead_(); return amPull_(key, () => cgRun_(new Date())); }
 const amHide_ = (m) => { const p = m.split('@'), n = p[0]; return (n.length < 5 ? n[0] + '•••' : n.slice(0, 2) + '•••' + n.slice(-2)) + '@' + p[1]; };
-function amRead_() { const by = {}, ok = {}; scVals_(AM_TAB).slice(1).forEach((r) => { by[scTxt_(r[0])] = cgMails_(r[4]); }); scVals_(AM_OK).slice(1).forEach((r) => { ok[scTxt_(r[4])] = { a: scTxt_(r[5]), mail: scTxt_(r[6]), at: scTxt_(r[0]) }; }); return { by: by, ok: ok, any: Object.keys(by).length > 0 }; }
+function amRead_() { const by = {}, ok = {}, rooms = {}; scVals_(AM_TAB).slice(1).forEach((r) => { by[scTxt_(r[0])] = cgMails_(r[4]); rooms[scTxt_(r[1])] = 1; }); scVals_(AM_OK).slice(1).forEach((r) => { ok[scTxt_(r[4])] = { a: scTxt_(r[5]), mail: scTxt_(r[6]), at: scTxt_(r[0]) }; }); return { by: by, ok: ok, rooms: rooms, any: Object.keys(by).length > 0 }; }
 function amMine_(me, ac) {   // what the page after login should ask; nothing is asked before the teacher has pulled once
-  const A = amRead_(), m = A.by[me.sid] || [], k = A.ok[me.sid], test = /^ทดสอบ/.test(me.cls); if (!A.any && !test) return null; const wait = ac && ac.st === 'wait', refused = ac && ac.st === 'no';
+  const A = amRead_(), m = A.by[me.sid] || [], k = A.ok[me.sid], test = /^ทดสอบ/.test(me.cls); if (!A.rooms[me.cls] && !test) return null; const wait = ac && ac.st === 'wait', refused = ac && ac.st === 'no';
   const done = k && (k.a === AM_ST.yes || (k.a === AM_ST.none && !m.length) || (k.a !== AM_ST.yes && !refused && (wait || (ac && ac.st === 'ok')))) || wait; return { need: !done, mails: m.map(amHide_), ans: k ? k.a : '', refused: refused ? ac.mail : '' };
 }
 function amSay(sid, token, a) {   // a = yes | no | none
@@ -215,12 +223,12 @@ function scOne_(L, exam, lab, works, X, sid) {   // exam = { st, total }; null =
   o.ond = sc1_(got / (COURSE.length * 10) * SC.ond);
   const f = X.fx && X.fx[sid]; if (!left && o.ond < SC_PASS.ond) { if (f && f.pass) { o.up = o.ond; o.ond = SC_PASS.ond; } else o.need = 1; }   // the remedial test lifts the lessons to half, never higher
   o.cr = did.length ? sc1_(did.reduce((a, w) => a + w.r, 0) / did.length * SC.cr) : null;
-  o.labG = lab ? lab.g : null; o.labI = lab ? lab.i : null;
+  o.labG = lab ? lab.g : null;
   o.midSt = exam.st; o.mid = exam.total == null ? null : exam.total;
   kpParts_(X, 'astro', sid, o); if (o.ed.ond) { delete o.up; if (o.ond >= SC_PASS.ond) delete o.need; } return scSum_(o);
 }
 function scSum_(o) {
-  kpTotal_(o, SC, ['ond', 'cr', 'labG', 'labI'], ['mid']);
+  kpTotal_(o, SC, ['ond', 'cr', 'labG'], ['mid']);
   o.fix = []; if (o.ond < SC_PASS.ond) o.fix.push('ออนดีมานด์'); if (o.mid != null && o.mid < SC_PASS.mid) o.fix.push('กลางภาค');
   return o;
 }
@@ -249,7 +257,7 @@ function homeInfo(sid, token) {   // the student home page of ม.4: everything 
     if (!out.exam) return out;
     const show = scShow_(), x = out.exam, works = scWorks_(scClass_(), me, null, X), at = Number(PropertiesService.getScriptProperties().getProperty('CG_AT'));
     const s = scOne_(prog, { st: x.state, total: x.result ? x.result.total : null }, scLab_().by[me.sid], works, X, me.sid); s.show = show; s.works = works;
-    if (!show) { const ed = s.ed; s.cr = s.labG = s.labI = null; s.crDid = 0; kpHide_(s); ['ond', 'mid'].forEach((k) => { if (ed[k]) s.ed[k] = ed[k]; }); scSum_(s); }   // before the teacher announces: sent or not, but no score
+    if (!show) { const ed = s.ed; s.cr = s.labG = null; s.crDid = 0; kpHide_(s); ['ond', 'mid'].forEach((k) => { if (ed[k]) s.ed[k] = ed[k]; }); scSum_(s); }   // before the teacher announces: sent or not, but no score
     if (at) s.crAt = Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm');
     s.send = true; out.score = s;
   } catch (e) { out.scoreErr = 1; }
