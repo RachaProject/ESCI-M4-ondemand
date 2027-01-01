@@ -64,8 +64,9 @@ window.addEventListener('pageshow', hideLoad);
   <button class="ghost" id="reset">ล้างผลผู้ทดสอบ</button>
 </header>
 <main>
-  <div class="tabs"><button id="tabL" class="on">บทเรียนออนดีมานด์</button><button id="tabE">🔔 สอบกลางภาค</button><button id="tabS">📋 คะแนนรวม</button></div>
+  <div class="tabs"><button id="tabL" class="on">บทเรียนออนดีมานด์</button><button id="tabE">🔔 สอบกลางภาค</button><button id="tabS">📋 คะแนนรวม</button><button id="tabP">⚡ ฟิสิกส์</button></div>
   <section id="score" class="hide"></section>
+  <section id="phys" class="hide"></section>
   <section id="exam" class="hide"></section>
   <section id="lessons">
   <div class="bar">
@@ -183,7 +184,7 @@ function csv() {
 }
 $('#go').onclick = () => { KEY = $('#key').value.trim(); load(); };
 $('#key').onkeydown = (e) => { if (e.key === 'Enter') $('#go').click(); };
-$('#refresh').onclick = () => TAB === 'S' ? loadScore() : TAB === 'E' ? loadExam() : load(); $('#csv').onclick = csv;
+$('#refresh').onclick = () => TAB === 'P' ? loadPhys() : TAB === 'S' ? loadScore() : TAB === 'E' ? loadExam() : load(); $('#csv').onclick = csv;
 $('#cls').onchange = draw; $('#show').onchange = draw; $('#q').oninput = draw;
 $('#reset').onclick = () => { $('#reset').disabled = true; run().withSuccessHandler(() => { $('#reset').disabled = false; load(); }).withFailureHandler((e) => { $('#reset').disabled = false; $('#upd').textContent = String(e.message || e); }).resetTestUsers(KEY); };
 /* ---------- สอบกลางภาค (แล็บกริ๊ง) ---------- */
@@ -191,8 +192,8 @@ let E = null, eMsg = '', eCls = '';
 const ex = (fn, args, then) => { showLoad('กำลังโหลด…'); run().withSuccessHandler((d) => { hideLoad(); then(d); }).withFailureHandler((e) => { hideLoad(); eMsg = /unknown/.test(e.message) ? 'ยังไม่ได้วางไฟล์ Exam ใน Apps Script หรือยังไม่ได้ Deploy เวอร์ชันใหม่' : String(e.message || e); drawExam(); })[fn](KEY, ...args); };
 const loadExam = () => { eMsg = ''; ex('examAdmin', [], (d) => { E = d; drawExam(); }); };
 let TAB = 'L';
-function tab(x) { TAB = x; [['L', '#lessons'], ['E', '#exam'], ['S', '#score']].forEach(([k, q]) => { $(q).classList.toggle('hide', k !== x); $('#tab' + k).classList.toggle('on', k === x); }); ['#nag', '#csv', '#reset'].forEach((q) => $(q).classList.toggle('hide', x !== 'L')); if (x === 'E') { drawExam(); loadExam(); } if (x === 'S') { drawScore(); loadScore(); } }
-['L', 'E', 'S'].forEach((k) => { $('#tab' + k).onclick = () => tab(k); });
+function tab(x) { TAB = x; [['L', '#lessons'], ['E', '#exam'], ['S', '#score'], ['P', '#phys']].forEach(([k, q]) => { $(q).classList.toggle('hide', k !== x); $('#tab' + k).classList.toggle('on', k === x); }); ['#nag', '#csv', '#reset'].forEach((q) => $(q).classList.toggle('hide', x !== 'L')); if (x === 'E') { drawExam(); loadExam(); } if (x === 'S') { drawScore(); loadScore(); } if (x === 'P') { drawPhys(); loadPhys(); } }
+['L', 'E', 'S', 'P'].forEach((k) => { $('#tab' + k).onclick = () => tab(k); });
 const sure = (b, text, go) => { if (b.dataset.ok === '1') { go(); return; } b.dataset.ok = '1'; const old = b.textContent; b.textContent = text; b.classList.add('sure'); setTimeout(() => { if (b.isConnected) { b.dataset.ok = ''; b.textContent = old; b.classList.remove('sure'); } }, 4000); };   // tap twice for anything students will notice
 function drawExam() {
   const m = eMsg ? `<p style="color:#b33a2a">${eMsg}</p>` : ''; if (!E) { $('#exam').innerHTML = m || '<p>กำลังโหลด…</p>'; return; }
@@ -283,6 +284,55 @@ function scoreCsv() {
   const head = ['ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน'].concat(PARTS.map(([k, t]) => `${t} (${S.max[k]})`), ['รวม', 'จากคะแนนที่ออกแล้ว', 'ต้องซ่อม'], W.map((w) => 'งาน: ' + w));
   const lines = [head].concat(scoreRows().map((p) => { const o = Object.fromEntries(p.works); return [p.cls, p.no, p.name, p.sid].concat(PARTS.map(([k]) => v(p[k])), [p.total, p.outOf, p.fix.join(' ')], W.map((w) => v(o[w]))); }));
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map((r) => r.map((x) => `"${(/^\d+\/\d+$/.test(x) ? '\u200b' : '') + String(x).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'คะแนนรวม_' + (sCls || 'ทุกห้อง').replace(/[/\\]/g, '-') + '.csv'; a.click();
+}
+/* ---------- ฟิสิกส์ (4/1 4/6 4/7): เปิดห้องสอบ ตรวจข้อเขียน คะแนนรวม 45 ---------- */
+let PH = null, pMsg = '', pCls = '', pShow = 'all';
+const px = (fn, args, then, fail) => { showLoad('กำลังโหลด…'); run().withSuccessHandler((d) => { hideLoad(); then(d); }).withFailureHandler((e) => { hideLoad(); const m = /unknown/.test(e.message) ? 'ยังไม่ได้วางไฟล์ Physics ใน Apps Script หรือยังไม่ได้ Deploy เวอร์ชันใหม่' : String(e.message || e); if (fail) return fail(m); pMsg = m; drawPhys(); })[fn](KEY, ...args); };
+const loadPhys = () => { pMsg = ''; px('physAdmin', [], (d) => { PH = d; drawPhys(); }); };
+const needMark = (p) => p.st === 'done' && p.mid == null;
+const physRows = () => PH.people.filter((p) => (!pCls || p.cls === pCls) && (pShow === 'all' || (pShow === 'mark' && needMark(p)) || (pShow === 'none' && p.st === 'none')));
+function drawPhys() {
+  const m = pMsg ? `<p style="white-space:pre-wrap;color:${/^ดึง/.test(pMsg) && !/⚠️/.test(pMsg) ? '#21692e' : '#b33a2a'}">${esc(pMsg)}</p>` : ''; if (!PH) { $('#phys').innerHTML = m || '<p>กำลังโหลด…</p>'; return; }
+  const cs = [...new Set(PH.people.map((p) => p.cls))], all = PH.people.filter((p) => pCls ? p.cls === pCls : p.room), R = physRows(), v = (x) => x == null ? '' : x, mean = (f) => { const a = all.map(f).filter((x) => x != null); return a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : '-'; }, n = (f) => all.filter(f).length;
+  const ST = { none: 'ยังไม่สอบ', mc: '⏳ ทำข้อสอบ', wr: '📷 ถ่ายรูป', done: '✅ ส่งแล้ว' }, lim = PH.days;
+  $('#phys').innerHTML = m + `<div class="sw"><b>เปิดห้องสอบ</b>${PH.rooms.map((c) => `<button class="pop ${PH.open.includes(c) ? 'on' : ''}" data-c="${c}">${PH.open.includes(c) ? '🟢' : '⚪'} ${c}</button>`).join('')}<small style="color:#7a6d60">แตะ 2 ครั้งเพื่อเปิดหรือปิด · ปิดแล้วคนที่เริ่มไปแล้วยังทำต่อจนจบได้ · ผู้ทดสอบเข้าได้ตลอด</small></div>
+    <div class="sw"><b>คะแนนฟิสิกส์</b><button id="pPub" class="${PH.show ? 'on' : ''}">${PH.show ? '🟢 นักเรียนเห็นคะแนนแล้ว' : '⚪ ยังไม่ประกาศ'}</button><small style="color:#7a6d60">แตะ 2 ครั้ง มีผลทั้ง 3 ห้อง · ตรวจชีตกรอกในแท็บ "คะแนนฟิสิกส์"</small> <a href="${esc(PH.url)}" target="_blank" rel="noopener">เปิดชีต</a></div>
+    ${PH.badN ? `<div class="sw" style="display:block;background:#fdecea;color:#b33a2a"><b>⚠️ ช่องที่ต้องแก้ ${PH.badN} ช่อง</b><br>${PH.bad.map(esc).join('<br>')}</div>` : ''}
+    <div class="sw"><b>แบบทบทวน</b><button id="pPull">⬇ ดึงจาก Classroom</button><small style="color:#7a6d60">${PH.at ? 'ดึงล่าสุด ' + esc(PH.at) : 'ยังไม่เคยดึง'} · งานที่ไม่มีกำหนดส่ง ถือว่าทันภายใน</small>${[7, 14].map((d) => `<button class="pd ${d === lim ? 'on' : ''}" data-d="${d}">${d} วัน</button>`).join('')}</div>
+    ${PH.works.length ? `<div class="wrap" style="margin-bottom:12px"><table style="min-width:640px"><thead><tr><th>ห้อง</th><th>งาน</th><th>กำหนดส่ง</th><th>ส่งแล้ว</th><th>ช้า ถ้าให้ 7 วัน</th><th>ช้า ถ้าให้ 14 วัน</th><th>ยังไม่ส่ง</th><th>ครูตรวจแล้ว</th></tr></thead><tbody>${PH.works.filter((w) => !pCls || w.room === (pCls.match(/\d+\/\d+/) || [])[0]).map((w) => `<tr><td>${w.room}</td><td class="nm">${esc(w.name)}${w.use ? '' : ' <small>(ไม่นับ)</small>'}</td><td>${w.due}</td><td>${w.sent}</td>${w.fix ? `<td colspan="2">${w.l7} <small>(ตั้งวันไว้แล้ว)</small></td>` : `<td class="${lim === 7 ? 'pct' : ''}">${w.l7}</td><td class="${lim === 14 ? 'pct' : ''}">${w.l14}</td>`}<td>${w.no}</td><td>${w.g || ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <div class="bar"><select id="pc"><option value="">ทุกห้อง</option>${cs.map((c) => `<option ${c === pCls ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><select id="ps">${[['all', 'ทุกคน'], ['mark', 'รอตรวจข้อเขียน'], ['none', 'ยังไม่สอบ']].map(([k, t]) => `<option value="${k}" ${k === pShow ? 'selected' : ''}>${t}</option>`).join('')}</select><button id="pMark">✍️ ตรวจข้อเขียน (${PH.people.filter((p) => (!pCls || p.cls === pCls) && needMark(p)).length})</button><button class="ghost" id="pCsv">⬇ CSV</button></div>
+    <div class="cards"><div class="card"><small>ส่งข้อสอบแล้ว</small><b>${n((p) => p.st === 'done')}/${all.length}</b><small>กำลังสอบ ${n((p) => p.st === 'mc' || p.st === 'wr')}</small></div><div class="card"><small>ปรนัยเฉลี่ย (เต็ม 10)</small><b>${mean((p) => p.mc)}</b></div><div class="card"><small>กลางภาคเฉลี่ย (เต็ม 20)</small><b>${mean((p) => p.mid)}</b></div><div class="card"><small>แบบทบทวนเฉลี่ย (เต็ม 15)</small><b>${mean((p) => p.rev)}</b></div></div>
+    <div class="wrap"><table><thead><tr><th>ห้อง</th><th>เลขที่</th><th>ชื่อ</th><th>แบบทบทวน<br>15</th><th>ตรวจชีต<br>10</th><th>ปรนัย<br>10</th><th>เขียน 1<br>5</th><th>เขียน 2<br>5</th><th>กลางภาค<br>20</th><th>รวม</th><th>สถานะสอบ</th><th></th></tr></thead><tbody>${R.map((p) => `<tr class="${p.st === 'none' ? 'none' : ''}"><td>${esc(p.cls)}</td><td>${p.no}</td><td class="nm">${esc(p.name)}<br><small style="color:#7a6d60">${p.sid}</small></td><td>${v(p.rev)}</td><td>${v(p.sheet)}</td><td>${v(p.mc)}</td><td>${p.w ? v(p.w[0]) : ''}</td><td>${p.w ? v(p.w[1]) : ''}</td><td class="pct ${p.mid != null && p.mid < 10 ? 'low' : ''}">${v(p.mid)}</td><td>${p.outOf ? `<b>${p.total}</b>/${p.outOf}` : ''}</td><td>${ST[p.st]}${p.st === 'mc' ? ` ${p.done}/20` : ''}${p.pics && p.st !== 'mc' ? `<br><small>รูป ${p.pics[0]}+${p.pics[1]}${p.blank ? ` · ไม่ตอบ ${p.blank}` : ''}${p.min != null ? ` · ${p.min} นาที` : ''}</small>` : ''}${p.leaves ? ` <span title="ออกจากหน้า">🚩${p.leaves}</span>` : ''}${p.auto ? ' <span title="ส่งปรนัยอัตโนมัติ">⚡</span>' : ''}${p.idle ? ` <small>จอดับ ${p.idle}</small>` : ''}</td><td>${p.st === 'done' ? `<button class="pm" data-sid="${p.sid}">ตรวจ</button> ` : ''}${p.st === 'none' ? '' : `<button class="ghost pr" data-sid="${p.sid}">ให้สอบใหม่</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+  const all2 = (q, f) => document.querySelectorAll('#phys ' + q).forEach((b) => { b.onclick = () => f(b); });
+  $('#pc').onchange = () => { pCls = $('#pc').value; drawPhys(); }; $('#ps').onchange = () => { pShow = $('#ps').value; drawPhys(); }; $('#pCsv').onclick = physCsv;
+  all2('.pop', (b) => { const c = b.dataset.c, on = PH.open.includes(c); sure(b, on ? `ปิด ${c}?` : `เปิด ${c}?`, () => px('physSet', [{ open: on ? PH.open.filter((x) => x !== c) : PH.open.concat(c) }], (d) => { Object.assign(PH, d); drawPhys(); })); });
+  all2('.pd', (b) => px('physSet', [{ days: +b.dataset.d }], loadPhys));
+  $('#pPub').onclick = (e) => sure(e.currentTarget, PH.show ? 'ซ่อนคะแนน?' : 'ประกาศทั้ง 3 ห้อง?', () => px('physSet', [{ show: !PH.show }], (d) => { Object.assign(PH, d); drawPhys(); }));
+  $('#pPull').onclick = () => px('physPull', [], (d) => { const t = d.title + (d.text ? '\n' + d.text : ''); px('physAdmin', [], (x) => { PH = x; pMsg = t; drawPhys(); }); });
+  const queue = () => PH.people.filter((p) => (!pCls || p.cls === pCls) && needMark(p)); $('#pMark').onclick = () => { const q = queue(); if (q.length) markBox(q[0].sid); };
+  all2('.pm', (b) => markBox(b.dataset.sid)); all2('.pr', (b) => sure(b, 'ลบผลเดิมแล้วให้สอบใหม่?', () => px('physReset', [b.dataset.sid], loadPhys)));
+}
+function markBox(sid) {   // photos on top, the key and the rubric under each sub-part, tap a score; saved at once
+  px('physView', [sid], (d) => {
+    const o = box(''), root = o.firstElementChild; root.style.maxWidth = '860px'; let mark = { 1: (d.mark[1] || []).slice(), 2: (d.mark[2] || []).slice() };
+    const img = (b) => b ? `<a href="#" class="z"><img src="data:image/jpeg;base64,${b}" alt="รูปคำตอบ" style="width:100%;border-radius:8px;border:1px solid #cbbfae"></a>` : '<p style="color:#b33a2a">เปิดรูปนี้ไม่ได้ ดูในชีตแท็บ "สอบฟิสิกส์"</p>';
+    root.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;position:sticky;top:-16px;background:#fffdf8;padding:10px 0;z-index:2"><div><b>${esc(d.cls)} เลขที่ ${d.no} ${esc(d.name)}</b><br><small>ชุด ${d.set} · ปรนัย ${d.mc.filter((q) => q.ok).length * .5}/10 · <span id="mSt"></span></small></div><button class="ghost x">ปิด</button></div>` +
+      d.w.map((w, i) => `<section style="border-top:2px solid #2b2420;padding-top:10px;margin-top:8px"><b>ข้อเขียน ${i + 1}</b> ${esc(w.title)}<p style="margin:6px 0">${esc(w.t)}</p>${w.f ? `<img src="data:image/png;base64,${w.f}" alt="รูปโจทย์" style="max-width:300px;width:100%">` : ''}<div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin:8px 0">${w.pics.length ? w.pics.map(img).join('') : '<p style="color:#b33a2a"><b>ไม่มีรูปส่งมา</b></p>'}</div>${w.p.map((p, k) => `<div style="background:#f6f1e7;border-radius:10px;padding:10px 12px;margin-top:8px"><b>${esc(p[0])}</b> <small>(${p[1]} คะแนน)</small><br><span style="color:#21692e">เฉลย: ${esc(p[2])}</span><br><small style="color:#7a6d60">${esc(p[3])}</small><div class="sw" style="box-shadow:none;background:none;padding:8px 0 0;margin:0">${Array.from({ length: p[1] * 2 + 1 }, (_, x) => x / 2).map((x) => `<button class="sc" data-q="${i + 1}" data-k="${k}" data-v="${x}" style="min-width:46px">${x}</button>`).join('')}</div></div>`).join('')}</section>`).join('') +
+      `<details style="margin-top:12px"><summary>ดูปรนัยรายข้อ</summary>${d.mc.map((q, n) => `<p style="margin:8px 0;border-top:1px solid #eee4d6;padding-top:6px">${q.ok ? '✅' : '❌'} <b>${n + 1}.</b> ${esc(q.t.replace(/\*\*/g, ''))}<br><small>ตอบ: ${esc(q.a || 'ไม่ตอบ')}${q.ok ? '' : ` · เฉลย: ${esc(q.k)}`} · ${esc(q.r)}</small></p>`).join('')}</details><div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px"><button class="ghost x">ปิด</button><button id="mNext">คนถัดไป →</button></div>`;
+    const paint = () => { root.querySelectorAll('.sc').forEach((b) => b.classList.toggle('on', mark[b.dataset.q][b.dataset.k] === +b.dataset.v)); };
+    const say = (t) => { root.querySelector('#mSt').textContent = t; }, p = PH.people.find((x) => x.sid === sid), put = (r) => { p.w = r.w; p.mid = r.total; say(r.total == null ? 'ยังให้คะแนนไม่ครบ' : `กลางภาค ${r.total}/20 · บันทึกแล้ว ✓`); };
+    say(p.mid == null ? 'ยังให้คะแนนไม่ครบ' : `กลางภาค ${p.mid}/20`); paint(); let line = Promise.resolve();
+    const save = (q) => { say('กำลังบันทึก…'); const pts = mark[q].slice(); for (let k = 0; k < d.w[q - 1].p.length; k++) if (pts[k] === undefined) pts[k] = null; line = line.then(() => new Promise((ok) => run().withSuccessHandler((r) => { put(r); ok(); }).withFailureHandler((e) => { say('⚠️ บันทึกไม่สำเร็จ แตะคะแนนอีกครั้ง: ' + (e.message || e)); mark[q] = (d.mark[q] || []).slice(); paint(); ok(); }).physMark(KEY, sid, q, pts))); };
+    root.querySelectorAll('.sc').forEach((b) => { b.onclick = () => { const q = b.dataset.q; mark[q][b.dataset.k] = +b.dataset.v; paint(); save(+q); }; });
+    root.querySelectorAll('.z').forEach((a) => { a.onclick = (e) => { e.preventDefault(); const im = a.firstElementChild, big = document.createElement('div'); big.style.cssText = 'position:fixed;inset:0;background:#000;z-index:90;overflow:auto'; big.innerHTML = `<img src="${im.src}" alt="" style="width:max(100%,1100px);display:block">`; big.onclick = () => big.remove(); document.body.appendChild(big); }; });
+    root.querySelectorAll('.x').forEach((b) => { b.onclick = () => line.then(() => { o.remove(); loadPhys(); }); });
+    root.querySelector('#mNext').onclick = () => line.then(() => { o.remove(); const q = PH.people.filter((x) => (!pCls || x.cls === pCls) && needMark(x) && x.sid !== sid); q.length ? markBox((q.find((x) => PH.people.indexOf(x) > PH.people.indexOf(p)) || q[0]).sid) : loadPhys(); });
+  });
+}
+function physCsv() {
+  const v = (x) => x == null ? '' : x, head = ['ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'ชุด', 'แบบทบทวน (15)', 'ตรวจชีต (10)', 'ปรนัย (10)', 'ข้อเขียน 1 (5)', 'ข้อเขียน 2 (5)', 'กลางภาค (20)', 'รวม', 'จากคะแนนที่ออกแล้ว', 'ออกจากหน้า', 'ส่งอัตโนมัติ', 'ไม่ตอบ', 'นาที'].concat(Array.from({ length: 20 }, (_, i) => 'ปรนัย ' + (i + 1)), Array.from({ length: 20 }, (_, i) => 'วินาที ' + (i + 1)));
+  const lines = [head].concat(physRows().map((p) => [p.cls, p.no, p.name, p.sid, v(p.set), v(p.rev), v(p.sheet), v(p.mc), v(p.w && p.w[0]), v(p.w && p.w[1]), v(p.mid), p.total, p.outOf, v(p.leaves), p.auto ? 'ใช่' : '', v(p.blank), v(p.min)].concat(p.ok || Array(20).fill(''), p.t || Array(20).fill(''))));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map((r) => r.map((x) => `"${(/^\d+\/\d+$/.test(x) ? '\u200b' : '') + String(x).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'ฟิสิกส์_' + (pCls || 'ทุกห้อง').replace(/[/\\]/g, '-') + '.csv'; a.click();
 }
 if (window.__CTX) $('#homeA').href = window.__CTX.home;
 if (KEY) load();

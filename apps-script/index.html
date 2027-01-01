@@ -82,8 +82,10 @@ window.addEventListener('pageshow', hideLoad);
   </div>
   <p class="note" id="wmsg" style="color:#b33a2a"></p>
 </section>
+<div id="physBox"></div>
 <div id="examBox"></div>
 <div id="scoreBox"></div>
+<div id="physScore"></div>
 <div id="units"></div>
 <p class="note" id="msg">กำลังโหลด...</p>
 </main>
@@ -94,7 +96,7 @@ const run = () => (typeof google !== 'undefined' && google.script && google.scri
 let me = null, sess = null, idInfo = null;
 try { sess = JSON.parse(localStorage.getItem('esci_sess') || 'null'); me = sess && sess.me; } catch (e) {}
 function askWho() {
-  $('#who').classList.remove('hide'); $('#units').innerHTML = $('#examBox').innerHTML = $('#scoreBox').innerHTML = ''; $('#meBox').classList.add('hide'); $('#msg').textContent = '';
+  $('#who').classList.remove('hide'); $('#units').innerHTML = $('#physBox').innerHTML = $('#physScore').innerHTML = $('#examBox').innerHTML = $('#scoreBox').innerHTML = ''; $('#meBox').classList.add('hide'); $('#msg').textContent = '';
   $('#step1').classList.remove('hide'); $('#step2').classList.add('hide'); $('#wmsg').textContent = '';
 }
 function fail(e) { hideLoad(); $('#wmsg').textContent = String((e && e.message) || e); ['#next', '#go'].forEach((b) => $(b).disabled = false); }
@@ -162,12 +164,27 @@ function scoreCard(s) {   // every part of the score so far; a part that is not 
   const up = (w) => !s.send || !(w.can || w.web) ? '' : w.web && !w.can ? `<div class="sent">📷 ส่งในเว็บแล้ว ${esc(w.web)} <button class="lnk" data-up="${esc(w.name)}">ส่งใหม่</button></div>` : `<button class="upb" data-up="${esc(w.name)}">📷 ${w.k === 'redo' ? 'ส่งรูปใหม่' : 'ส่งรูปที่นี่แทนได้'}</button>`;
   const works = W.length ? `<div class="ws">${W.map((w) => `<div class="w"><div><b>${esc(w.name)}</b><small>${[w.due ? 'กำหนดส่ง ' + esc(w.due) : '', w.use === 'นับ' ? '' : esc(w.use) === 'ไม่นับ' ? 'ไม่นับคะแนน' : esc(w.use)].filter(Boolean).join(' · ')}</small>${w.k ? `<div class="tip"><b>${esc(w.t)}</b>${TIP[w.k] ? `<br>${TIP[w.k](w)}` : ''}</div>` : ''}${up(w)}</div>${w.k ? '' : `<span class="${/✓/.test(w.t) || w.r >= .5 ? 'k' : w.r == null ? 'g' : 'r'}">${esc(w.t || wait)}</span>`}</div>`).join('')}${s.crAt ? `<small class="at">ข้อมูลจาก Classroom เมื่อ ${esc(s.crAt)} น. แก้แล้วรอระบบอัปเดตรอบถัดไป</small>` : ''}</div>` : '';
   const fix = s.fix.length ? `<div class="fx">⚠️ ต่ำกว่าครึ่ง ต้องซ่อม: <b>${s.fix.join(', ')}</b>${s.ondLeft && s.fix.includes('ออนดีมานด์') ? `<br>ทำด่านที่ค้างอีก ${s.ondLeft} ด่านก่อน` : '<br>รอครูแจ้งวันซ่อม'}</div>` : s.wait ? '' : '<div class="fx ok">✅ ผ่านเกณฑ์ทุกส่วน</div>';
-  $('#scoreBox').innerHTML = `<section class="card sb"><h2>📋 ผลการเรียนของฉัน</h2><div class="tot"><b>${s.total}</b> จาก ${s.outOf} คะแนน${s.wait ? 'ที่ออกแล้ว' : ''}</div>${s.wait ? `<p class="note">คะแนนเต็มถึงกลางภาค ${s.full} · ส่วนที่ยังไม่ออก ไม่ได้คิดเป็น 0</p>` : ''}
+  $('#scoreBox').innerHTML = `<section class="card sb"><h2>📋 ผลการเรียน ดาราศาสตร์</h2><div class="tot"><b>${s.total}</b> จาก ${s.outOf} คะแนน${s.wait ? 'ที่ออกแล้ว' : ''}</div>${s.wait ? `<p class="note">คะแนนเต็มถึงกลางภาค ${s.full} · ส่วนที่ยังไม่ออก ไม่ได้คิดเป็น 0</p>` : ''}
     ${row('ออนดีมานด์', s.ond, M.ond, s.ondLeft ? `ยังค้าง ${s.ondLeft} ด่าน` : 'ผ่านครบทุกด่าน', s.ond < M.ond / 2)}
     ${row('งานใน Classroom', s.cr, M.cr, s.cr == null ? wait : s.crDid < s.crAll ? `ตรวจแล้ว ${s.crDid} จาก ${s.crAll} งาน` : `ครบ ${s.crAll} งาน`)}${works}
     ${row('แล็บแร่ · กลุ่ม', s.labG, M.labG, s.labG == null ? wait : '')}${row('แล็บแร่ · รายคน', s.labI, M.labI, s.labI == null ? wait : '')}
     ${row('สอบกลางภาค', s.mid, M.mid, s.mid == null ? (s.midSt === 'doing' ? 'กำลังสอบ' : 'ยังไม่ได้สอบ') : '', s.mid < M.mid / 2)}${fix}<p class="note">คะแนนไม่ตรง แจ้งครูได้เลย</p></section>`;
   document.querySelectorAll('#scoreBox [data-up]').forEach((b) => { b.onclick = () => uploadBox(b.dataset.up); });
+}
+/* ---------- ฟิสิกส์: เซิร์ฟเวอร์ส่งข้อมูลให้เฉพาะ 4/1 4/6 4/7 ห้องอื่นได้ค่าว่าง ---------- */
+function physLoad(id) {
+  $('#physBox').innerHTML = $('#physScore').innerHTML = ''; if (window.__CTX || !run().physInfo) return;
+  run().withSuccessHandler((x) => { if (x && me && me.sid === id) physCard(x); }).withFailureHandler(() => {}).physInfo(id, sess.token);
+}
+function physCard(x) {
+  const s = x.score, now = x.st === 'mc' || x.st === 'wr';
+  if (now || x.st === 'done' || x.open) $('#physBox').innerHTML = `<section class="card" style="border-color:#1f4fa3"><h2>⚡ สอบกลางภาค ฟิสิกส์</h2><p>${now ? '<b>กำลังสอบอยู่ เวลายังเดิน</b>' : x.st === 'done' ? `✅ ส่งข้อสอบแล้ว${s && s.show && s.mid != null ? '' : ' รอครูตรวจข้อเขียนและประกาศคะแนน'}` : `ห้องสอบเปิดแล้ว · ${x.min} นาที · สอบได้ครั้งเดียว<br>เตรียมกระดาษกับปากกาสำหรับข้อเขียน`}</p>${x.st === 'done' ? '' : `<a href="physics.html" style="display:inline-block;background:#1f4fa3;color:#fff;padding:9px 16px;border-radius:10px;text-decoration:none;font-weight:600">${now ? 'ทำข้อสอบต่อ' : 'เข้าห้องสอบ'}</a>`}</section>`;
+  if (!s) return; const M = s.max, wait = s.show ? 'รอครูลงคะแนน' : 'รอครูประกาศ';
+  const row = (name, got, max, sub) => `<div class="pr ${got == null ? 'wt' : got < max / 2 ? 'bad' : ''}"><div class="pt"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</div><div class="pv">${got == null ? '<i>–</i>' : `<b>${got}</b>`}<span>/${max}</span></div></div>`;
+  const TIP = { no: 'ส่งตอนนี้ยังได้ 70%', held: 'เปิดงานใน Classroom แล้วกดปุ่ม "ส่ง"', empty: 'กด "ยกเลิกการส่ง" → แนบไฟล์ → รอจนเห็นชื่อไฟล์ → กด "ส่ง"', none: 'บอกครูว่าใช้อีเมลไหนเข้า Classroom' };
+  const works = s.works.length ? `<div class="ws">${s.works.map((w) => `<div class="w"><div><b>${esc(w.name.replace(/_/g, ' '))}</b><small>กำหนดส่ง ${esc(w.due)}</small>${w.k ? `<div class="tip"><b>${esc(w.t)}</b>${TIP[w.k] ? `<br>${TIP[w.k]}` : ''}</div>` : ''}</div>${w.k ? '' : `<span class="${w.late ? 'r' : w.t ? 'k' : 'g'}">${esc(w.t || wait)}${w.r != null ? ` ${Math.round(w.r * 100)}%` : ''}</span>`}</div>`).join('')}${s.at ? `<small class="at">ข้อมูลจาก Classroom เมื่อ ${esc(s.at)} น.</small>` : ''}</div>` : '', p = s.part;
+  $('#physScore').innerHTML = `<section class="card sb" style="border-color:#1f4fa3"><h2>⚡ ผลการเรียน ฟิสิกส์</h2>${s.outOf ? `<div class="tot"><b>${s.total}</b> จาก ${s.outOf} คะแนน${s.wait ? 'ที่ออกแล้ว' : ''}</div>` : ''}<p class="note">คะแนนเต็มถึงกลางภาค 45${s.wait ? ' · ส่วนที่ยังไม่ออก ไม่ได้คิดเป็น 0' : ''}</p>
+    ${row('แบบทบทวน', s.rev, M.rev, s.rev == null ? wait : 'ส่งทันเต็ม · ส่งช้า 70%')}${works}${row('ตรวจชีต', s.sheet, M.sheet, s.sheet == null ? (s.show ? 'ครูยังไม่ได้ตรวจ' : wait) : '')}${row('สอบกลางภาค', s.mid, M.mid, s.mid != null && p ? `ปรนัย ${p.mc}/10 · ข้อเขียน ${p.w[0]}/5 และ ${p.w[1]}/5` : x.st === 'done' ? (s.show ? 'รอครูตรวจข้อเขียน' : wait) : 'ยังไม่ได้สอบ')}<p class="note">คะแนนไม่ตรง แจ้งครูได้เลย</p></section>`;
 }
 /* ---------- ส่งรูปงานในเว็บ: ย่อรูปในเครื่องก่อน เห็นตัวอย่างก่อนส่ง รูปที่เปิดไม่ได้จะไม่ถูกส่ง ---------- */
 function readPic(file) {   // -> { t, d (base64), url } ; rejects a file this phone cannot open
@@ -204,7 +221,7 @@ function load() {
   $('#msg').textContent = 'กำลังโหลดความคืบหน้า...'; showLoad('กำลังโหลดความคืบหน้า…');
   const id = me.sid, bad = (e) => { hideLoad(); if (String(e && e.message).includes('SESSION')) { try { localStorage.removeItem('esci_sess'); } catch (x) {} me = sess = null; askWho(); $('#wmsg').textContent = 'กรุณาเข้าสู่ระบบอีกครั้ง'; } else $('#msg').textContent = 'โหลดไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'; };
   const old = () => run().withSuccessHandler(render).withFailureHandler(bad).myProgress(id, sess.token);   // server without the score file yet
-  if (run() && run().homeInfo) run().withSuccessHandler((d) => { if (!me || me.sid !== id) return; render(d.prog); examCard(d.exam); scoreCard(d.score); })
+  if (run() && run().homeInfo) run().withSuccessHandler((d) => { if (!me || me.sid !== id) return; render(d.prog); examCard(d.exam); scoreCard(d.score); physLoad(id); })
     .withFailureHandler((e) => /unknown/.test(e && e.message) ? old() : bad(e)).homeInfo(id, sess.token);
   else if (run()) old();
   else render({});
