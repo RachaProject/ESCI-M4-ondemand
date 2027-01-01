@@ -1,7 +1,7 @@
 /* ตั้งค่าเว็บไซต์: ใส่ลิงก์ Web app ของ Apps Script (ลงท้าย /exec) ที่ api */
 window.SITE = {
   api: 'https://script.google.com/macros/s/AKfycbx-sPrCpHNrri8pxhbMTBvdL2o9gQ41z-hlK41xYujukO5_Vdu3C8Pzki2b9Qo2GP1VKg/exec',
-  home: 'index.html',
+  home: '/krupalm/',
   course: [
     { n: 1, unit: 'หิน', id: 'L1 ขนาดผลึก', title: 'ขนาดผลึกกับการเย็นตัวของแมกมา', ready: true },
     { n: 2, unit: 'หิน', id: 'L2 ประเภทหิน', title: 'หิน 3 ประเภท', ready: true },

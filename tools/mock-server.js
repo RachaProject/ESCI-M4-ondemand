@@ -20,7 +20,7 @@ http.createServer((q,r)=>{ if(q.url.startsWith('/net')){down=q.url.includes('dow
  if(q.url==='/exam'){r.setHeader('Content-Type','application/json; charset=utf-8');r.end(JSON.stringify({tab:(sheets['สอบกลางภาค']||{v:[]}).v,hid:(sheets['ข้อสอบรายคน']||{v:[]}).v}));return;}
  if(q.method==='POST'){ if(down){q.resume();r.writeHead(503);r.end();return;}let b='';q.on('data',d=>b+=d);q.on('end',()=>{const o=ctx.doPost({postData:{contents:b}});r.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});r.end(o.t)});return;}
  if(q.url==='/dump'){r.end(JSON.stringify(sheets['ผลการเรียน']?sheets['ผลการเรียน'].v:[]));return;}
- let p=decodeURIComponent(q.url.split('?')[0]); if(p==='/')p='/index.html'; const f=path.join(D,p);
- if(p==='/config.js'){r.writeHead(200,{'Content-Type':'text/javascript'});r.end(fs.readFileSync(f,'utf8').replace(/api: '[^']*'/,"api: 'http://localhost:"+(process.env.PORT||8765)+"/api'"));return;}
+ let p=decodeURIComponent(q.url.split('?')[0]).replace(/^\/ESCI-M4-ondemand\//,'/'); if(p.endsWith('/'))p+='index.html'; const f=p.startsWith('/krupalm/')?path.join(D,'..',p):path.join(D,p);   // both sites on one host, like github.io
+ if(p.endsWith('/config.js')){r.writeHead(200,{'Content-Type':'text/javascript'});r.end(fs.readFileSync(f,'utf8').replace(/api: '[^']*'/,"api: 'http://localhost:"+(process.env.PORT||8765)+"/api'"));return;}
  fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return;} r.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'text/javascript':'video/mp4'});r.end(d);});
 }).listen(+process.env.PORT||8765,()=>console.log('up'));
