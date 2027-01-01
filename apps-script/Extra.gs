@@ -1,0 +1,150 @@
+/* ===== แก้คะแนน · งานเพิ่มนอก Classroom · โบนัส ใช้ทั้ง 3 วิชา =====
+   อยู่ล่างสุดของไฟล์ Exams (ต้องเป็นไฟล์สุดท้ายของโปรเจกต์) · วิชา: astro ดาราศาสตร์ ม.4 · phys ฟิสิกส์ ม.4 · m5 โลก ม.5
+   แท็บที่ระบบสร้าง: "งานเพิ่ม" "คะแนนงานเพิ่ม" "แก้คะแนน" (เก็บประวัติทุกครั้ง แถวล่างสุดของช่องนั้นคือค่าที่ใช้) "โบนัส"
+   กติกา: งานเพิ่มเฉลี่ยรวมกับงานใน Classroom คะแนนเต็มของส่วนนั้นไม่เปลี่ยน · โบนัสบวกในคะแนนเก็บก่อนกลางภาค ไม่เกินเต็มของส่วนที่ออกแล้ว ไม่ไปเพิ่มคะแนนสอบ
+   ดึง Classroom ใหม่ไม่ทับค่าที่แก้ เพราะค่าที่แก้อยู่คนละแท็บ */
+const KP_W = 'งานเพิ่ม', KP_S = 'คะแนนงานเพิ่ม', KP_E = 'แก้คะแนน', KP_B = 'โบนัส';
+const KP_HEAD = { 'งานเพิ่ม': ['รหัสงาน', 'วิชา', 'งาน', 'คะแนนเต็ม', 'ห้อง', 'กำหนดส่ง', 'นับ / ไม่นับ', 'สถานะ'], 'คะแนนงานเพิ่ม': ['รหัสงาน', 'รหัสนักเรียน', 'ห้อง', 'เลขที่', 'ชื่อ', 'งาน', 'คะแนน'],
+  'แก้คะแนน': ['เวลา', 'วิชา', 'ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'ช่อง', 'เดิม', 'ใหม่ (ว่าง = คืนค่าเดิม)', 'เหตุผล'], 'โบนัส': ['รหัส', 'เวลา', 'วิชา', 'ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'คะแนน', 'เหตุผล', 'สถานะ'] };
+const KP_ED = { astro: { ond: 10, cr: 5, mid: 20 }, phys: { rev: 15, mid: 20 }, m5: { cw: 0, mid: 20 } };   // parts that are worked out by the system
+const KP_TYPED = { astro: { labG: [SC_TAB, 5, SC.labG], labI: [SC_TAB, 6, SC.labI] }, phys: { sheet: [PX_SC, 5, PX_MAX.sheet] }, m5: {} };   // parts typed by the teacher: the web page writes into the same cell
+const KP_GONE = 'ลบแล้ว';
+function kpCw_() { return Number(PropertiesService.getScriptProperties().getProperty('M5_CW')) || 25; }
+const kpNow_ = () => Utilities.formatDate(new Date(), 'Asia/Bangkok', 'd/M HH:mm'), kpNum_ = (v) => { const t = scTxt_(v), n = Number(t); return t === '' || !isFinite(n) ? null : n; };
+const kpId_ = () => Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+function kpTab_(name) { const ss = SpreadsheetApp.getActiveSpreadsheet(); let sh = ss.getSheetByName(name); if (!sh) { sh = ss.insertSheet(name); sh.getRange('A:J').setNumberFormat('@'); sh.getRange(1, 1, 1, KP_HEAD[name].length).setValues([KP_HEAD[name]]); sh.setFrozenRows(1); } return sh; }
+function kpAdd_(name, rows) { if (!rows.length) return; const sh = kpTab_(name), at = sh.getLastRow() + 1, r = sh.getRange(at, 1, rows.length, rows[0].length); r.setNumberFormat('@'); r.setValues(rows.map((x) => x.map((v) => String(v == null ? '' : v)))); }
+function kpData_() {
+  const X = { ed: {}, works: [], sc: {}, bonus: {} };
+  scVals_(KP_E).slice(1).forEach((r) => { const k = r[1] + '|' + scTxt_(r[5]) + '|' + r[6], v = kpNum_(r[8]); if (v == null) delete X.ed[k]; else X.ed[k] = { v: v, old: scTxt_(r[7]), why: scTxt_(r[9]), at: scTxt_(r[0]) }; });
+  scVals_(KP_W).slice(1).forEach((r) => { if (r[0] && r[7] !== KP_GONE) X.works.push({ id: scTxt_(r[0]), s: String(r[1]), name: scTxt_(r[2]), full: kpNum_(r[3]) || 10, rooms: scRoom_(scTxt_(r[4])), due: scTxt_(r[5]), count: scTxt_(r[6]) !== 'ไม่นับ' }); });
+  if (X.works.length) scVals_(KP_S).slice(1).forEach((r) => { X.sc[scTxt_(r[0]) + '|' + scTxt_(r[1])] = kpNum_(r[6]); });
+  scVals_(KP_B).slice(1).forEach((r) => { const k = r[2] + '|' + scTxt_(r[6]), v = kpNum_(r[7]); if (r[0] && r[9] !== KP_GONE && v) (X.bonus[k] = X.bonus[k] || []).push({ id: scTxt_(r[0]), p: v, why: scTxt_(r[8]), at: scTxt_(r[1]) }); });
+  return X;
+}
+function kpWorks_(X, s, me) {   // the works the teacher added; no score yet = waiting, never 0 · the test users see every work
+  const room = scRoom_(me.cls)[0]; return X.works.filter((w) => w.s === s && (!room || w.rooms.indexOf(room) >= 0)).map((w) => { const v = X.sc[w.id + '|' + me.sid]; return { x: w.id, name: w.name, full: w.full, due: w.due, use: w.count ? 'นับ' : 'ไม่นับ', count: w.count, r: v == null ? null : v / w.full, t: v == null ? 'รอครูลงคะแนน' : v + '/' + w.full }; });
+}
+function kpFix_(X, s, sid, o) {   // a Classroom work whose score the teacher changed on the site
+  const e = X.ed[s + '|' + sid + '|w:' + cgTitle_(o.name)]; if (!e) return o; const full = o.full || 10; o.ed = { old: o.t, why: e.why, at: e.at }; o.r = Math.min(1, e.v / full); o.t = e.v + '/' + full; delete o.k; delete o.late; o.can = false; return o;
+}
+function kpParts_(X, s, sid, o) {
+  o.ed = {}; Object.keys(KP_ED[s]).forEach((k) => { const e = X.ed[s + '|' + sid + '|' + k]; if (e) { o.ed[k] = { old: o[k], why: e.why, at: e.at }; o[k] = Math.min(o.max[k], e.v); } }); o.bl = X.bonus[s + '|' + sid] || []; return o;
+}
+function kpTotal_(o, max, cw, ex) {   // the bonus fills what is missing in the coursework that is already out
+  const ks = cw.concat(ex), inn = ks.filter((k) => o[k] != null), sum = (a, f) => a.reduce((x, k) => x + f(k), 0), c = cw.filter((k) => o[k] != null), pts = sc1_(sum(o.bl || [], (b) => b.p)), room = sum(c, (k) => max[k] - o[k]);
+  o.bonus = pts ? { p: pts, used: sc1_(Math.max(0, Math.min(pts, room))), list: o.bl } : null; o.total = sc1_(sum(inn, (k) => o[k]) + (o.bonus ? o.bonus.used : 0)); o.outOf = sum(inn, (k) => max[k]); o.full = sum(ks, (k) => max[k]); o.wait = ks.length - inn.length; return o;
+}
+function kpHide_(s) { s.bl = []; s.ed = {}; s.works.forEach((w) => { delete w.ed; if (!w.k) { w.t = w.x ? (w.r != null ? 'ครูได้รับแล้ว ✓' : '') : w.r > 0 || /^(ส่ง|ครู)/.test(w.t) ? 'ส่งแล้ว ✓' : ''; delete w.late; } w.r = null; }); return s; }   // before the scores are announced
+const kpCell_ = (w) => ({ n: w.name, t: w.t, r: w.r, full: w.full || 10, x: w.x, k: w.k, ed: w.ed, c: w.count ? 1 : 0 });
+function kpPack_(X, s) {
+  const sc = {}, by = {}; X.works.filter((w) => w.s === s).forEach((w) => { sc[w.id] = {}; }); Object.keys(X.sc).forEach((k) => { const p = k.split('|'); if (sc[p[0]] && X.sc[k] != null) sc[p[0]][p[1]] = X.sc[k]; });
+  Object.keys(X.bonus).forEach((k) => { const p = k.split('|'); if (p[0] === s) X.bonus[k].forEach((b) => { const g = by[b.id] = by[b.id] || { id: b.id, p: b.p, why: b.why, at: b.at, sids: [] }; g.sids.push(p[1]); }); });
+  return { works: X.works.filter((w) => w.s === s).map((w) => Object.assign({ sc: sc[w.id] }, w)), bonus: Object.keys(by).map((k) => by[k]).reverse() };
+}
+
+/* ---------- คำสั่งของครู ---------- */
+function kpWho_(s) { const by = {}; if (!KP_ED[s]) throw new Error('ไม่รู้จักวิชานี้'); (s === 'm5' ? e5List_() : getRoster_().filter((p) => s === 'astro' || pxRoom_(p) || p.cls === TEST_CLASS)).forEach((p) => { if (p.sid) by[p.sid] = p; }); return by; }
+function kpVal_(v, max) { if (v === null || v === '' || v === undefined) return null; const n = Math.round(Number(v) * 100) / 100; if (!isFinite(n) || n < 0 || n > max) throw new Error('คะแนนต้องเป็น 0–' + max); return n; }
+function kpTyped_(s, k, vals) {   // { sid: score | null } into the teacher's own tab
+  const T = KP_TYPED[s][k]; if (s === 'astro') scTabs_(); else pxTab_(); const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(T[0]), v = sh.getDataRange().getValues(), old = {}; let a = 1e9, b = 0;
+  v.forEach((r, i) => { const sid = scTxt_(r[3]); if (i && sid in vals) { old[sid] = scTxt_(r[T[1] - 1]); r[T[1] - 1] = vals[sid] == null ? '' : vals[sid]; a = Math.min(a, i); b = Math.max(b, i); } });
+  if (b) sh.getRange(a + 1, T[1], b - a + 1, 1).setValues(v.slice(a, b + 1).map((r) => [r[T[1] - 1] == null ? '' : r[T[1] - 1]])); return old;
+}
+function kpEdit(key, d) {   // { s, sid, k: part | 'w:work name', full, v: score | null (= back to the original), was, why }
+  exKey_(key); const p = kpWho_(d.s)[String(d.sid)]; if (!p) throw new Error('ไม่พบนักเรียน'); let k = String(d.k), T = KP_TYPED[d.s][k], max;
+  if (T) max = T[2]; else if (k.slice(0, 2) === 'w:') { max = Number(d.full) || 10; k = 'w:' + cgTitle_(k.slice(2)); } else { max = k === 'cw' ? kpCw_() : KP_ED[d.s][k]; if (!max) throw new Error('แก้ช่องนี้ไม่ได้'); }
+  const v = kpVal_(d.v, max); return exLocked_(() => { let was = d.was; if (T) { const o = {}; o[p.sid] = v; was = kpTyped_(d.s, k, o)[p.sid]; } kpAdd_(KP_E, [[kpNow_(), d.s, p.cls, p.no, p.name, p.sid, k, was, v, String(d.why || '').slice(0, 120)]]); return 'ok'; });
+}
+function kpWork(key, d) {   // new, change or remove one added work
+  exKey_(key); const X = kpData_(), name = String(d.name || '').replace(/\s+/g, ' ').trim().slice(0, 80), full = Number(d.full), rooms = (d.rooms || []).filter((r) => scRoom_(r)[0] === r), old = d.id && X.works.filter((w) => w.id === d.id)[0];
+  if (d.id && !old) throw new Error('ไม่พบงานนี้'); if (!KP_ED[d.s]) throw new Error('ไม่รู้จักวิชานี้');
+  if (!d.del) { if (!name) throw new Error('ใส่ชื่องาน'); if (!(full > 0 && full <= 100)) throw new Error('คะแนนเต็มต้องเป็น 1–100'); if (!rooms.length) throw new Error('เลือกห้องอย่างน้อย 1 ห้อง'); if (old && Object.keys(X.sc).some((k) => k.split('|')[0] === d.id && X.sc[k] > full)) throw new Error('มีคนได้คะแนนมากกว่า ' + full + ' แก้คะแนนก่อน'); }
+  return exLocked_(() => {
+    const id = old ? old.id : 'w' + kpId_(), row = d.del ? [id, old.s, old.name, old.full, old.rooms.join(', '), old.due, old.count ? 'นับ' : 'ไม่นับ', KP_GONE] : [id, d.s, name, full, rooms.join(', '), String(d.due || '').slice(0, 12), d.count === false ? 'ไม่นับ' : 'นับ', 'ใช้อยู่'];
+    if (!old) kpAdd_(KP_W, [row]); else { const sh = kpTab_(KP_W), v = sh.getDataRange().getValues(); v.forEach((r, i) => { if (i && scTxt_(r[0]) === id) sh.getRange(i + 1, 1, 1, 8).setValues([row.map(String)]); }); } return id;
+  });
+}
+function kpFill(key, d) {   // { s, id: added work | labG | labI | sheet, vals: { sid: score | null } } only the cells that changed
+  exKey_(key); const who = kpWho_(d.s), T = KP_TYPED[d.s][d.id], w = T ? null : kpData_().works.filter((x) => x.id === d.id && x.s === d.s)[0]; if (!T && !w) throw new Error('ไม่พบงานนี้');
+  const vals = {}; Object.keys(d.vals || {}).forEach((sid) => { if (who[sid]) vals[sid] = kpVal_(d.vals[sid], T ? T[2] : w.full); }); const ids = Object.keys(vals); if (!ids.length) return 0;
+  return exLocked_(() => {
+    if (T) { const old = kpTyped_(d.s, d.id, vals), t = kpNow_(); kpAdd_(KP_E, ids.map((sid) => [t, d.s, who[sid].cls, who[sid].no, who[sid].name, sid, d.id, old[sid], vals[sid], 'กรอกทั้งห้อง'])); return ids.length; }
+    const sh = kpTab_(KP_S), v = sh.getDataRange().getValues(), at = {}; v.forEach((r, i) => { if (i && scTxt_(r[0]) === w.id) at[scTxt_(r[1])] = i; });
+    const hit = ids.filter((sid) => at[sid]); if (hit.length) { let a = 1e9, b = 0; hit.forEach((sid) => { v[at[sid]][6] = vals[sid] == null ? '' : String(vals[sid]); a = Math.min(a, at[sid]); b = Math.max(b, at[sid]); }); sh.getRange(a + 1, 7, b - a + 1, 1).setValues(v.slice(a, b + 1).map((r) => [String(r[6] == null ? '' : r[6])])); }
+    kpAdd_(KP_S, ids.filter((sid) => !at[sid]).map((sid) => [w.id, sid, who[sid].cls, who[sid].no, who[sid].name, w.name, vals[sid]])); return ids.length;
+  });
+}
+function kpBonus(key, d) {   // { s, sids, p, why }
+  exKey_(key); const who = kpWho_(d.s), L = (d.sids || []).map(String).filter((x, i, a) => who[x] && a.indexOf(x) === i), p = Math.round(Number(d.p) * 10) / 10; if (!L.length) throw new Error('เลือกนักเรียนก่อน'); if (!(p > 0 && p <= 25)) throw new Error('โบนัสต้องเป็น 0.1–25');
+  return exLocked_(() => { const id = 'b' + kpId_(), t = kpNow_(), why = String(d.why || '').replace(/\s+/g, ' ').trim().slice(0, 80); kpAdd_(KP_B, L.map((sid) => [id, t, d.s, who[sid].cls, who[sid].no, who[sid].name, sid, p, why, 'ใช้อยู่'])); return id; });
+}
+function kpBonusDel(key, d) {   // { id, sid? } a whole entry, or one student of it
+  exKey_(key); return exLocked_(() => { const sh = kpTab_(KP_B), v = sh.getDataRange().getValues(); let n = 0; v.forEach((r, i) => { if (i && scTxt_(r[0]) === d.id && r[9] !== KP_GONE && (!d.sid || scTxt_(r[6]) === String(d.sid))) { v[i][9] = KP_GONE; n++; } }); if (n) sh.getRange(2, 10, v.length - 1, 1).setValues(v.slice(1).map((r) => [r[9]])); return n; });
+}
+function kpSet(key, d) { exKey_(key); const n = Number(d && d.cw); if (!(n >= 1 && n <= 60)) throw new Error('คะแนนเก็บเต็มต้องเป็น 1–60'); PropertiesService.getScriptProperties().setProperty('M5_CW', String(n)); return n; }
+
+/* ---------- ดาราศาสตร์: คะแนนรวม (ย้ายมาจากไฟล์ Score และ ClassroomPull) ---------- */
+function scOne_(L, exam, lab, works, X, sid) {   // exam = { st, total }; null = not entered yet, never counted as 0
+  const got = COURSE.reduce((a, c) => a + (L[c.id] ? L[c.id].net : 0), 0), left = COURSE.filter((c) => !(L[c.id] && L[c.id].pass)).length;
+  const cnt = works.filter((w) => w.count), did = cnt.filter((w) => w.r != null), o = { max: SC, ondLeft: left, crDid: did.length, crAll: cnt.length };
+  o.ond = sc1_(got / (COURSE.length * 10) * SC.ond);
+  o.cr = did.length ? sc1_(did.reduce((a, w) => a + w.r, 0) / did.length * SC.cr) : null;
+  o.labG = lab ? lab.g : null; o.labI = lab ? lab.i : null;
+  o.midSt = exam.st; o.mid = exam.total == null ? null : exam.total;
+  kpParts_(X, 'astro', sid, o); return scSum_(o);
+}
+function scSum_(o) {
+  kpTotal_(o, SC, ['ond', 'cr', 'labG', 'labI'], ['mid']);
+  o.fix = []; if (o.ond < SC_PASS.ond) o.fix.push('ออนดีมานด์'); if (o.mid != null && o.mid < SC_PASS.mid) o.fix.push('กลางภาค');
+  return o;
+}
+function scWorks_(C, me, bad, X) {   // one student's Classroom works: r = 0..1 when it counts, null while waiting · w.k names a problem the student can fix
+  const row = C.by[me.sid] || [], room = scRoom_(me.cls)[0], K = {}; Object.keys(CG_W).forEach((k) => { K[CG_W[k]] = k; }); C.web = C.web || cgWeb_();
+  const L = C.works.filter((w) => w.use && (!w.rooms.length || !room || w.rooms.indexOf(room) >= 0)).map((w) => {
+    const raw = row[w.c], t = scTxt_(raw), n = Number(t), o = { name: w.name, full: w.full, due: w.due, use: w.use, count: w.count, r: null, t: 'รอครูตรวจ' }, b = C.web[me.sid + '|' + cgTitle_(w.name)];
+    if (b && b.st === WEB_OK) o.web = b.n + ' ไฟล์ · ' + b.when; o.can = w.count && (t === '' || !!K[t]);   // can = show the upload button
+    if (t === '') return o; if (t === '-' || t === 'ยกเว้น') { o.t = 'ยกเว้น'; o.count = false; return o; }
+    if (K[t]) { const due = cgDueOf_(w.due); o.t = t; o.k = K[t]; if (o.k !== 'none' && (!due || new Date() > due)) o.r = 0; return o; }   // not a zero until the due date has passed
+    if (t in CR_WORD) { o.t = t; if (w.badFull) return o; if (!w.full || CR_WORD[t] === 0) o.r = CR_WORD[t]; else o.t = t + ' รอครูตรวจ'; return o; }
+    if (raw instanceof Date || !isFinite(n) || !w.full || n < 0 || n > w.full) { if (bad) bad.push(me.cls + ' เลขที่ ' + me.no + ' · งาน "' + w.name + '" ช่อง "' + t + '" อ่านไม่ได้'); return o; }
+    o.r = n / w.full; o.t = n + '/' + w.full; return o;
+  });
+  return X ? L.map((o) => kpFix_(X, 'astro', me.sid, o)).concat(kpWorks_(X, 'astro', me)) : L;   // without X: only the Classroom works (used when a student sends pictures)
+}
+function homeInfo(sid, token) {   // the student home page of ม.4: everything in one call
+  const me = who_(sid, token); if (!me) throw new Error('SESSION');
+  const prog = myProgress(sid, token), out = { prog: prog, exam: null, score: null, phys: null };
+  try { out.exam = examInfo(sid, token); } catch (e) {}
+  try { out.phys = physInfo(sid, token); } catch (e) { out.physErr = 1; }
+  try {
+    if (!out.exam) return out;
+    const show = scShow_(), x = out.exam, X = kpData_(), works = scWorks_(scClass_(), me, null, X), at = Number(PropertiesService.getScriptProperties().getProperty('CG_AT'));
+    const s = scOne_(prog, { st: x.state, total: x.result ? x.result.total : null }, scLab_().by[me.sid], works, X, me.sid); s.show = show; s.works = works;
+    if (!show) { const ed = s.ed; s.cr = s.labG = s.labI = null; s.crDid = 0; kpHide_(s); ['ond', 'mid'].forEach((k) => { if (ed[k]) s.ed[k] = ed[k]; }); scSum_(s); }   // before the teacher announces: sent or not, but no score
+    if (at) s.crAt = Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm');
+    s.send = true; out.score = s;
+  } catch (e) { out.scoreErr = 1; }
+  return out;
+}
+function scoreAdmin(key) {
+  exKey_(key); const lock = LockService.getScriptLock(); lock.waitLock(20000); try { scTabs_(); } finally { lock.releaseLock(); }
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), lab = scLab_(), C = scClass_(), X = kpData_(), bad = lab.bad.concat(C.bad), ex = {}, L = {}, E = examAdmin(key);   // also closes papers whose time has run out
+  E.people.forEach((p) => { ex[p.sid] = p; }); collect_(ss).people.forEach((p) => { if (p.sid) L[p.sid] = p.L; });
+  const roster = getRoster_(), people = roster.map((p) => { const e = ex[p.sid] || { st: 'none' }, w = scWorks_(C, p, bad, X), o = scOne_(L[p.sid] || {}, { st: e.st, total: e.total }, lab.by[p.sid], w, X, p.sid); delete o.max; delete o.bl; return Object.assign({ cls: p.cls, no: p.no, name: p.name, sid: p.sid, works: w.map(kpCell_) }, o); });
+  const at = Number(PropertiesService.getScriptProperties().getProperty('CG_AT'));
+  return { show: scShow_(), max: SC, classes: roster.map((p) => p.cls).filter((c, i, a) => a.indexOf(c) === i), people: people, bad: bad.slice(0, 30), badN: bad.length, url: ss.getUrl(), exam: E, kp: kpPack_(X, 'astro'), at: at ? Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm') : '',
+    works: C.works.map((w) => ({ name: w.name, full: w.full, due: w.due, rooms: w.roomText, use: w.use })) };
+}
+
+/* ประตูรับคำสั่งจากหน้าเว็บ ชุดล่าสุด (ต้องอยู่ล่างสุดของทั้งโปรเจกต์) */
+function doPost(e) {
+  const F = { checkId, setPassword, login, myProgress, saveResult, lessonCtx, getDashboard, resetPassword, resetTestUsers,
+    examInfo, examStart, examSave, examSubmit, examAdmin, examSet, examReset, examDemo, homeInfo, scoreAdmin, scoreSet, scorePull, workSend, scoreWeb, scoreView, scoreRedo,
+    physInfo, physStart, physSave, physInk, physSubmit, physAdmin, physSet, physPull, physView, physMark, physReset,
+    e5Info, e5Start, e5Save, e5Submit, e5Admin, e5Set, e5Mark, e5Reset, kpEdit, kpWork, kpFill, kpBonus, kpBonusDel, kpSet };
+  let out;
+  try { const q = JSON.parse(e.postData.contents); if (!F[q.fn]) throw new Error('unknown'); out = { ok: true, data: F[q.fn].apply(null, q.args || []) }; }
+  catch (err) { out = { ok: false, error: String((err && err.message) || err) }; }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}

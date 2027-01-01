@@ -44,33 +44,8 @@ function scClass_() {   // the list of Classroom works and each student's cells
   v.slice(5).forEach((r) => { const sid = scTxt_(r[3]); if (sid) by[sid] = r; });
   return { works: works, by: by, bad: bad };
 }
-function scOne_(L, exam, lab, works) {   // exam = { st, total }; null = not entered yet, never counted as 0
-  const got = COURSE.reduce((a, c) => a + (L[c.id] ? L[c.id].net : 0), 0), left = COURSE.filter((c) => !(L[c.id] && L[c.id].pass)).length;
-  const cnt = works.filter((w) => w.count), did = cnt.filter((w) => w.r != null), o = { max: SC, ondLeft: left, crDid: did.length, crAll: cnt.length };
-  o.ond = sc1_(got / (COURSE.length * 10) * SC.ond);
-  o.cr = did.length ? sc1_(did.reduce((a, w) => a + w.r, 0) / did.length * SC.cr) : null;
-  o.labG = lab ? lab.g : null; o.labI = lab ? lab.i : null;
-  o.midSt = exam.st; o.mid = exam.total == null ? null : exam.total;
-  return scSum_(o);
-}
-function scSum_(o) {
-  const ks = ['ond', 'cr', 'labG', 'labI', 'mid'], inn = ks.filter((k) => o[k] != null);
-  o.total = sc1_(inn.reduce((a, k) => a + o[k], 0)); o.outOf = inn.reduce((a, k) => a + SC[k], 0); o.full = ks.reduce((a, k) => a + SC[k], 0); o.wait = ks.length - inn.length;
-  o.fix = []; if (o.ond < SC_PASS.ond) o.fix.push('ออนดีมานด์'); if (o.mid != null && o.mid < SC_PASS.mid) o.fix.push('กลางภาค');
-  return o;
-}
-
-/* scWorks_ กับ homeInfo อยู่ในไฟล์ ClassroomPull */
+/* scOne_ scSum_ scWorks_ scoreAdmin homeInfo ย้ายไปไฟล์ Extra แล้ว ชุดเก่าที่ครูวางไว้ในไฟล์ Exam/ClassroomScore ไม่ต้องลบ ไฟล์ล่างสุดชนะ */
 /* ---------- ครู ---------- */
-function scoreAdmin(key) {
-  exKey_(key); const lock = LockService.getScriptLock(); lock.waitLock(20000); try { scTabs_(); } finally { lock.releaseLock(); }
-  const ss = SpreadsheetApp.getActiveSpreadsheet(), lab = scLab_(), C = scClass_(), bad = lab.bad.concat(C.bad), ex = {}, L = {};
-  examAdmin(key).people.forEach((p) => { ex[p.sid] = p; });   // also closes papers whose time has run out
-  collect_(ss).people.forEach((p) => { if (p.sid) L[p.sid] = p.L; });
-  const roster = getRoster_(), people = roster.map((p) => { const e = ex[p.sid] || { st: 'none' }, w = scWorks_(C, p, bad); return Object.assign({ cls: p.cls, no: p.no, name: p.name, sid: p.sid, works: w.map((x) => [x.name, x.t]) }, scOne_(L[p.sid] || {}, { st: e.st, total: e.total }, lab.by[p.sid], w)); });
-  return { show: scShow_(), max: SC, classes: roster.map((p) => p.cls).filter((c, i, a) => a.indexOf(c) === i), people: people, bad: bad.slice(0, 30), badN: bad.length, url: ss.getUrl(),
-    works: C.works.map((w) => ({ name: w.name, full: w.full, due: w.due, rooms: w.roomText, use: w.use })) };
-}
 function scoreSet(key, s) { exKey_(key); PropertiesService.getScriptProperties().setProperty('SC_SHOW', s && s.show ? '1' : '0'); return { show: scShow_() }; }
 
 /* ประตูรับคำสั่งจากหน้าเว็บ ชุดใหม่นี้ใช้แทน doPost ในไฟล์ Code ให้เอง (ไฟล์ Exam อยู่ถัดจากไฟล์ Code) จึงไม่ต้องแก้ไฟล์ Code */

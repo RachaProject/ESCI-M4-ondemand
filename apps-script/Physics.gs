@@ -92,7 +92,7 @@ function pxWorks_() {   // tab "งานฟิสิกส์"
 const pxCut_ = (w, days) => pxYmd_(w.own) ? pxEod_(pxYmd_(w.own)) : w.cls || pxEod_(pxDay_(w.post + days * 864e5));   // the teacher's own date, then the date set in Classroom, then so many days after it was posted
 function pxSubs_() { const by = {}; scVals_(PX_SUB).slice(1).forEach((r) => { by[String(r[3]).trim() + '|' + cgTitle_(r[4])] = { k: String(r[5]), at: Number(r[7]) || 0, g: r[8] === '' || r[8] == null ? null : Number(r[8]) }; }); return by; }
 function pxOne_(w, s, days) {   // one work of one student: r = 0..1, null while there is still time
-  const cut = pxCut_(w, days), o = { name: w.name, due: pxShort_(cut), r: null, t: 'ยังไม่มีข้อมูล' }; if (!s) return o;
+  const cut = pxCut_(w, days), o = { name: w.name, full: w.full, due: pxShort_(cut), r: null, t: 'ยังไม่มีข้อมูล' }; if (!s) return o;
   if (s.g != null) { o.r = s.g; o.t = 'ครูตรวจแล้ว'; return o; }
   if (s.at) { o.late = s.at > cut; o.r = o.late ? PX.late : 1; o.t = o.late ? 'ส่งช้า' : 'ส่งทัน'; return o; }
   o.k = s.k; o.t = CG_W[s.k] || s.k; if (s.k !== 'none') o.r = Date.now() > cut ? 0 : null; return o;
@@ -138,19 +138,19 @@ function pxTab_() {   // tab where the teacher types the notebook score
   const add = getRoster_().filter((p) => p.sid && !has[p.sid] && (pxRoom_(p) || p.cls === TEST_CLASS)).map((p) => [p.cls, p.no, p.name, p.sid]); if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 4).setValues(add);
 }
 function pxTyped_(bad) { const by = {}; scVals_(PX_SC).slice(1).forEach((r) => { const t = scTxt_(r[4]), n = Number(t); if (t === '') return; if (r[4] instanceof Date || !isFinite(n) || n < 0 || n > PX_MAX.sheet) { if (bad) bad.push(r[0] + ' เลขที่ ' + r[1] + ' · ตรวจชีต "' + t + '" ต้องเป็น 0–' + PX_MAX.sheet); return; } by[String(r[3]).trim()] = n; }); return by; }
-function pxSum_(me, row, D) {   // D = { works, subs, typed, days }
-  const room = pxRoom_(me) || (row && row.set), W = D.works.filter((w) => w.room === room && w.use).map((w) => pxOne_(w, D.subs[me.sid + '|' + cgTitle_(w.name)], D.days)), did = W.filter((w) => w.r != null), o = { max: PX_MAX, works: W, crDid: did.length };
+function pxSum_(me, row, D) {   // D = { works, subs, typed, days, X: kpData_() }
+  const room = pxRoom_(me) || (row && row.set), W = D.works.filter((w) => w.room === room && w.use).map((w) => kpFix_(D.X, 'phys', me.sid, Object.assign(pxOne_(w, D.subs[me.sid + '|' + cgTitle_(w.name)], D.days), { count: true }))).concat(kpWorks_(D.X, 'phys', me)), did = W.filter((w) => w.count && w.r != null), o = { max: PX_MAX, works: W, crDid: did.length };
   o.rev = did.length ? sc1_(did.reduce((a, w) => a + w.r, 0) / did.length * PX_MAX.rev) : null; o.sheet = D.typed[me.sid] == null ? null : D.typed[me.sid];
-  const s = row && row.st === 'done' ? pxScore_(row, me) : null; o.mid = s ? s.total : null; o.part = s; return pxTot_(o);
+  const s = row && row.st === 'done' ? pxScore_(row, me) : null; o.mid = s ? s.total : null; o.part = s; kpParts_(D.X, 'phys', me.sid, o); return pxTot_(o);
 }
-function pxTot_(o) { const ks = ['rev', 'sheet', 'mid'].filter((k) => o[k] != null); o.total = Math.round(ks.reduce((a, k) => a + o[k], 0) * 10) / 10; o.outOf = ks.reduce((a, k) => a + PX_MAX[k], 0); o.wait = 3 - ks.length; return o; }
+function pxTot_(o) { return kpTotal_(o, PX_MAX, ['rev', 'sheet'], ['mid']); }
 function physInfo(sid, token) {   // the physics boxes on the student's home page; null = this room does not take physics
   const me = exMe_(sid, token), test = me.cls === TEST_CLASS; if (!pxRoom_(me) && !test) return null;
   let row = pxFind_(me.sid); if (row && pxDue_(row)) row = exLocked_(() => pxTick_(pxFind_(me.sid), me));
   const S = pxSet_(), o = { test: test, sets: test ? PX.rooms : null, open: test || S.open.indexOf(pxRoom_(me)) >= 0, st: row ? row.st : 'none', min: PX.min }, works = pxWorks_();
   if (works.length || row || S.show) {
-    const s = pxSum_(me, row, { works: works, subs: pxSubs_(), typed: pxTyped_(), days: S.days }); s.show = S.show; s.days = S.days; const at = Number(pxProp_().getProperty('PX_AT')); if (at) s.at = Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm');
-    if (!S.show) { s.rev = s.sheet = s.mid = s.part = null; s.works.forEach((w) => { w.r = null; if (!w.k) { w.t = /^(ส่ง|ครู)/.test(w.t) ? 'ส่งแล้ว ✓' : ''; delete w.late; } }); pxTot_(s); }
+    const s = pxSum_(me, row, { works: works, subs: pxSubs_(), typed: pxTyped_(), days: S.days, X: kpData_() }); s.show = S.show; s.days = S.days; const at = Number(pxProp_().getProperty('PX_AT')); if (at) s.at = Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm');
+    if (!S.show) { s.rev = s.sheet = s.mid = s.part = null; kpHide_(s); pxTot_(s); }
     o.score = s;
   }
   return o;
@@ -158,17 +158,17 @@ function physInfo(sid, token) {   // the physics boxes on the student's home pag
 
 /* ---------- ครู ---------- */
 function physAdmin(key) {
-  exKey_(key); exLocked_(pxTab_); const S = pxSet_(), bad = [], D = { works: pxWorks_(), subs: pxSubs_(), typed: pxTyped_(bad), days: S.days }, by = {}, roster = getRoster_().filter((p) => pxRoom_(p) || p.cls === TEST_CLASS);
+  exKey_(key); exLocked_(pxTab_); const S = pxSet_(), bad = [], D = { works: pxWorks_(), subs: pxSubs_(), typed: pxTyped_(bad), days: S.days, X: kpData_() }, by = {}, roster = getRoster_().filter((p) => pxRoom_(p) || p.cls === TEST_CLASS);
   let rows = pxSheet_().getDataRange().getValues().slice(1).map((r, i) => pxObj_(r, i + 2)); const who = {}; roster.forEach((p) => { who[p.sid] = p; });
   if (rows.some((r) => who[r.sid] && pxDue_(r))) { exLocked_(() => rows.filter((r) => who[r.sid] && pxDue_(r)).forEach((r) => pxTick_(pxFind_(r.sid), who[r.sid]))); rows = pxSheet_().getDataRange().getValues().slice(1).map((r, i) => pxObj_(r, i + 2)); }
   rows.forEach((r) => { by[r.sid] = r; });
   const people = roster.map((p) => {
-    const r = by[p.sid], s = pxSum_(p, r, D), o = { cls: p.cls, room: pxRoom_(p), no: p.no, name: p.name, sid: p.sid, st: r ? r.st : 'none', rev: s.rev, sheet: s.sheet, mid: s.mid, total: s.total, outOf: s.outOf, works: s.works.map((w) => [w.name, w.t, w.r]) }; if (!r) return o;
+    const r = by[p.sid], s = pxSum_(p, r, D), o = { cls: p.cls, room: pxRoom_(p), no: p.no, name: p.name, sid: p.sid, st: r ? r.st : 'none', rev: s.rev, sheet: s.sheet, mid: s.mid, total: s.total, outOf: s.outOf, bonus: s.bonus, ed: s.ed, works: s.works.map(kpCell_) }; if (!r) return o;
     const x = pxScore_(r, p); return Object.assign(o, { set: r.set, mc: x.mc, w: x.w, ink: [1, 2].map((q) => r.ink[q] ? r.ink[q].n : 0), leaves: r.save.leaves || 0, idle: r.save.idle || 0, auto: r.save.auto || 0, done: Object.keys(r.save.ans).filter((k) => r.save.ans[k] >= 0).length, blank: r.res ? r.res.blank : null, t: r.res ? Object.keys(r.res.q).map(Number).sort((a, b) => a - b).map((n) => r.res.q[n][2]) : null, ok: r.res ? Object.keys(r.res.q).map(Number).sort((a, b) => a - b).map((n) => r.res.q[n][0]) : null, min: r.tE ? Math.round((r.tE - r.t0) / 60000) : null });
   });
   const works = D.works.map((w) => { const c = { room: w.room, name: w.name, use: w.use, fix: !!pxYmd_(w.own) || !!w.cls, due: pxShort_(pxCut_(w, S.days)), sent: 0, no: 0, l7: 0, l14: 0, g: 0 }, c7 = pxCut_(w, 7), c14 = pxCut_(w, 14); roster.filter((p) => pxRoom_(p) === w.room).forEach((p) => { const s = D.subs[p.sid + '|' + cgTitle_(w.name)]; if (!s) return; if (s.g != null) { c.g++; return; } if (!s.at) { c.no++; return; } c.sent++; if (s.at > c7) c.l7++; if (s.at > c14) c.l14++; }); return c; });
   const at = Number(pxProp_().getProperty('PX_AT'));
-  return { open: S.open, show: S.show, days: S.days, rooms: PX.rooms, max: PX_MAX, people: people, works: works, bad: bad.slice(0, 20), badN: bad.length, url: SpreadsheetApp.getActiveSpreadsheet().getUrl(), at: at ? Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm') : '' };
+  return { open: S.open, show: S.show, days: S.days, rooms: PX.rooms, max: PX_MAX, people: people, kp: kpPack_(D.X, 'phys'), works: works, bad: bad.slice(0, 20), badN: bad.length, url: SpreadsheetApp.getActiveSpreadsheet().getUrl(), at: at ? Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm') : '' };
 }
 function physSet(key, s) { exKey_(key); const p = pxProp_(); if (s && Array.isArray(s.open)) p.setProperty('PX_OPEN', JSON.stringify(s.open.filter((r) => PX.rooms.indexOf(r) >= 0))); if (s && 'show' in s) p.setProperty('PX_SHOW', s.show ? '1' : '0'); if (s && (s.days === 7 || s.days === 14)) p.setProperty('PX_DAYS', String(s.days)); return pxSet_(); }
 function pxWho_(sid) { const p = webMe_(sid), row = pxFind_(sid); if (!row) throw new Error('คนนี้ยังไม่ได้สอบ'); return { p: p, row: row }; }

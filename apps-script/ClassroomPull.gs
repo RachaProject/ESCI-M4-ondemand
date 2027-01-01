@@ -201,32 +201,7 @@ function scoreRedo(key, sid, work) { exKey_(key); var me = webMe_(sid); webLock_
 
 /* ---------- สิ่งที่นักเรียนเห็น ---------- */
 function cgDueOf_(t) { var m = String(t).match(/^(\d+)\/(\d+)\/(\d{4})$/); if (!m) return null; var y = Number(m[3]); return new Date(Date.UTC(y > 2400 ? y - 543 : y, m[2] - 1, m[1], 16, 59, 59)); }
-function scWorks_(C, me, bad) {   // one student's works: r = 0..1 when it counts, null while waiting · w.k names a problem the student can fix
-  const row = C.by[me.sid] || [], room = scRoom_(me.cls)[0], K = {}; Object.keys(CG_W).forEach((k) => { K[CG_W[k]] = k; }); C.web = C.web || cgWeb_();
-  return C.works.filter((w) => w.use && (!w.rooms.length || !room || w.rooms.indexOf(room) >= 0)).map((w) => {
-    const raw = row[w.c], t = scTxt_(raw), n = Number(t), o = { name: w.name, full: w.full, due: w.due, use: w.use, count: w.count, r: null, t: 'รอครูตรวจ' }, b = C.web[me.sid + '|' + cgTitle_(w.name)];
-    if (b && b.st === WEB_OK) o.web = b.n + ' ไฟล์ · ' + b.when; o.can = w.count && (t === '' || !!K[t]);   // can = show the upload button
-    if (t === '') return o; if (t === '-' || t === 'ยกเว้น') { o.t = 'ยกเว้น'; o.count = false; return o; }
-    if (K[t]) { const due = cgDueOf_(w.due); o.t = t; o.k = K[t]; if (o.k !== 'none' && (!due || new Date() > due)) o.r = 0; return o; }   // not a zero until the due date has passed
-    if (t in CR_WORD) { o.t = t; if (w.badFull) return o; if (!w.full || CR_WORD[t] === 0) o.r = CR_WORD[t]; else o.t = t + ' รอครูตรวจ'; return o; }
-    if (raw instanceof Date || !isFinite(n) || !w.full || n < 0 || n > w.full) { if (bad) bad.push(me.cls + ' เลขที่ ' + me.no + ' · งาน "' + w.name + '" ช่อง "' + t + '" อ่านไม่ได้'); return o; }
-    o.r = n / w.full; o.t = n + '/' + w.full; return o;
-  });
-}
-function homeInfo(sid, token) {   // the student home page: everything in one call
-  const me = who_(sid, token); if (!me) throw new Error('SESSION');
-  const prog = myProgress(sid, token), out = { prog: prog, exam: null, score: null };
-  try { out.exam = examInfo(sid, token); } catch (e) {}
-  try {
-    const show = scShow_(), x = out.exam, works = scWorks_(scClass_(), me), at = Number(PropertiesService.getScriptProperties().getProperty('CG_AT'));
-    if (!out.exam) return out;
-    const s = scOne_(prog, { st: x.state, total: x.result ? x.result.total : null }, scLab_().by[me.sid], works); s.show = show;
-    if (!show) { s.cr = s.labG = s.labI = null; s.crDid = 0; works.forEach((w) => { if (!w.k) w.t = w.r > 0 ? 'ส่งแล้ว ✓' : ''; w.r = null; }); scSum_(s); }   // before the teacher announces: sent or not, but no score
-    if (at) s.crAt = Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm');
-    s.send = true; s.works = works; out.score = s;
-  } catch (e) {}
-  return out;
-}
+/* scWorks_ กับ homeInfo ย้ายไปไฟล์ Extra */
 
 /* ประตูรับคำสั่งจากหน้าเว็บ ชุดนี้ใช้แทนของไฟล์ Exam และ Code (ไฟล์นี้อยู่ล่างสุดของไฟล์สคริปต์) */
 function doPost(e) {
