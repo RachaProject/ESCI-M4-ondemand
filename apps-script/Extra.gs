@@ -12,10 +12,10 @@ const KP_TYPED = { astro: { labG: [SC_TAB, 5, SC.labG] }, phys: { sheet: [PX_SC,
 function scLab_() {   // replaces the one in Exam: one group score, typed in column E
   const by = {}, bad = []; scVals_(SC_TAB).slice(1).forEach((r) => {
     const sid = scTxt_(r[3]), t = scTxt_(r[4]), n = Number(t); if (!sid) return; const ok = t === '' || (!(r[4] instanceof Date) && isFinite(n) && n >= 0 && n <= SC.labG);
-    if (!ok) bad.push(r[0] + ' เลขที่ ' + r[1] + ' · แล็บแร่ "' + t + '" ต้องเป็น 0–' + SC.labG); by[sid] = { g: ok && t !== '' ? n : null };
+    if (!ok) bad.push(r[0] + ' เลขที่ ' + r[1] + ' · แล็บแร่ "' + t + '" ต้องเป็น 0–' + SC.labG); by[sid] = { g: ok && t !== '' ? n : null, n: t === '' ? scTxt_(r[5]).slice(0, 200) : '' };   // column F: what is missing, shown to the student until the score is in
   }); return { by: by, bad: bad };
 }
-function labHead_() { try { const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SC_TAB), h = 'แล็บแร่ กลุ่ม (เต็ม ' + SC.labG + ')'; if (sh && scTxt_(sh.getRange(1, 5, 1, 1).getValues()[0][0]) !== h) sh.getRange(1, 5, 1, 2).setValues([[h, '']]); } catch (e) {} }
+function labHead_() { try { const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SC_TAB), h = 'แล็บแร่ กลุ่ม (เต็ม ' + SC.labG + ')'; if (sh && scTxt_(sh.getRange(1, 5, 1, 1).getValues()[0][0]) !== h) sh.getRange(1, 5, 1, 2).setValues([[h, 'แล็บที่ค้าง (นักเรียนเห็นจนกว่าจะมีคะแนน)']]); } catch (e) {} }
 const KP_GONE = 'ลบแล้ว';
 const kpNow_ = () => Utilities.formatDate(new Date(), 'Asia/Bangkok', 'd/M HH:mm'), kpNum_ = (v) => { const t = scTxt_(v), n = Number(t); return t === '' || !isFinite(n) ? null : n; };
 const kpId_ = () => Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
@@ -223,7 +223,7 @@ function scOne_(L, exam, lab, works, X, sid) {   // exam = { st, total }; null =
   o.ond = sc1_(got / (COURSE.length * 10) * SC.ond);
   const f = X.fx && X.fx[sid]; if (!left && o.ond < SC_PASS.ond) { if (f && f.pass) { o.up = o.ond; o.ond = SC_PASS.ond; } else o.need = 1; }   // the remedial test lifts the lessons to half, never higher
   o.cr = did.length ? sc1_(did.reduce((a, w) => a + w.r, 0) / did.length * SC.cr) : null;
-  o.labG = lab ? lab.g : null;
+  o.labG = lab ? lab.g : null; if (lab && lab.n) o.labN = lab.n;
   o.midSt = exam.st; o.mid = exam.total == null ? null : exam.total;
   kpParts_(X, 'astro', sid, o); if (o.ed.ond) { delete o.up; if (o.ond >= SC_PASS.ond) delete o.need; } return scSum_(o);
 }
