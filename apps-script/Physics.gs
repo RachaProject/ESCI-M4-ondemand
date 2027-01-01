@@ -104,7 +104,7 @@ function pxOne_(w, s, days) {   // one work of one student: r = 0..1, null while
 }
 function physPull(key) {
   exKey_(key); if (typeof Classroom === 'undefined') throw new Error('ยังไม่ได้เพิ่มบริการ Google Classroom API');
-  const lock = LockService.getDocumentLock(); lock.waitLock(60000); try { return pxPull_(PX_Z); } finally { lock.releaseLock(); }
+  const lock = LockService.getDocumentLock(); lock.waitLock(60000); try { return amPull_(key, () => pxPull_(PX_Z)); } finally { lock.releaseLock(); }
 }
 function pxPull_(Z) {
   const ss = SpreadsheetApp.getActiveSpreadsheet(), people = Z.people().map((p) => Object.assign({ room: scRoom_(p.cls).filter((r) => Z.rooms.indexOf(r) >= 0)[0] }, p)).filter((p) => p.room && p.sid), mailTo = {}, note = [], lines = [], works = [], subs = [], old = pxWorks_(Z), was = scVals_(Z.sub).slice(1), left = [], fixed = [];

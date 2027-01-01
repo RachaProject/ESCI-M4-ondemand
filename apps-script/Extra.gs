@@ -39,7 +39,7 @@ const kpCell_ = (w) => ({ n: w.name, t: w.t, r: w.r, full: w.full || 10, x: w.x,
 function kpPack_(X, s) {
   const sc = {}, by = {}; X.works.filter((w) => w.s === s).forEach((w) => { sc[w.id] = {}; }); Object.keys(X.sc).forEach((k) => { const p = k.split('|'); if (sc[p[0]] && X.sc[k] != null) sc[p[0]][p[1]] = X.sc[k]; });
   Object.keys(X.bonus).forEach((k) => { const p = k.split('|'); if (p[0] === s) X.bonus[k].forEach((b) => { const g = by[b.id] = by[b.id] || { id: b.id, p: b.p, why: b.why, at: b.at, sids: [] }; g.sids.push(p[1]); }); });
-  return { ac: acWait_(s), gd: gdAll_()[s], works: X.works.filter((w) => w.s === s).map((w) => Object.assign({ sc: sc[w.id] }, w)), bonus: Object.keys(by).map((k) => by[k]).reverse() };
+  return { ac: acWait_(s), am: amPack_(s), gd: gdAll_()[s], works: X.works.filter((w) => w.s === s).map((w) => Object.assign({ sc: sc[w.id] }, w)), bonus: Object.keys(by).map((k) => by[k]).reverse() };
 }
 
 /* ---------- คำสั่งของครู ---------- */
@@ -82,6 +82,46 @@ function kpBonusDel(key, d) {   // { id, sid? } a whole entry, or one student of
   exKey_(key); return exLocked_(() => { const sh = kpTab_(KP_B), v = sh.getDataRange().getValues(); let n = 0; v.forEach((r, i) => { if (i && scTxt_(r[0]) === d.id && r[9] !== KP_GONE && (!d.sid || scTxt_(r[6]) === String(d.sid))) { v[i][9] = KP_GONE; n++; } }); if (n) sh.getRange(2, 10, v.length - 1, 1).setValues(v.slice(1).map((r) => [r[9]])); return n; });
 }
 function kpUse(key, d) { exKey_(key); const Z = { phys: PX_Z, m5: E5_Z }[d.s]; if (!Z) throw new Error('ไม่รู้จักวิชานี้'); return exLocked_(() => pxUse_(Z, String(d.room), String(d.name), !!d.use)); }   // count a Classroom work or not
+
+/* ---------- ยืนยันอีเมล Classroom หลังเข้าสู่ระบบ: ทุกครั้งที่ครูดึงคะแนน ระบบจดว่าบัญชีไหนเป็นของใคร แล้วถามเจ้าตัวครั้งเดียว · นักเรียนเห็นเฉพาะของตัวเองแบบปิดบางตัว ---------- */
+const AM_TAB = 'บัญชีที่ระบบจับคู่', AM_OK = 'ยืนยันบัญชี Classroom', AM_ST = { yes: 'ใช่', no: 'ไม่ใช่', none: 'ยังไม่ได้เข้าห้องเรียน', other: 'แจ้งอีเมลเอง' };
+KP_HEAD[AM_TAB] = ['รหัสนักเรียน', 'ห้อง', 'เลขที่', 'ชื่อ', 'อีเมล']; KP_HEAD[AM_OK] = ['เวลา', 'ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'คำตอบ', 'อีเมลที่ถาม'];
+let ACC_ = null;   // filled while a pull is running
+function cgMatch_(people, accounts, mailTo) {   // replaces the one in ClassroomScore: same rules, and remembers who owns which account
+  const of = {}, left = [], byName = {}, inRoom = {}; people.forEach((p) => { const k = cgNorm_(p.name); byName[k] = k in byName ? null : p; inRoom[p.sid] = p; });
+  accounts.forEach((a) => {
+    let sid = mailTo[a.mail]; if (sid && !inRoom[sid]) sid = null;
+    if (!sid) { const h = people.filter((p) => p.sid.length >= 5 && a.mail.split('@')[0].indexOf(p.sid) >= 0); if (h.length === 1) sid = h[0].sid; }
+    if (!sid && byName[cgNorm_(a.name)]) sid = byName[cgNorm_(a.name)].sid;
+    if (sid) { of[a.id] = sid; if (ACC_ && a.mail) ACC_[a.mail] = inRoom[sid]; } else left.push(a);
+  });
+  left.forEach((a) => {
+    const n = cgNorm_(a.name), f = cgNorm_(String(a.name || '').trim().split(/\s+/)[0]); let c = people.filter((p) => n.length > 3 && cgDist_(n, cgNorm_(p.name)) <= 2);
+    if (c.length !== 1) c = people.filter((p) => f.length > 2 && cgNorm_(p.name.trim().split(/\s+/)[0]) === f); a.guess = c.length === 1 ? c[0].sid + ' ' + c[0].name : '';
+  });
+  return { of: of, left: left };
+}
+function amPull_(key, f) {
+  exKey_(key); ACC_ = {}; const res = f(); try {
+    const who = {}, by = {}; getRoster_(true).concat(e5List_(true)).forEach((p) => { if (p.sid) who[p.sid] = p; });
+    const put = (sid, m) => { Object.keys(by).forEach((k) => { by[k] = by[k].filter((x) => x !== m); }); (by[sid] = by[sid] || []).push(m); };   // one address belongs to one student: the newest match wins
+    scVals_(AM_TAB).slice(1).forEach((r) => cgMails_(r[4]).forEach((m) => { if (who[scTxt_(r[0])]) put(scTxt_(r[0]), m); })); Object.keys(ACC_).forEach((m) => put(ACC_[m].sid, m));
+    const rows = Object.keys(by).filter((k) => by[k].length).map((k) => [k, who[k].cls, who[k].no, who[k].name, by[k].join(', ')].map(String));
+    if (rows.length) exLocked_(() => { const sh = kpTab_(AM_TAB); sh.clearContents(); sh.getRange(1, 1, 1, 5).setValues([KP_HEAD[AM_TAB]]); sh.getRange(2, 1, rows.length, 5).setNumberFormat('@'); sh.getRange(2, 1, rows.length, 5).setValues(rows); });
+  } catch (e) {} ACC_ = null; return res;
+}
+function scorePull(key) { return amPull_(key, () => cgRun_(new Date())); }
+const amHide_ = (m) => { const p = m.split('@'), n = p[0]; return (n.length < 5 ? n[0] + '•••' : n.slice(0, 2) + '•••' + n.slice(-2)) + '@' + p[1]; };
+function amRead_() { const by = {}, ok = {}; scVals_(AM_TAB).slice(1).forEach((r) => { by[scTxt_(r[0])] = cgMails_(r[4]); }); scVals_(AM_OK).slice(1).forEach((r) => { ok[scTxt_(r[4])] = { a: scTxt_(r[5]), mail: scTxt_(r[6]), at: scTxt_(r[0]) }; }); return { by: by, ok: ok, any: Object.keys(by).length > 0 }; }
+function amMine_(me, ac) {   // what the page after login should ask; nothing is asked before the teacher has pulled once
+  const A = amRead_(), m = A.by[me.sid] || [], k = A.ok[me.sid], test = /^ทดสอบ/.test(me.cls); if (!A.any && !test) return null; const wait = ac && ac.st === 'wait', refused = ac && ac.st === 'no';
+  const done = k && (k.a === AM_ST.yes || (k.a === AM_ST.none && !m.length) || (k.a !== AM_ST.yes && !refused && (wait || (ac && ac.st === 'ok')))) || wait; return { need: !done, mails: m.map(amHide_), ans: k ? k.a : '', refused: refused ? ac.mail : '' };
+}
+function amSay(sid, token, a) {   // a = yes | no | none
+  let me = null; try { me = e5Me_(sid, token); } catch (e) {} if (!me) me = who_(sid, token); if (!me) throw new Error('SESSION'); if (!AM_ST[a]) throw new Error('คำตอบไม่ถูกต้อง');
+  return exLocked_(() => { const m = (amRead_().by[me.sid] || []); if (a === 'yes' && !m.length) throw new Error('ยังไม่มีอีเมลให้ยืนยัน'); const row = [kpNow_(), me.cls, me.no, me.name, me.sid, AM_ST[a], m.join(', ')].map(String), v = scVals_(AM_OK); let at = 0; v.forEach((r, i) => { if (i && scTxt_(r[4]) === me.sid) at = i + 1; }); if (at) kpTab_(AM_OK).getRange(at, 1, 1, 7).setValues([row]); else kpAdd_(AM_OK, [row]); try { cache_().remove('t|' + AM_OK); } catch (e) {} return 'ok'; });
+}
+function amPack_(s) { const A = amRead_(), o = {}; (s === 'm5' ? e5List_() : getRoster_()).forEach((p) => { const k = A.ok[p.sid], m = A.by[p.sid]; if (m || k) o[p.sid] = [m ? m.join(', ') : '', k ? k.a : '']; }); return { any: A.any, by: o }; }
 
 /* ---------- นักเรียนแจ้งอีเมลที่ใช้ใน Classroom · ครูกดอนุมัติก่อนจึงจับคู่ ไม่บอกนักเรียนว่ามีอีเมลของใครบ้าง ---------- */
 const AC_TAB = 'แจ้งอีเมล Classroom', AC_ST = { wait: 'รออนุมัติ', ok: 'อนุมัติ', no: 'ไม่ใช่' }; KP_HEAD[AC_TAB] = ['เวลา', 'ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'อีเมล', 'สถานะ'];
@@ -201,7 +241,7 @@ function homeInfo(sid, token) {   // the student home page of ม.4: everything 
   memOn_();
   const me = who_(sid, token); if (!me) throw new Error('SESSION');
   const prog = myProgress(sid, token), out = { prog: prog, exam: null, score: null, phys: null };
-  out.ac = acMine_(me.sid); out.gd = { astro: gdFor_('astro', me), phys: pxRoom_(me) || me.cls === TEST_CLASS ? gdFor_('phys', me) : null };
+  out.ac = acMine_(me.sid); out.am = amMine_(me, out.ac); out.gd = { astro: gdFor_('astro', me), phys: pxRoom_(me) || me.cls === TEST_CLASS ? gdFor_('phys', me) : null };
   try { out.exam = examInfo(sid, token); } catch (e) {}
   try { out.phys = physInfo(sid, token); if (out.phys) out.phys.tried = !!tryRow_(me.sid); } catch (e) { out.physErr = 1; }
   const X = kpData_(); try { const rows = fxTidy_(fxRows_(), me.sid); X.fx = fxAll_(rows); out.fx = fxState_(me, prog, X, X.fx); } catch (e) {}
@@ -226,7 +266,7 @@ function scoreAdmin(key) {
 }
 
 /* ---------- ความเร็ว: หน้าแรกนักเรียนอ่านแต่ละแท็บครั้งเดียว แท็บที่ทุกคนใช้ร่วมกันจำไว้ 90 วินาที รายชื่อจำไว้ 5 นาที · ครูกดอะไรในหน้าครูแล้วล้างทันที ---------- */
-let MEM_ = null; const shared_ = () => [GD_TAB, KP_W, KP_S, KP_E, KP_B, CR_TAB, SC_TAB, PX_SC, PX_Z.wk, PX_Z.sub, E5_Z.wk, E5_Z.sub], cache_ = () => CacheService.getScriptCache();
+let MEM_ = null; const shared_ = () => [GD_TAB, KP_W, KP_S, KP_E, KP_B, CR_TAB, SC_TAB, PX_SC, PX_Z.wk, PX_Z.sub, E5_Z.wk, E5_Z.sub, AM_TAB, AM_OK], cache_ = () => CacheService.getScriptCache();
 const fits_ = (j) => { let n = 0; for (let i = 0; i < j.length; i++) n += j.charCodeAt(i) > 127 ? 3 : 1; return n < 95000; };
 function memOn_() { MEM_ = { v: {}, c: {}, pw: {} }; try { MEM_.c = cache_().getAll(shared_().map((n) => 't|' + n)) || {}; } catch (e) {} }
 function memClear_() { try { cache_().removeAll(shared_().map((n) => 't|' + n)); } catch (e) {} }
@@ -247,7 +287,7 @@ function doPost(e) {
   const F = { checkId, setPassword, login, myProgress, saveResult, lessonCtx, getDashboard, resetPassword, resetTestUsers,
     examInfo, examStart, examSave, examSubmit, examAdmin, examSet, examReset, examDemo, homeInfo, scoreAdmin, scoreSet, scorePull, workSend, scoreWeb, scoreView, scoreRedo,
     physInfo, physStart, physSave, physInk, physSubmit, physAdmin, physSet, physPull, physView, physMark, physReset,
-    e5Info, e5Start, e5Save, e5Submit, e5Admin, e5Set, e5Mark, e5Reset, e5Pull, kpEdit, kpWork, kpFill, kpBonus, kpBonusDel, kpUse, acAsk, acDo, gdSet, physTry, physTryList, physTryView, fxInfo, fxStart, fxSave, fxSubmit, fxSet, fxReset };
+    e5Info, e5Start, e5Save, e5Submit, e5Admin, e5Set, e5Mark, e5Reset, e5Pull, kpEdit, kpWork, kpFill, kpBonus, kpBonusDel, kpUse, acAsk, acDo, gdSet, physTry, physTryList, physTryView, fxInfo, fxStart, fxSave, fxSubmit, fxSet, fxReset, amSay };
   let out;
   try { const q = JSON.parse(e.postData.contents); if (!F[q.fn]) throw new Error('unknown'); out = { ok: true, data: F[q.fn].apply(null, q.args || []) }; if (/^(kp|acDo|gdSet|score(Set|Pull|Redo)|(phys|e5)(Set|Pull|Mark)|fxSet|resetPassword)/.test(q.fn)) memClear_(); }
   catch (err) { out = { ok: false, error: String((err && err.message) || err) }; }
