@@ -1,5 +1,5 @@
 /* ===== ฟิสิกส์ ม.4/1 4/6 4/7 · สอบกลางภาค + ผลการเรียน =====
-   วางเป็นไฟล์ชื่อ Physics ไว้ล่างสุด (ใต้ ClassroomScore) ไม่ต้องแก้ไฟล์อื่น
+   ตอนส่งครูต่อรวมกับ PhysicsBank, Earth5Bank, Earth5 เป็นไฟล์เดียวชื่อ Exams วางล่างสุดใต้ ClassroomScore
    คะแนนถึงกลางภาค 45 = แบบทบทวนใน Classroom 15 + ตรวจชีต 10 + สอบกลางภาค 20 (ปรนัย 10 + ข้อเขียน 10)
    แท็บที่ระบบสร้าง: "คะแนนฟิสิกส์" ครูพิมพ์คะแนนตรวจชีต · "งานฟิสิกส์" รายชื่องานและกำหนดส่ง · "ส่งงานฟิสิกส์" ใครส่งเมื่อไร · "สอบฟิสิกส์" ผลสอบ · แท็บซ่อน "ฟิสิกส์รายคน" ห้ามแก้มือ
    ตัวข้อสอบอยู่ใน PhysicsBank.gs ห้ามขึ้น GitHub */
@@ -183,15 +183,4 @@ function physMark(key, sid, q, pts) {
 }
 function physReset(key, sid) {   // a fresh attempt; the old row stays in the hidden tab
   exKey_(key); return exLocked_(() => { const row = pxFind_(sid); if (!row) return 'none'; pxPut_(row, 1, [String(sid) + ' (ยกเลิก ' + Date.now() + ')']); const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PX_TAB); if (sh) { const v = sh.getDataRange().getValues(); for (let i = v.length - 1; i >= 1; i--) if (String(v[i][3]) === String(sid)) sh.deleteRow(i + 1); } return 'ok'; });
-}
-
-/* ประตูรับคำสั่งจากหน้าเว็บ ชุดล่าสุด (ไฟล์นี้ต้องอยู่ล่างสุด) */
-function doPost(e) {
-  const F = { checkId, setPassword, login, myProgress, saveResult, lessonCtx, getDashboard, resetPassword, resetTestUsers,
-    examInfo, examStart, examSave, examSubmit, examAdmin, examSet, examReset, examDemo, homeInfo, scoreAdmin, scoreSet, scorePull, workSend, scoreWeb, scoreView, scoreRedo,
-    physInfo, physStart, physSave, physInk, physSubmit, physAdmin, physSet, physPull, physView, physMark, physReset };
-  let out;
-  try { const q = JSON.parse(e.postData.contents); if (!F[q.fn]) throw new Error('unknown'); out = { ok: true, data: F[q.fn].apply(null, q.args || []) }; }
-  catch (err) { out = { ok: false, error: String((err && err.message) || err) }; }
-  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }

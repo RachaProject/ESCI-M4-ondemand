@@ -64,9 +64,10 @@ window.addEventListener('pageshow', hideLoad);
   <button class="ghost" id="reset">ล้างผลผู้ทดสอบ</button>
 </header>
 <main>
-  <div class="tabs"><button id="tabL" class="on">บทเรียนออนดีมานด์</button><button id="tabE">🔔 สอบกลางภาค</button><button id="tabS">📋 คะแนนรวม</button><button id="tabP">⚡ ฟิสิกส์</button></div>
+  <div class="tabs"><button id="tabL" class="on">บทเรียนออนดีมานด์</button><button id="tabE">🔔 สอบกลางภาค</button><button id="tabS">📋 คะแนนรวม</button><button id="tabP">⚡ ฟิสิกส์</button><button id="tabF">🌦️ ม.5</button></div>
   <section id="score" class="hide"></section>
   <section id="phys" class="hide"></section>
+  <section id="five" class="hide"></section>
   <section id="exam" class="hide"></section>
   <section id="lessons">
   <div class="bar">
@@ -184,7 +185,7 @@ function csv() {
 }
 $('#go').onclick = () => { KEY = $('#key').value.trim(); load(); };
 $('#key').onkeydown = (e) => { if (e.key === 'Enter') $('#go').click(); };
-$('#refresh').onclick = () => TAB === 'P' ? loadPhys() : TAB === 'S' ? loadScore() : TAB === 'E' ? loadExam() : load(); $('#csv').onclick = csv;
+$('#refresh').onclick = () => TAB === 'F' ? loadFive() : TAB === 'P' ? loadPhys() : TAB === 'S' ? loadScore() : TAB === 'E' ? loadExam() : load(); $('#csv').onclick = csv;
 $('#cls').onchange = draw; $('#show').onchange = draw; $('#q').oninput = draw;
 $('#reset').onclick = () => { $('#reset').disabled = true; run().withSuccessHandler(() => { $('#reset').disabled = false; load(); }).withFailureHandler((e) => { $('#reset').disabled = false; $('#upd').textContent = String(e.message || e); }).resetTestUsers(KEY); };
 /* ---------- สอบกลางภาค (แล็บกริ๊ง) ---------- */
@@ -192,8 +193,8 @@ let E = null, eMsg = '', eCls = '';
 const ex = (fn, args, then) => { showLoad('กำลังโหลด…'); run().withSuccessHandler((d) => { hideLoad(); then(d); }).withFailureHandler((e) => { hideLoad(); eMsg = /unknown/.test(e.message) ? 'ยังไม่ได้วางไฟล์ Exam ใน Apps Script หรือยังไม่ได้ Deploy เวอร์ชันใหม่' : String(e.message || e); drawExam(); })[fn](KEY, ...args); };
 const loadExam = () => { eMsg = ''; ex('examAdmin', [], (d) => { E = d; drawExam(); }); };
 let TAB = 'L';
-function tab(x) { TAB = x; [['L', '#lessons'], ['E', '#exam'], ['S', '#score'], ['P', '#phys']].forEach(([k, q]) => { $(q).classList.toggle('hide', k !== x); $('#tab' + k).classList.toggle('on', k === x); }); ['#nag', '#csv', '#reset'].forEach((q) => $(q).classList.toggle('hide', x !== 'L')); if (x === 'E') { drawExam(); loadExam(); } if (x === 'S') { drawScore(); loadScore(); } if (x === 'P') { drawPhys(); loadPhys(); } }
-['L', 'E', 'S', 'P'].forEach((k) => { $('#tab' + k).onclick = () => tab(k); });
+function tab(x) { TAB = x; [['L', '#lessons'], ['E', '#exam'], ['S', '#score'], ['P', '#phys'], ['F', '#five']].forEach(([k, q]) => { $(q).classList.toggle('hide', k !== x); $('#tab' + k).classList.toggle('on', k === x); }); ['#nag', '#csv', '#reset'].forEach((q) => $(q).classList.toggle('hide', x !== 'L')); if (x === 'E') { drawExam(); loadExam(); } if (x === 'S') { drawScore(); loadScore(); } if (x === 'P') { drawPhys(); loadPhys(); } if (x === 'F') { drawFive(); loadFive(); } }
+['L', 'E', 'S', 'P', 'F'].forEach((k) => { $('#tab' + k).onclick = () => tab(k); });
 const sure = (b, text, go) => { if (b.dataset.ok === '1') { go(); return; } b.dataset.ok = '1'; const old = b.textContent; b.textContent = text; b.classList.add('sure'); setTimeout(() => { if (b.isConnected) { b.dataset.ok = ''; b.textContent = old; b.classList.remove('sure'); } }, 4000); };   // tap twice for anything students will notice
 function drawExam() {
   const m = eMsg ? `<p style="color:#b33a2a">${eMsg}</p>` : ''; if (!E) { $('#exam').innerHTML = m || '<p>กำลังโหลด…</p>'; return; }
@@ -334,6 +335,32 @@ function physCsv() {
   const v = (x) => x == null ? '' : x, head = ['ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'ชุด', 'แบบทบทวน (15)', 'ตรวจชีต (10)', 'ปรนัย (10)', 'ข้อเขียน 1 (5)', 'ข้อเขียน 2 (5)', 'กลางภาค (20)', 'รวม', 'จากคะแนนที่ออกแล้ว', 'ออกจากหน้า', 'ส่งอัตโนมัติ', 'ไม่ตอบ', 'นาที'].concat(Array.from({ length: 20 }, (_, i) => 'ปรนัย ' + (i + 1)), Array.from({ length: 20 }, (_, i) => 'วินาที ' + (i + 1)));
   const lines = [head].concat(physRows().map((p) => [p.cls, p.no, p.name, p.sid, v(p.set), v(p.rev), v(p.sheet), v(p.mc), v(p.w && p.w[0]), v(p.w && p.w[1]), v(p.mid), p.total, p.outOf, v(p.leaves), p.auto ? 'ใช่' : '', v(p.blank), v(p.min)].concat(p.ok || Array(20).fill(''), p.t || Array(20).fill(''))));
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map((r) => r.map((x) => `"${(/^\d+\/\d+$/.test(x) ? '\u200b' : '') + String(x).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'ฟิสิกส์_' + (pCls || 'ทุกห้อง').replace(/[/\\]/g, '-') + '.csv'; a.click();
+}
+/* ---------- ม.5 โลก ดาราศาสตร์ และอวกาศ: เปิดห้อง ตรวจข้อพิมพ์ คะแนน วิเคราะห์ข้อสอบ ---------- */
+let FV = null, fMsg = '', fCls = '', fAll = false;
+const f5 = (fn, args, then) => { showLoad('กำลังโหลด…'); run().withSuccessHandler((d) => { hideLoad(); then(d); }).withFailureHandler((e) => { hideLoad(); fMsg = /unknown/.test(e.message) ? 'ยังไม่ได้วางไฟล์ Exams ใน Apps Script หรือยังไม่ได้ Deploy เวอร์ชันใหม่' : String(e.message || e); drawFive(); })[fn](KEY, ...args); };
+const loadFive = () => { fMsg = ''; f5('e5Admin', [], (d) => { FV = d; drawFive(); }); };
+function drawFive() {
+  const m = fMsg ? `<p style="color:#b33a2a">${esc(fMsg)}</p>` : ''; if (!FV) { $('#five').innerHTML = m || '<p>กำลังโหลด…</p>'; return; }
+  const cs = [...new Set(FV.people.map((p) => p.cls))], R = FV.people.filter((p) => !fCls || p.cls === fCls), A = R.filter((p) => p.room || fCls), v = (x) => x == null ? '' : x, done = A.filter((p) => p.st === 'done'), tot = done.filter((p) => p.total != null), todo = FV.todo.filter((t) => (!fCls || t.cls === fCls) && (fAll || t.v == null)), left = FV.todo.filter((t) => (!fCls || t.cls === fCls) && t.v == null).length, d2 = (x) => x == null ? '-' : x.toFixed(2);
+  const ST = { none: 'ยังไม่สอบ', do: '⏳ กำลังสอบ', done: '✅ ส่งแล้ว' }, pj = (p) => p == null ? '' : p < .2 ? 'ยากมาก' : p > .8 ? 'ง่ายมาก' : 'ใช้ได้', rj = (r) => r == null ? '' : r < .2 ? 'ควรปรับ' : 'ใช้ได้';
+  $('#five').innerHTML = m + `<div class="sw"><b>เปิดห้องสอบ</b>${FV.rooms.map((c) => `<button class="fo ${FV.open.includes(c) ? 'on' : ''}" data-c="${c}">${FV.open.includes(c) ? '🟢' : '⚪'} ${c}</button>`).join('')}<small style="color:#7a6d60">แตะ 2 ครั้ง · ผู้ทดสอบ 99011–99015 เข้าได้ตลอด</small></div>
+    <div class="sw"><b>คะแนน</b><button id="fPub" class="${FV.show ? 'on' : ''}">${FV.show ? '🟢 นักเรียนเห็นคะแนนแล้ว' : '⚪ ยังไม่ประกาศ'}</button><small style="color:#7a6d60">แตะ 2 ครั้ง มีผลทั้ง 5 ห้อง</small></div>
+    <div class="bar"><select id="fc"><option value="">ทุกห้อง</option>${cs.map((c) => `<option ${c === fCls ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><button class="ghost" id="fCsv">⬇ CSV คะแนนรายข้อ</button></div>
+    <div class="cards"><div class="card"><small>ส่งแล้ว</small><b>${done.length}/${A.length}</b><small>กำลังสอบ ${A.filter((p) => p.st === 'do').length}</small></div><div class="card"><small>เฉลี่ย (เต็ม 20)</small><b>${tot.length ? (tot.reduce((a, p) => a + p.total, 0) / tot.length).toFixed(1) : '-'}</b></div><div class="card"><small>ต่ำกว่า 10</small><b>${tot.filter((p) => p.total < 10).length}</b></div><div class="card"><small>ข้อพิมพ์รอตรวจ</small><b>${left}</b></div></div>
+    <details ${left ? 'open' : ''} class="sw" style="display:block"><summary><b>✍️ ตรวจข้อพิมพ์ (เหลือ ${left})</b></summary><label style="display:block;margin:8px 0"><input type="checkbox" id="fa" ${fAll ? 'checked' : ''}> แสดงที่ตรวจแล้วด้วย</label>${FV.text.map((x) => { const L = todo.filter((t) => t.id === x.id); return L.length ? `<div style="border-top:2px solid #2b2420;padding-top:8px;margin-top:10px"><b>${esc(x.id === '5' ? 'ข้อ 15 (PM2.5)' : 'ข้อ 13 เหตุผล')}</b> <small>${x.p} คะแนน</small><p style="color:#21692e;margin:4px 0">แนวคำตอบ: ${esc(x.key)}</p>${L.map((t) => `<div style="background:#f6f1e7;border-radius:10px;padding:10px 12px;margin-top:8px"><small style="color:#7a6d60">${esc(t.cls)} เลขที่ ${t.no}</small><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(t.t)}</div><div class="sw" style="box-shadow:none;background:none;padding:8px 0 0;margin:0">${Array.from({ length: x.p * 2 + 1 }, (_, i) => i / 2).map((n) => `<button class="fm ${t.v === n ? 'on' : ''}" data-s="${t.sid}" data-i="${t.id}" data-n="${n}" style="min-width:46px">${n}</button>`).join('')}<small class="fs"></small></div></div>`).join('')}</div>` : ''; }).join('') || '<p>ไม่มีข้อที่รอตรวจ</p>'}</details>
+    <div class="wrap"><table><thead><tr><th>ห้อง</th><th>เลขที่</th><th>ชื่อ</th><th>ตอนที่ 1<br>10</th><th>ตอนที่ 2<br>10</th><th>รวม<br>20</th><th>สถานะ</th><th></th></tr></thead><tbody>${R.map((p) => `<tr class="${p.st === 'none' ? 'none' : ''}"><td>${esc(p.cls)}</td><td>${p.no}</td><td class="nm">${esc(p.name)}<br><small style="color:#7a6d60">${p.sid}</small></td><td>${v(p.p1)}</td><td>${v(p.p2)}</td><td class="pct ${p.total != null && p.total < 10 ? 'low' : ''}">${p.total != null ? p.total : p.wait ? '<small>รอตรวจ</small>' : ''}</td><td>${ST[p.st]}${p.st === 'do' ? ` ${p.did}/10` : ''}${p.min != null ? ` <small>${p.min} นาที</small>` : ''}${p.leaves ? ` <span title="ออกจากหน้า">🚩${p.leaves}</span>` : ''}${p.auto ? ' <span title="ส่งอัตโนมัติ">⚡</span>' : ''}${p.idle ? ` <small>จอดับ ${p.idle}</small>` : ''}</td><td>${p.st === 'none' ? (p.pw ? `<button class="ghost fp" data-s="${p.sid}">รีเซ็ตรหัส</button>` : '<small style="color:#a0948a">ยังไม่ตั้งรหัส</small>') : `<button class="ghost fr" data-s="${p.sid}">ให้สอบใหม่</button>`}</td></tr>`).join('')}</tbody></table></div>
+    <details class="sw" style="display:block;margin-top:12px"><summary><b>📊 วิเคราะห์ข้อสอบ (ทุกห้องรวมกัน)</b></summary><p><small>p = ความยาก (สัดส่วนคะแนนที่ทำได้ ใช้ได้ 0.20–0.80) · r = อำนาจจำแนก (กลุ่มสูง 27% ลบกลุ่มต่ำ 27% ใช้ได้ตั้งแต่ 0.20) · r คำนวณเมื่อส่งแล้ว 10 คนขึ้นไป</small></p><div class="wrap"><table style="min-width:0"><thead><tr><th>ข้อ</th><th>เต็ม</th><th>p</th><th></th><th>r</th><th></th></tr></thead><tbody>${FV.items.map((x) => `<tr><td>${esc(x.n)}</td><td>${x.full}</td><td>${d2(x.p)}</td><td>${pj(x.p)}</td><td>${d2(x.r)}</td><td>${rj(x.r)}</td></tr>`).join('')}</tbody></table></div></details>`;
+  const on = (q, f) => document.querySelectorAll('#five ' + q).forEach((b) => { b.onclick = () => f(b); });
+  $('#fc').onchange = () => { fCls = $('#fc').value; drawFive(); }; $('#fa').onchange = () => { fAll = $('#fa').checked; drawFive(); }; $('#fCsv').onclick = () => fiveCsv(R);
+  on('.fo', (b) => { const c = b.dataset.c, is = FV.open.includes(c); sure(b, is ? `ปิด ${c}?` : `เปิด ${c}?`, () => f5('e5Set', [{ open: is ? FV.open.filter((x) => x !== c) : FV.open.concat(c) }], (d) => { Object.assign(FV, d); drawFive(); })); });
+  $('#fPub').onclick = (e) => sure(e.currentTarget, FV.show ? 'ซ่อนคะแนน?' : 'ประกาศทั้ง 5 ห้อง?', () => f5('e5Set', [{ show: !FV.show }], (d) => { Object.assign(FV, d); drawFive(); }));
+  on('.fr', (b) => sure(b, 'ลบผลเดิมแล้วให้สอบใหม่?', () => f5('e5Reset', [b.dataset.s], loadFive))); on('.fp', (b) => sure(b, 'รีเซ็ตรหัสผ่าน?', () => f5('resetPassword', [b.dataset.s], loadFive)));
+  on('.fm', (b) => { const t = FV.todo.find((x) => x.sid === b.dataset.s && x.id === b.dataset.i), n = +b.dataset.n, say = b.parentNode.querySelector('.fs'); say.textContent = 'กำลังบันทึก…'; run().withSuccessHandler((total) => { t.v = n; const p = FV.people.find((x) => x.sid === t.sid); p.total = total; b.parentNode.querySelectorAll('.fm').forEach((x) => x.classList.toggle('on', x === b)); say.textContent = 'บันทึกแล้ว ✓'; }).withFailureHandler((e) => { say.textContent = '⚠️ ไม่สำเร็จ แตะอีกครั้ง'; }).e5Mark(KEY, t.sid, t.id, n); });   // stays on screen until the next refresh, so a slip can be corrected
+}
+function fiveCsv(R) {
+  const v = (x) => x == null ? '' : x, head = ['ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'ตอนที่ 1 (10)', 'ตอนที่ 2 (10)', 'รวม (20)', 'ออกจากหน้า', 'ส่งอัตโนมัติ', 'นาที'].concat(FV.items.map((x) => `${x.n} (${x.full})`)), lines = [head].concat(R.map((p) => [p.cls, p.no, p.name, p.sid, v(p.p1), v(p.p2), v(p.total), v(p.leaves), p.auto ? 'ใช่' : '', v(p.min)].concat((p.g || FV.items.map(() => '')).map(v))));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'สอบ_ม5_' + (fCls || 'ทุกห้อง').replace(/[/\\]/g, '-') + '.csv'; a.click();
 }
 if (window.__CTX) $('#homeA').href = window.__CTX.home;
 if (KEY) load();

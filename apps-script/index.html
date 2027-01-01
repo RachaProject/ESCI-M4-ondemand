@@ -216,7 +216,18 @@ function uploadBox(work) {
   };
   document.body.appendChild(o); document.body.style.overflow = 'hidden'; draw();
 }
+/* ---------- ม.5: หน้าหลักของ ม.5 มีแค่กล่องสอบ ไม่โหลดข้อมูลของ ม.4 ---------- */
+const H4 = $('header div').innerHTML;
+function m5Look(on) { $('header div').innerHTML = on ? '<b>โลก ดาราศาสตร์ และอวกาศ ม.5</b>' : H4; if (on) $('#lateAlert').classList.add('hide'); }
+function m5Load() {
+  m5Look(true); ['#units', '#examBox', '#scoreBox', '#physBox', '#physScore'].forEach((q) => { $(q).innerHTML = ''; }); $('#meBox').classList.remove('hide'); $('#meName').textContent = `${me.name} · ${me.cls} เลขที่ ${me.no}`; $('#msg').textContent = ''; showLoad('กำลังโหลด…'); const id = me.sid;
+  run().withSuccessHandler((x) => {
+    hideLoad(); if (!me || me.sid !== id) return; const s = x.score, now = x.st === 'do';
+    $('#examBox').innerHTML = `<section class="card" style="border-color:#1f4fa3"><h2>🌦️ สอบกลางภาค</h2><p>${now ? '<b>กำลังสอบอยู่ เวลายังเดิน</b>' : x.st === 'done' ? (s ? (s.total == null ? '✅ ส่งแล้ว รอครูตรวจข้อพิมพ์' : `ได้ <b style="font-size:30px;color:#1f4fa3">${s.total}</b> จาก 20 คะแนน<br><span class="note">ตอนที่ 1 ${s.p1}/10 · ตอนที่ 2 ${s.p2}/10</span>`) : '✅ ส่งข้อสอบแล้ว รอครูประกาศคะแนน') : x.open ? `ห้องสอบเปิดแล้ว · ${x.min} นาที · ส่งได้ครั้งเดียว` : 'ห้องสอบยังไม่เปิด รอครูเปิดห้องแล้วรีเฟรชหน้านี้'}</p>${now || (x.open && x.st === 'none') ? `<a href="exam5.html" style="display:inline-block;background:#1f4fa3;color:#fff;padding:9px 16px;border-radius:10px;text-decoration:none;font-weight:600">${now ? 'ทำข้อสอบต่อ' : 'เข้าห้องสอบ'}</a>` : ''}</section>`;
+  }).withFailureHandler((e) => { hideLoad(); if (/SESSION/.test(e.message)) { try { localStorage.removeItem('esci_sess'); } catch (x) {} me = sess = null; askWho(); $('#wmsg').textContent = 'กรุณาเข้าสู่ระบบอีกครั้ง'; } else $('#msg').textContent = 'โหลดไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'; }).e5Info(id, sess.token);
+}
 function load() {
+  if (me && sess && me.m5) return m5Load(); m5Look(!me && /[?&]m5\b/.test(location.search));
   if (!me || !sess) { $('#examBox').innerHTML = $('#scoreBox').innerHTML = ''; return askWho(); }
   $('#msg').textContent = 'กำลังโหลดความคืบหน้า...'; showLoad('กำลังโหลดความคืบหน้า…');
   const id = me.sid, bad = (e) => { hideLoad(); if (String(e && e.message).includes('SESSION')) { try { localStorage.removeItem('esci_sess'); } catch (x) {} me = sess = null; askWho(); $('#wmsg').textContent = 'กรุณาเข้าสู่ระบบอีกครั้ง'; } else $('#msg').textContent = 'โหลดไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'; };

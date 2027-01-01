@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>สอบกลางภาค โลก ดาราศาสตร์ และอวกาศ ม.5</title>
+<script src="config.js"></script><script src="api.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap');
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overscroll-behavior:none}
+body{font-family:Sarabun,'Noto Sans Thai',sans-serif;background:#eef1f6;color:#1c2333;font-size:18px;line-height:1.65;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hide{display:none!important}.nw{white-space:nowrap}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:10px 16px;min-height:46px;cursor:pointer;background:#1f4fa3;color:#fff}
+button.g{background:#fff;color:#1c2333;border:1.5px solid #c3cbdb}button:disabled{opacity:.45}button.r{background:#b3261e}
+.box{max-width:560px;margin:0 auto;padding:16px}.card{background:#fff;border:1px solid #d7ddea;border-radius:16px;padding:18px;margin-bottom:14px}
+h1{font-size:24px;margin:0 0 6px;line-height:1.35}h2{font-size:20px;margin:0 0 6px}.mut{color:#59627a;font-size:16px}.bad{color:#b3261e}
+.card ul{margin:8px 0;padding-left:22px}.card li{margin:6px 0}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+#top{display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:#1c2333;color:#fff}
+#clk{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;min-width:74px}#clk.low{color:#ffb4a9}#sv{font-size:14px;color:#b9c3d8;flex:1;text-align:right;line-height:1.3}
+#nav{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:#fff;border-bottom:1px solid #d7ddea;scrollbar-width:none}#nav::-webkit-scrollbar{display:none}
+#nav button{flex:0 0 auto;min-width:42px;min-height:42px;padding:0 8px;border-radius:10px;background:#fff;color:#1c2333;border:1.5px solid #c3cbdb;font-size:16px}#nav button.a{background:#d9e5fb;border-color:#7ea0dc}#nav button.on{background:#1f4fa3;border-color:#1f4fa3;color:#fff}
+#main{flex:1;min-height:0;display:flex;flex-direction:column}
+#q{flex:1;min-height:0;overflow-y:auto;padding:14px 14px 20px}#q .in{max-width:680px;margin:0 auto}
+.num{display:flex;justify-content:space-between;gap:8px;color:#59627a;font-size:16px}.qt{font-size:19px;margin:4px 0 10px}
+.fig{display:block;max-width:100%;max-height:300px;margin:0 auto 12px;background:#fff;border-radius:10px}
+.op{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;font-weight:400;background:#fff;color:#1c2333;border:1.5px solid #c3cbdb;margin-top:9px;padding:11px 14px;line-height:1.5}
+.op i{font-style:normal;flex:0 0 26px;height:26px;border-radius:50%;border:1.5px solid #8c97ae;text-align:center;line-height:23px;font-size:15px;font-weight:600}.op.on{border-color:#1f4fa3;background:#e6eefc;box-shadow:inset 0 0 0 1px #1f4fa3}.op.on i{background:#1f4fa3;border-color:#1f4fa3;color:#fff}
+.sub{background:#fff;border:1px solid #d7ddea;border-radius:12px;padding:10px 14px;margin-top:8px;display:flex;justify-content:space-between;gap:12px}.sub span{white-space:nowrap;color:#59627a}
+#pad.big{flex-basis:66%}#main.full #q{display:none}#main.full #pad{flex:1 1 0;border:0}.tip{background:#fff6de;border-radius:12px;padding:10px 14px;margin-top:12px;font-size:16px}
+#foot{display:flex;gap:8px;padding:8px 12px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #d7ddea}#foot button{flex:1;padding:8px 6px;white-space:nowrap}
+.ov{position:fixed;inset:0;background:rgba(20,26,40,.6);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}.ov>div{background:#fff;border-radius:18px;padding:20px;width:100%;max-width:440px;max-height:90vh;overflow:auto}.ov .row{display:flex;gap:8px;margin-top:14px}.ov .row button{flex:1}
+.ov.red{background:#b3261e;color:#fff;text-align:center}.ov.red>div{background:none;font-size:20px}.ov.red button{background:#fff;color:#b3261e;margin-top:16px}
+.sets{display:flex;gap:8px;margin:10px 0}.sets button{flex:1}
+.sets{}
+label.f{display:block;background:#fff;border:1px solid #d7ddea;border-radius:12px;padding:10px 14px;margin-top:9px}label.f>span{display:flex;justify-content:space-between;gap:10px;font-weight:600}label.f small{white-space:nowrap;color:#59627a;font-weight:400}
+select,input,textarea{font:inherit;width:100%;margin-top:6px;padding:10px 12px;min-height:48px;border:1.5px solid #8c97ae;border-radius:10px;background:#fff;color:#1c2333;-webkit-user-select:text;user-select:text}textarea{min-height:190px;resize:vertical;line-height:1.6}input:focus,select:focus,textarea:focus{outline:3px solid #a9c4f5;border-color:#1f4fa3}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.two label.f{margin:0;padding:8px}.two img{width:100%;display:block;border-radius:8px;cursor:zoom-in}.note{background:#fff6de;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:16px}.cr{font-size:13px;color:#59627a;margin:8px 0 0}.un{display:flex;align-items:center;gap:8px}.qt{white-space:pre-line}
+#nav button{background:#d5d9e2;border-color:#b9bfcc}#nav button.a{background:#1d6b35;border-color:#1d6b35;color:#fff}#nav button.h{background:#f4d58a;border-color:#d8ae45}#nav button.on{box-shadow:0 0 0 3px #1c2333;background:#1f4fa3;border-color:#1f4fa3}#nav{padding:10px 12px}
+.big{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center}.big img{width:100%;max-height:100%;object-fit:contain}
+</style></head><body>
+<div id="gate" class="box"></div>
+<div id="app" class="hide"><div id="top"><span id="clk"></span><span id="cnt"></span><span id="sv"></span></div><div id="nav"></div><div id="main"><div id="q"><div class="in"></div></div></div><div id="foot"><button class="g" id="bP">ก่อนหน้า</button><button id="bN">ถัดไป</button></div></div>
+<script>
+const $ = (s) => document.querySelector(s), esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/([\d⁰-⁹°)]) (?=[^\s\d])/g, '$1\u00a0');
+const LS = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
+const api = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a)), wait = (ms) => new Promise((r) => setTimeout(r, ms)), lost = (e) => /เชื่อมต่อ/.test(e.message);
+const sess = LS.get('esci_sess'), ABC = ['ก', 'ข', 'ค', 'ง', 'จ'], RULE = '<div class="note"><b>คำชี้แจง</b> ก้อนอากาศที่ยังไม่อิ่มตัวเย็นลง <span class="nw">10 °C</span> <span class="nw">ต่อ 1 กม.</span> ก้อนอากาศอิ่มตัวเย็นลงประมาณ <span class="nw">6 °C</span> <span class="nw">ต่อ 1 กม.</span></div>';
+let INFO = null, X = null, cur = 0, M = {}, V = {}, tq = {}, leaves = 0, idle = 0, rev = 0, auto = 0, endAt = 0, inExam = false, busy = false, seen = 0;
+const key = () => 'e5_' + sess.me.sid, pack = () => ({ sid: sess.me.sid, token: sess.token, m: M, w: V, t: tq, leaves, idle, auto, rev });
+
+function gate(msg) {
+  $('#app').classList.add('hide'); $('#gate').classList.remove('hide'); const g = $('#gate'), home = '<p><a href="index.html?m5">← กลับหน้าหลัก</a></p>', T = '<h1>สอบกลางภาค โลก ดาราศาสตร์ และอวกาศ ม.5</h1>';
+  if (!sess || !sess.me) { g.innerHTML = `<div class="card">${T}<p>เข้าสู่ระบบที่หน้าหลักก่อน</p>${home}</div>`; return; }
+  const me = sess.me, head = `${T}<p class="mut">${esc(me.name)} · ${esc(me.cls)} เลขที่ ${esc(me.no)}</p>`, err = msg ? `<p class="bad"><b>${esc(msg)}</b></p>` : '';
+  if (!INFO) { g.innerHTML = `<div class="card">${head}${err || '<p>กำลังโหลด…</p>'}${err ? '<button id="re">ลองใหม่</button>' : ''}${home}</div>`; if ($('#re')) $('#re').onclick = info; return; }
+  if (INFO.st === 'done') { g.innerHTML = `<div class="card">${head}<h2>✅ ส่งข้อสอบแล้ว</h2><p>คะแนนจะขึ้นที่หน้าหลักเมื่อครูประกาศ</p>${home}</div>`; return; }
+  if (!INFO.open && INFO.st === 'none') { g.innerHTML = `<div class="card">${head}${err}<h2>ห้องสอบยังไม่เปิด</h2><p>รอครูเปิดห้อง แล้วกดปุ่มนี้</p><button id="re">เช็กอีกครั้ง</button>${home}</div>`; $('#re').onclick = info; return; }
+  const go = INFO.st !== 'none';
+  g.innerHTML = `<div class="card">${head}${err}${go ? '<h2>สอบค้างอยู่ เวลายังเดิน</h2>' : `<p><b>50 นาที · 20 คะแนน · ส่งได้ครั้งเดียว</b></p><ul><li>ตอนที่ 1 ปรนัย 10 ข้อ ข้อละ 1 คะแนน</li><li>ตอนที่ 2 อัตนัย 5 ข้อ ข้อละ 2 คะแนน เลือกคำตอบหรือพิมพ์ตอบ</li><li>กดข้ามไปข้อไหนก็ได้ ย้อนกลับมาแก้ได้จนกว่าจะกดส่ง</li><li><b class="bad">ห้ามออกจากหน้านี้</b> ครั้งแรกเตือน ครั้งที่ 2 ส่งข้อสอบทันที</li></ul>${RULE}`}<button id="go" style="width:100%;margin:8px 0 4px" ${busy ? 'disabled' : ''}>${busy ? 'กำลังเปิดข้อสอบ…' : go ? 'ทำต่อ' : 'เริ่มสอบ'}</button>${go ? '' : home}</div>`;
+  $('#go').onclick = () => { if (splitView()) return gate('ปิดจอคู่ ให้หน้านี้เต็มจอก่อน'); start(); };
+}
+async function info() { INFO = null; gate(); try { INFO = await api('e5Info', sess.me.sid, sess.token); gate(); } catch (e) { gate(/SESSION/.test(e.message) ? 'เข้าสู่ระบบที่หน้าหลักอีกครั้ง' : e.message); } }
+async function start() {
+  if (busy) return; busy = true; gate(); let r = null, last = null;
+  for (let i = 0; i < 9 && !r; i++) { try { r = await api('e5Start', sess.me.sid, sess.token); } catch (e) { last = e; if (/CLOSED|SESSION/.test(e.message)) break; await wait(1000 + Math.random() * 2500); } }
+  busy = false; if (!r) { const m = last.message === 'CLOSED' ? 'ห้องสอบยังไม่เปิด' : last.message === 'SESSION' ? 'เข้าสู่ระบบที่หน้าหลักอีกครั้ง' : last.message; if (!lost(last)) await info(); return gate(m); }
+  const old = LS.get(key()), mine = old && old.id === r.id ? old : null, sv = mine && (mine.rev || 0) > (r.save.rev || 0) ? mine : r.save;
+  M = Object.assign({}, sv.m); V = Object.assign({}, sv.w); tq = Object.assign({}, sv.t); rev = sv.rev || 0; leaves = Math.max(r.save.leaves || 0, mine ? mine.leaves || 0 : 0); idle = Math.max(r.save.idle || 0, mine ? mine.idle || 0 : 0); auto = r.save.auto || 0;
+  open(r); if (X.st === 'do' && mine && mine.out && Date.now() - mine.out > 5000) leftPage('ออกจากหน้าสอบ', true); if (X.st === 'do') keep();
+}
+function open(r) {
+  X = r; endAt = Date.now() + (r.left || 0); $('#gate').classList.add('hide'); if (r.st === 'done') { inExam = false; LS.del(key()); INFO = { st: 'done' }; return gate(); }
+  $('#app').classList.remove('hide'); inExam = true; lastLeave = Date.now(); away = splitAway = false; pollOK = document.hasFocus(); awake(); show(cur); tick();
+}
+const filled = (x) => x.y === 'sel' ? V[x.id] >= 0 : String(V[x.id] || '').trim() !== '', state = (i) => { if (i < 10) return M[i] >= 0 ? 'a' : ''; const L = X.w[i - 10].x, n = L.filter(filled).length; return !n ? '' : n === L.length ? 'a' : 'h'; }, nDone = () => [...Array(15).keys()].filter((i) => state(i) === 'a').length;
+function nav() { $('#nav').innerHTML = [...Array(15)].map((_, i) => `<button data-i="${i}" class="${state(i)} ${i === cur ? 'on' : ''}">${i + 1}</button>`).join(''); document.querySelectorAll('#nav button').forEach((b) => { b.onclick = () => show(+b.dataset.i); }); const b = $('#nav .on'), n = $('#nav'); n.scrollLeft = b.offsetLeft - n.offsetLeft - n.clientWidth / 2 + b.offsetWidth / 2; $('#cnt').textContent = `ครบ ${nDone()}/15`; }
+function spent() { if (X && X.st === 'do' && seen) tq[cur] = (tq[cur] || 0) + Math.round((Date.now() - seen) / 1000); seen = Date.now(); }
+const pic = (f, a) => `<img class="fig" alt="${a}" src="${X.fig[f]}">`;
+function field(x) {
+  const v = V[x.id], lab = `<span><span>${md(x.l)}</span>${x.f || x.g ? '' : `<small>${/^4b/.test(x.id) ? (x.id === '4b1' ? '' : '0.5 คะแนน') : x.p + ' คะแนน'}</small>`}</span>`;
+  const inp = x.y === 'sel' ? `<select data-w="${x.id}"><option value="-1">เลือกคำตอบ</option>${x.o.map((o, i) => `<option value="${i}" ${v === i ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : x.y === 'num' ? `<div class="un"><input data-w="${x.id}" inputmode="decimal" autocomplete="off" maxlength="12" value="${esc(v || '')}" placeholder="ตัวเลข">${x.u ? `<b class="nw">${x.u}</b>` : x.g ? '<b>°C</b>' : ''}</div>` : `<textarea data-w="${x.id}" maxlength="1500" ${x.p < 1 ? 'style="min-height:100px"' : ''} placeholder="พิมพ์คำตอบ">${esc(v || '')}</textarea>`;
+  return `<label class="f">${x.f ? pic(x.f, 'ภาพเมฆ') : ''}${lab}${inp}</label>`;
+}
+function show(i) {
+  spent(); cur = i; nav(); const box = $('#q .in');
+  if (i < 10) { const q = X.q[i]; box.innerHTML = `<div class="num"><b>ตอนที่ 1 · ข้อ ${i + 1}</b><span>1 คะแนน</span></div><p class="qt">${md(q.t)}</p>${q.f ? pic(q.f, 'สัญลักษณ์บนแผนที่อากาศ') : ''}${q.o.map((o, k) => `<button class="op ${M[i] === k ? 'on' : ''}" data-k="${k}"><i>${ABC[k]}</i><span>${md(o)}</span></button>`).join('')}`; box.querySelectorAll('.op').forEach((b) => { b.onclick = () => { M[i] = M[i] === +b.dataset.k ? -1 : +b.dataset.k; box.querySelectorAll('.op').forEach((x) => x.classList.toggle('on', M[i] === +x.dataset.k)); nav(); changed(); }; }); }
+  else {
+    const w = X.w[i - 10], G = w.x.filter((x) => x.f || x.g), R = w.x.filter((x) => !x.f && !x.g); box.innerHTML = `${RULE}<div class="num"><b>ตอนที่ 2 · ข้อ ${i + 1}</b><span>2 คะแนน</span></div><p class="qt">${md(w.t)}</p>${w.f ? pic(w.f, 'ภาพตัดขวางแนวปะทะอากาศ') : ''}${w.h ? `<p style="margin:8px 0">${md(w.h)}</p>` : ''}${G.length ? `<div class="two">${G.map(field).join('')}</div>` : ''}${R.map(field).join('')}${w.credit ? `<p class="cr">${esc(w.credit)}</p>` : ''}`;
+    box.querySelectorAll('[data-w]').forEach((e) => { e.oninput = e.onchange = () => { const v = e.tagName === 'SELECT' ? +e.value : e.value; if (V[e.dataset.w] === v) return; V[e.dataset.w] = v; const b = $(`#nav [data-i="${i}"]`); b.className = state(i) + ' on'; $('#cnt').textContent = `ครบ ${nDone()}/15`; changed(); }; });
+    box.querySelectorAll('.two img').forEach((im) => { im.onclick = (e) => { e.preventDefault(); const o = document.createElement('div'); o.className = 'big'; o.innerHTML = `<img alt="" src="${im.src}">`; o.onclick = () => o.remove(); document.body.appendChild(o); }; });
+  }
+  $('#q').scrollTop = 0; $('#bP').disabled = !i; $('#bN').textContent = i < 14 ? 'ถัดไป' : 'ส่งข้อสอบ';
+}
+$('#bP').onclick = () => cur && show(cur - 1); $('#bN').onclick = () => cur < 14 ? show(cur + 1) : askLock();
+function pop(h, red) { const o = document.createElement('div'); o.className = 'ov' + (red ? ' red' : ''); o.innerHTML = `<div>${h}</div>`; document.body.appendChild(o); return o; }
+function askLock() {
+  const no = [...Array(15).keys()].filter((i) => state(i) !== 'a').map((i) => i + 1), o = pop(`<h2>ส่งข้อสอบเลยไหม</h2>${no.length ? `<p class="bad"><b>ยังตอบไม่ครบ ${no.length} ข้อ</b> ข้อ ${no.join(', ')}</p>` : '<p>ตอบครบทุกข้อแล้ว</p>'}<p>ส่งแล้ว<b>กลับมาแก้ไม่ได้</b></p><div class="row"><button class="g">กลับไปทำต่อ</button><button class="y">ส่งข้อสอบ</button></div>`);
+  o.querySelector('.g').onclick = () => { o.remove(); if (no.length) show(no[0] - 1); }; o.querySelector('.y').onclick = () => { o.remove(); lockMc(); };
+}
+let locking = false;
+async function lockMc(why) {
+  if (locking || X.st !== 'do') return; locking = true; spent(); inExam = false; rev++; keep(); document.querySelectorAll('.ov,.big').forEach((o) => o.remove()); const o = pop(`<h2>${why || 'กำลังส่งข้อสอบ…'}</h2><p class="m">อย่าเพิ่งปิดหน้านี้</p>`);
+  for (;;) { try { await api('e5Submit', pack()); o.remove(); locking = false; return open({ st: 'done' }); } catch (e) { o.querySelector('.m').textContent = lost(e) ? 'เน็ตหลุด คำตอบอยู่ในเครื่องครบ กำลังลองส่งใหม่…' : e.message + ' แจ้งครู กำลังลองใหม่…'; await wait(3000 + Math.random() * 3000); } }
+}
+let dirty = false, sT = 0, sending = false;
+function keep(out) { if (X) LS.set(key(), { id: X.id, m: M, w: V, t: tq, rev, leaves, idle, out: out ? Date.now() : 0 }); }
+function changed() { rev++; keep(); dirty = true; $('#sv').textContent = 'กำลังบันทึก…'; clearTimeout(sT); sT = setTimeout(push, 2000 + Math.random() * 2000); }
+async function push() { if (sending || !dirty || X.st !== 'do' || locking) return; sending = true; dirty = false; try { const r = await api('e5Save', pack()); if (r === 'closed' && X.st === 'do' && !locking) { sending = false; return lockMc(); } $('#sv').textContent = dirty ? 'กำลังบันทึก…' : 'บันทึกแล้ว ✓'; } catch (e) { dirty = true; $('#sv').textContent = 'เน็ตหลุด เก็บในเครื่องไว้แล้ว'; clearTimeout(sT); sT = setTimeout(push, 6000 + Math.random() * 4000); } sending = false; if (dirty) { clearTimeout(sT); sT = setTimeout(push, 3000); } }
+let clock = 0;
+function tick() { clearTimeout(clock); if (!X || X.st === 'done') return; const L = Math.max(0, Math.ceil((endAt - Date.now()) / 1000)); $('#clk').textContent = `${Math.floor(L / 60)}:${String(L % 60).padStart(2, '0')}`; $('#clk').classList.toggle('low', L < 300); if (!L) lockMc('หมดเวลา กำลังส่งข้อสอบ…'); clock = setTimeout(tick, 500); }
+
+/* ---------- กันโกง ชุดเดียวกับบทเรียน: ครั้งแรกเตือน ครั้งที่ 2 ส่งปรนัย ---------- */
+let away = false, splitAway = false, lastLeave = 0, lastTouch = Date.now(), awayCheck = 0, pollOK = true, unload = false, wl = null;
+async function awake() { try { if (navigator.wakeLock && !document.hidden) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { if (!document.hidden) wl = null; }); } } catch (e) { wl = null; } }
+function leftPage(why, force) {
+  if (!inExam || (!force && Date.now() - lastLeave < 3000)) return; lastLeave = Date.now(); leaves++; rev++; if (leaves >= 2) { auto = 1; keep(); lockMc('ออกจากหน้าครั้งที่ 2 กำลังส่งข้อสอบ…'); return; } changed();
+  const o = pop(`<b style="font-size:26px">⚠️ ตรวจพบการ${why}</b><p>นี่คือการเตือนครั้งเดียว<br>ถ้าทำอีก ระบบจะ<b>ส่งข้อสอบทันที</b></p><button>เข้าใจแล้ว ทำต่อ</button>`, true); o.querySelector('button').onclick = (e) => { if (splitView()) e.target.textContent = 'ยังเปิดจอคู่อยู่ ทำให้เต็มจอก่อน'; else o.remove(); };
+}
+function gone() { if (!inExam || away || unload) return; away = true; clearTimeout(awayCheck); awayCheck = 0; if (document.hidden && !wl && Date.now() - lastTouch > 25000) { idle++; rev++; changed(); return; } leftPage('ออกจากหน้าสอบ'); }   // no wake lock and no touch for 25 s: the screen most likely switched itself off
+function goneAway() { if (!inExam || away || awayCheck) return; if (Date.now() - lastTouch < 700) { pollOK = false; return; } awayCheck = setTimeout(() => { awayCheck = 0; if (document.hidden || (pollOK && !document.hasFocus() && Date.now() - lastTouch > 1000)) gone(); }, 1000); }
+function back() { if (!document.hidden && document.hasFocus()) { away = false; clearTimeout(awayCheck); awayCheck = 0; } }
+['pointerdown', 'touchstart', 'mousedown'].forEach((ev) => document.addEventListener(ev, () => { lastTouch = Date.now(); clearTimeout(awayCheck); awayCheck = 0; if (inExam && !document.hidden && !document.hasFocus()) { pollOK = false; away = false; } }, true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) gone(); else { back(); if (!pollOK) away = false; if (inExam) awake(); } });
+addEventListener('pagehide', () => { if (!inExam) return; unload = true; spent(); keep(true); }); addEventListener('pageshow', (e) => { if (e.persisted && unload) { unload = false; leftPage('ออกจากหน้าสอบ', true); } });   // a quick refresh is not a leave; coming back later is
+addEventListener('focus', back); addEventListener('blur', () => { if (Date.now() - lastTouch < 700) { pollOK = false; return; } goneAway(); });
+setInterval(() => { if (!inExam) return; if (splitView()) { if (!splitAway) { splitAway = true; leftPage('เปิดจอคู่'); } } else splitAway = false; if (document.hidden) gone(); else if (pollOK && !document.hasFocus()) goneAway(); else back(); }, 300);
+function splitView() { const o = screen.orientation && screen.orientation.type, land = o ? o.indexOf('landscape') === 0 : (typeof window.orientation === 'number' ? Math.abs(window.orientation) === 90 : innerWidth > innerHeight), full = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height); return innerWidth < full * .7; }
+['copy', 'cut', 'contextmenu', 'paste', 'drop', 'dragstart', 'gesturestart'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault()));
+sess && sess.me ? info() : gate();
+</script></body></html>

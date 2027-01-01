@@ -4,7 +4,8 @@
   if (window.google && window.google.script) return;   // inside Apps Script already
   const FNS = ['checkId', 'setPassword', 'login', 'myProgress', 'saveResult', 'lessonCtx', 'getDashboard', 'resetPassword', 'resetTestUsers',
     'examInfo', 'examStart', 'examSave', 'examSubmit', 'examAdmin', 'examSet', 'examReset', 'examDemo', 'homeInfo', 'scoreAdmin', 'scoreSet', 'scorePull', 'workSend', 'scoreWeb', 'scoreView', 'scoreRedo',
-    'physInfo', 'physStart', 'physSave', 'physInk', 'physSubmit', 'physAdmin', 'physSet', 'physPull', 'physView', 'physMark', 'physReset'];
+    'physInfo', 'physStart', 'physSave', 'physInk', 'physSubmit', 'physAdmin', 'physSet', 'physPull', 'physView', 'physMark', 'physReset',
+    'e5Info', 'e5Start', 'e5Save', 'e5Submit', 'e5Admin', 'e5Set', 'e5Mark', 'e5Reset'];
   function runner(ok, err) {
     const r = { withSuccessHandler: (h) => runner(h, err), withFailureHandler: (h) => runner(ok, h) };
     FNS.forEach((fn) => { r[fn] = (...args) => {
