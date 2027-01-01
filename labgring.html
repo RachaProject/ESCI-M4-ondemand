@@ -637,6 +637,7 @@ function drawPractice() {
   const at = done.indexOf(false), n = done.filter(Boolean).length, html = `<div class="pbar"><i style="width:${n / done.length * 100}%"></i></div>` +
     (cur.lastStep != null && cur.lastStep !== at && P_STEPS[cur.lastStep] && done[cur.lastStep] ? `<div class="pdone">✅ ${P_STEPS[cur.lastStep][0]}</div>` : '') +
     (all ? '<div class="pnow">ครบทุกข้อแล้ว กดกลับหน้าแรกได้เลย</div>' : `<div class="pnow"><b>${at + 1}/${done.length}</b> ${P_STEPS[at][0]}</div>`);
+  if (all && sess && sess.me && !cur.saved) { cur.saved = 1; LSset('esci_lab_' + sess.me.sid, 1); }   // the home page stops reminding
   if (at !== cur.nowStep) { cur.lastStep = cur.nowStep; cur.nowStep = at; }
   if (html !== cur.pHtml) { cur.pHtml = html; $('#dHow').innerHTML = html; }
   $('#choices').style.display = at === P_STEPS.length - 1 || all ? '' : 'none';

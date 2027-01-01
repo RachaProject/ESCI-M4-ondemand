@@ -10,8 +10,11 @@ function e5List_() {   // the roster tab is made once from the bank; after that 
 const e5Find_ = (sid) => { sid = String(sid || '').trim(); return sid ? e5List_().filter((p) => p.sid === sid)[0] || null : null; }, e5Any_ = (sid) => student_(sid) || e5Find_(sid);
 /* เข้าสู่ระบบ: ชุดนี้แทนของเดิมในไฟล์ Code รับทั้ง ม.4 และ ม.5 */
 function checkId(sid) { const st = e5Any_(sid); if (!st) throw new Error('ไม่พบรหัสนักเรียนนี้ ตรวจสอบอีกครั้ง หรือแจ้งครู'); return { name: st.name, cls: st.cls, no: st.no, hasPw: !!pwRow_(st.sid) }; }
+const isTest_ = (p) => p.cls === TEST_CLASS || p.cls === E5_TEST;
+function resetPassword(key, sid) { exKey_(key); const st = e5Any_(sid), r = pwRow_(sid); if (r) pwSheet_().deleteRow(r.i); if (st && isTest_(st)) PropertiesService.getScriptProperties().setProperty('TP_' + st.sid, String(Date.now())); return 'ok'; }   // for a test account this also opens 30 minutes to set the new password
 function setPassword(sid, pw) {
   const st = e5Any_(sid); if (!st) throw new Error('ไม่พบรหัสนักเรียนนี้'); pw = String(pw || ''); if (pw.length < 4) throw new Error('รหัสผ่านต้องยาวอย่างน้อย 4 ตัว');
+  if (isTest_(st) && Date.now() - Number(PropertiesService.getScriptProperties().getProperty('TP_' + st.sid) || 0) > 30 * 60000) throw new Error('บัญชีทดสอบนี้ยังไม่เปิดใช้ ให้ครูกดเปิดในหน้าครูก่อน');   // test accounts can open every exam, so a student must not be able to claim one
   const salt = Utilities.getUuid(), ver = String(Date.now()), hash = hex_(salt + pw), lock = LockService.getScriptLock(); lock.waitLock(25000);
   try { if (pwRow_(st.sid)) throw new Error('รหัสนี้ตั้งรหัสผ่านไว้แล้ว ถ้าลืมให้แจ้งครูรีเซ็ต'); pwSheet_().appendRow([st.sid, hash, salt, ver]); } finally { lock.releaseLock(); }
   return e5Sess_(st, { ver: ver });
