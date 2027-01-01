@@ -131,7 +131,7 @@ function astroM(d) {
   if (s) m.rows = [['ond', 'บทเรียนออนดีมานด์', s.ondLeft ? `ยังค้าง ${s.ondLeft} ด่าน` : 'ผ่านครบทุกด่าน', 1], ['cr', 'งานเก็บคะแนน', s.cr == null ? wait : `คิดจาก ${s.crDid} ใน ${cw(s).length} งาน`], ['labG', 'แล็บแร่ · กลุ่ม', s.labG == null ? wait : ''], ['labI', 'แล็บแร่ · รายคน', s.labI == null ? wait : ''], ['mid', 'สอบกลางภาค', s.mid == null ? (s.midSt === 'doing' ? 'กำลังสอบ' : 'ยังไม่ได้สอบ') : '', 1]];
   m.exam = !x ? null : x.state === 'done' ? { st: 'done', t: `ได้ ${s && s.mid != null ? s.mid : x.result.total} จาก 20 คะแนน`, s: x.result.zone.map((z) => `${z.n} ${z.got}/${z.max}`).join(' · '), b: x.reveal ? 'ดูคะแนนและเฉลย' : 'ดูคะแนน' } : x.state === 'doing' ? { st: 'doing', t: 'กำลังสอบอยู่ เวลายังเดิน', b: 'ทำข้อสอบต่อ' } : x.open ? { st: 'open', t: 'ห้องสอบเปิดแล้ว', s: 'แล็บกริ๊ง 20 โต๊ะ ประมาณ 31 นาที ใช้จอแนวนอน', b: 'เข้าห้องสอบ' } : { st: 'none' };
   if (m.exam) { m.exam.h = B + 'labgring.html'; m.exam.n = 'สอบกลางภาค · แล็บกริ๊ง 20 คะแนน'; }
-  if (left.length) m.todo.push({ tab: 'learn', i: 'book', hot: d.prog._late && d.prog._late.days > 0, t: `บทเรียนยังค้าง ${left.length} ด่าน`, s: d.prog._late && d.prog._late.days > 0 ? 'เลยกำหนดแล้ว หักเพิ่มวันละ 1 คะแนนต่อด่าน' : `ทำต่อที่ด่าน ${left[0].n}` });
+  if (left.length) m.todo.push({ tab: 'learn', i: 'book', hot: d.prog._late && d.prog._late.days > 0, t: `บทเรียนยังค้าง ${left.length} ด่าน`, s: d.prog._late && d.prog._late.days > 0 ? 'เลยกำหนดแล้ว คะแนนลดทุกวัน' : `ทำต่อที่ด่าน ${left[0].n}` });
   m.todo.push(...workTodo(s)); m.sub = left.length ? `ผ่านแล้ว ${C.length - left.length} จาก ${C.length} ด่าน` : 'บทเรียนผ่านครบทุกด่าน'; return m;
 }
 function physM(x) {
