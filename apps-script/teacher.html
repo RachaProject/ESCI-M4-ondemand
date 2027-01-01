@@ -119,7 +119,7 @@ function go(t, cls, fl) { A.t = t; if (cls != null) CLS = cls; FL = fl || 'all';
 const marks = () => A.s === 'phys' ? PH.people.filter(needMark) : A.s === 'm5' ? FV.todo.filter((t) => t.v == null) : [];
 const needMark = (p) => p.st === 'done' && p.w && p.w.some((x) => x == null) && !(p.ed && p.ed.mid);
 function draw() {
-  if (!DT[A.s]) return; shell(); if (CLS && !rooms().includes(CLS)) CLS = ''; if (!CLS && A.t !== 'home' && A.t !== 'work' && !(A.t === 'score' && FL !== 'all')) CLS = real()[0] || '';
+  if (!DT[A.s]) return; shell(); if (CLS && !rooms().includes(CLS)) CLS = ''; if (!CLS && A.t !== 'home' && A.t !== 'work' && A.t !== 'exam' && !(A.t === 'score' && FL !== 'all')) CLS = real()[0] || '';
   const d = DT[A.s], note = NOTE[A.s] ? `<div class="${/⚠️/.test(NOTE[A.s]) ? 'warnb' : 'info'}">${esc(NOTE[A.s])}</div>` : '';
   $('#view').innerHTML = `<div class="h0"><h1><small>${cf().name}</small>${cf().tabs.find((x) => x[0] === A.t)[1]}</h1></div>` + (A.t === 'home' || A.t === 'work' ? note : '') + (A.t === 'home' ? '' : `<div class="chips" role="group" aria-label="ห้อง">${(A.t === 'work' || FL !== 'all' || A.t === 'exam' ? [''] : []).concat(rooms()).map((c) => `<button data-c="${esc(c)}" class="${c === CLS ? 'on' : ''}">${c ? esc(rm(c) || 'ทดสอบ') : 'ทุกห้อง'}</button>`).join('')}</div>`) + `<div id="body"></div>`;
   $$('.chips button').forEach((b) => { b.onclick = () => { CLS = b.dataset.c; draw(); }; }); ({ home, score, work, learn, exam: { astro: drawExam, phys: physExam, m5: fiveExam }[A.s] })[A.t]();
