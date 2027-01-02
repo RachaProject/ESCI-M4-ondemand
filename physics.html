@@ -31,7 +31,7 @@ h1{font-size:24px;margin:0 0 6px;line-height:1.35}h2{font-size:20px;margin:0 0 6
 #foot{display:flex;gap:8px;padding:8px 12px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #d7ddea}#foot button{flex:1;padding:8px 6px;white-space:nowrap}
 #pad{position:relative;min-width:0;flex:0 0 54%;min-height:0;display:flex;flex-direction:column;border-top:2px solid #1f4fa3;background:#fffefa}
 #ptool{display:flex;gap:5px;padding:6px;background:#e6eefc;align-items:center}#ptool button{min-height:40px;padding:4px 8px;font-size:15px;background:#fff;color:#1c2333;border:1.5px solid #b9c8e4;white-space:nowrap}#ptool button.on{background:#1f4fa3;color:#fff;border-color:#1f4fa3}#ptool span{flex:1}#pad.big #pName{color:#1f4fa3}
-#zm{position:absolute;top:6px;right:6px;display:flex;background:#fff;border:1.5px solid #b9c8e4;border-radius:12px;overflow:hidden;transition:opacity .15s}#zm button{min-height:42px;min-width:44px;padding:2px 8px;border-radius:0;background:none;color:#1f4fa3;font-size:22px;line-height:1}#zm #z1{font-size:15px;min-width:56px}#zm.one #zO,#zm.one #z1{display:none}#zm.one #zI{font-size:15px;padding:2px 12px}#zm button:disabled{color:#b9c3d8}#zm.w{opacity:.25;pointer-events:none}
+#zm{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(28,35,51,.8);color:#fff;border-radius:99px;padding:4px 14px;font-size:16px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s}#zm.on{opacity:1}
 #cv{flex:1;min-height:0;position:relative}#cv canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 @media(max-width:380px){#pName{display:none}}
 @media(min-width:900px){#main{flex-direction:row}#pad{flex:0 0 46%;border-top:0;border-left:2px solid #1f4fa3}}
@@ -45,7 +45,7 @@ h1{font-size:24px;margin:0 0 6px;line-height:1.35}h2{font-size:20px;margin:0 0 6
   <div id="top"><span id="clk"></span><span id="cnt"></span><span id="sv"></span></div>
   <div id="nav"></div>
   <div id="main"><div id="q"><div class="in"></div></div>
-    <div id="pad" class="hide"><div id="ptool"><b id="pName" style="font-size:15px;white-space:nowrap"></b><button id="pPen" class="on">ปากกา</button><button id="pEra">ยางลบ</button><button id="pUn">ย้อน</button><button id="pDn" aria-label="เลื่อนกระดาษลง">▼</button><button id="pUp" aria-label="เลื่อนกระดาษขึ้น">▲</button><span></span><button id="pX">ปิด</button></div><div id="cv"><canvas id="c"></canvas><div id="zm"><button id="zO" aria-label="ซูมออก">−</button><button id="z1" aria-label="กลับขนาดปกติ">100%</button><button id="zI" aria-label="ซูมเข้า">+</button></div></div></div></div>
+    <div id="pad" class="hide"><div id="ptool"><b id="pName" style="font-size:15px;white-space:nowrap"></b><button id="pPen" class="on">ปากกา</button><button id="pEra">ยางลบ</button><button id="pUn">ย้อน</button><button id="pDn" aria-label="เลื่อนกระดาษลง">▼</button><button id="pUp" aria-label="เลื่อนกระดาษขึ้น">▲</button><span></span><button id="pX">ปิด</button></div><div id="cv"><canvas id="c"></canvas><div id="zm" aria-hidden="true"></div></div></div></div>
   <div id="foot"><button class="g" id="bP">ก่อนหน้า</button><button class="g" id="bT">✏️ ทดเลข</button><button id="bN">ถัดไป</button></div>
 </div>
 <script>
@@ -68,7 +68,7 @@ function gate(msg) {
   if (INFO.st === 'done') { g.innerHTML = `<div class="card">${head}<h2>✅ ส่งข้อสอบแล้ว</h2><p>คะแนนจะขึ้นที่หน้าหลัก หลังครูตรวจข้อเขียนและประกาศ</p>${home}</div>`; return; }
   if (!INFO.open && INFO.st === 'none') { g.innerHTML = `<div class="card">${head}${err}<h2>ห้องสอบยังไม่เปิด</h2><p>รอครูเปิดห้อง แล้วกดปุ่มนี้</p><button id="re">เช็กอีกครั้ง</button>${home}</div>`; $('#re').onclick = info; return; }
   const go = INFO.st !== 'none';
-  g.innerHTML = `<div class="card">${head}${err}${go ? '<h2>สอบค้างอยู่ เวลายังเดิน</h2>' : `<p><b>90 นาที · 20 คะแนน · สอบได้ครั้งเดียว</b></p><ul><li>ปรนัย 20 ข้อ ข้อเขียน 2 ข้อ ย้อนกลับไปแก้ได้จนกว่าจะกดส่ง</li><li>ข้อเขียนให้<b>เขียนวิธีทำบนจอ</b> ด้วยนิ้วหรือปากกา ซูมได้ด้วยปุ่ม <b>ซูม +</b> หรือใช้ 2 นิ้วกางออก</li><li>ข้อปรนัยมีกระดาษทด ครูไม่เห็นและไม่คิดคะแนน</li><li><b class="bad">ห้ามออกจากหน้านี้</b> ครั้งแรกเตือน ครั้งที่ 2 ส่งข้อสอบทันที</li><li>ปิดแจ้งเตือน และชาร์จแบตให้พอก่อนเริ่ม</li></ul>`}
+  g.innerHTML = `<div class="card">${head}${err}${go ? '<h2>สอบค้างอยู่ เวลายังเดิน</h2>' : `<p><b>90 นาที · 20 คะแนน · สอบได้ครั้งเดียว</b></p><ul><li>ปรนัย 20 ข้อ ข้อเขียน 2 ข้อ ย้อนกลับไปแก้ได้จนกว่าจะกดส่ง</li><li>ข้อเขียนให้<b>เขียนวิธีทำบนจอ</b> ด้วยนิ้วหรือปากกา ใช้ <b>2 นิ้วกางออก</b>เพื่อซูม</li><li>ข้อปรนัยมีกระดาษทด ครูไม่เห็นและไม่คิดคะแนน</li><li><b class="bad">ห้ามออกจากหน้านี้</b> ครั้งแรกเตือน ครั้งที่ 2 ส่งข้อสอบทันที</li><li>ปิดแจ้งเตือน และชาร์จแบตให้พอก่อนเริ่ม</li></ul>`}
     ${INFO.sets && !go ? `<p class="mut">ผู้ทดสอบ เลือกชุดข้อสอบ</p><div class="sets">${INFO.sets.map((s) => `<button class="${s === set ? '' : 'g'}" data-s="${s}">${s}</button>`).join('')}</div>` : ''}
     <button id="go" style="width:100%;margin:8px 0 4px" ${busy ? 'disabled' : ''}>${busy ? 'กำลังเปิดข้อสอบ…' : go ? 'ทำต่อ' : 'เริ่มสอบ'}</button>${go ? '' : home}</div>`;
   g.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { set = b.dataset.s; gate(); }; });
@@ -146,18 +146,17 @@ const roll = (y, x) => { SY[cur] = Math.max(0, Math.min(PH - ph / pk, y)); if (x
 function zoom(z, mx, my, px, py) {   // the paper point (px, py) stays under the screen point (mx, my)
   if (px == null) { px = mx / pk + sx(); py = my / pk + sy(); } Z = Math.abs(z - 1) < .04 ? 1 : Math.max(1, Math.min(ZM, z)); pk = pw / W() * Z; roll(py - my / pk, px - mx / pk); zoomUi();
 }
-function zoomUi() { $('#zm').classList.toggle('one', Z === 1); $('#zI').textContent = Z === 1 ? 'ซูม +' : '+'; $('#z1').textContent = Math.round(Z * 100) + '%'; $('#zI').disabled = Z >= ZM; }
-const zoomBy = (z) => { const L = pg(), a = L[L.length - 1]; let mx = 0, my = ph / 2; if (a && !a.del) { const x = (a[a.length - 2] - sx()) * pk, y = (a[a.length - 1] - sy()) * pk; if (x >= 0 && x <= pw && y >= 0 && y <= ph) { mx = x; my = y; } } zoom(z, mx, my); };   // around the last thing written, or the left edge
-$('#zI').onclick = () => zoomBy(Math.floor(Z * 2 + .02) / 2 + .5); $('#zO').onclick = () => zoomBy(Math.ceil(Z * 2 - .02) / 2 - .5); $('#z1').onclick = () => zoomBy(1); zoomUi();
+let zT = 0; function zoomUi() { const b = $('#zm'); b.textContent = Math.round(Z * 100) + '%'; b.classList.add('on'); clearTimeout(zT); zT = setTimeout(() => b.classList.remove('on'), 700); }   // the size, shown only while the fingers zoom
 const grip = () => { const P = [...pts.values()].slice(0, 2), r = cv.getBoundingClientRect(); return { x: (P[0][0] + P[1][0]) / 2 - r.left, y: (P[0][1] + P[1][1]) / 2 - r.top, d: Math.max(20, Math.hypot(P[0][0] - P[1][0], P[0][1] - P[1][1])) }; };
-const hold = () => { const g = grip(); two = { d: g.d, z: Z, px: g.x / pk + sx(), py: g.y / pk + sy(), pen: seenPen, go: false, tr: new Map([...pts].slice(0, 2).map(([k, v]) => [k, [v]])) }; zin = false; };
+const hold = () => { const g = grip(); two = { was: ln && { k: pid, l: ln }, d: g.d, z: Z, px: g.x / pk + sx(), py: g.y / pk + sy(), pen: seenPen, go: false, tr: new Map([...pts].slice(0, 2).map(([k, v]) => [k, [v]])) }; zin = false; };
 const gone2 = (k) => { const t = two.tr.get(k); return t ? Math.hypot(t[t.length - 1][0] - t[0][0], t[t.length - 1][1] - t[0][1]) : 0; };
-function takeOver(k) { const t = two.tr.get(k), r = cv.getBoundingClientRect(); two = null; pid = k; t0 = 0; last = wipe = null; $('#zm').classList.add('w'); const P = t.map((v) => [Math.round(((v[0] - r.left) / pk + sx()) * 10) / 10, Math.round(((v[1] - r.top) / pk + sy()) * 10) / 10]); far = 99; if (era) P.forEach((v) => rub(...v)); else { ln = P.flat(); drawPad(); } }   // the other touch is a resting hand: this one is writing
+function takeOver(k) { const t = two.tr.get(k), r = cv.getBoundingClientRect(), two0 = two; two = null; pid = k; t0 = 0; last = wipe = null; const was = two0.was && two0.was.k === k ? two0.was.l : []; const P = t.map((v) => [Math.round(((v[0] - r.left) / pk + sx()) * 10) / 10, Math.round(((v[1] - r.top) / pk + sy()) * 10) / 10]); far = 99; if (era) P.forEach((v) => rub(...v)); else { ln = was.concat(P.flat()); drawPad(); } }   // the other touch is a resting hand: this one is writing
 function pair(e) {   // two touches landed together: both move = two fingers · only one moves = the other is a resting hand
   const t = two.tr.get(e.pointerId); if (!t) return; t.push([e.clientX, e.clientY]); const K = [...two.tr.keys()], a = gone2(K[0]), b = gone2(K[1]);
-  if (two.pen ? Math.max(a, b) > 20 : Math.min(a, b) > 7) { two.go = true; const g = grip(); two.d = g.d; two.px = g.x / pk + sx(); two.py = g.y / pk + sy(); } else if (!two.pen && Math.max(a, b) > 14 && Math.min(a, b) < 5) takeOver(a > b ? K[0] : K[1]);
+  const lo = Math.min(a, b), hi = Math.max(a, b), g = grip(), along = Math.abs(g.d - two.d) > hi * .88;   // along = straight apart or together
+  if (two.pen ? hi > 16 : (lo > 4 && hi > 10) || (along && hi > 36)) { two.go = zin = true; two.d = g.d; two.px = g.x / pk + sx(); two.py = g.y / pk + sy(); if (!along) zin = false; } else if (!two.pen && hi > 14 && lo <= 4 && !along) takeOver(a > b ? K[0] : K[1]);
 }
-function pinch() { const g = grip(); if (!zin && Math.abs(g.d / two.d - 1) > .12) { zin = true; two.d = g.d; } zoom(zin ? two.z * g.d / two.d : two.z, g.x, g.y, two.px, two.py); }   // two fingers: move together = scroll, apart or closer = zoom
+function pinch() { const g = grip(); if (!zin && Math.abs(g.d / two.d - 1) > .07) { zin = true; two.d = g.d; } zoom(zin ? two.z * g.d / two.d : two.z, g.x, g.y, two.px, two.py); }   // two fingers: move together = scroll, apart or closer = zoom
 cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); if (e.ctrlKey) zoom(Z * Math.exp(-e.deltaY / 200), e.clientX - r.left, e.clientY - r.top); else roll(sy() + e.deltaY / pk, sx() + e.deltaX / pk); }, { passive: false }); $('#pDn').onclick = () => roll(sy() + ph / pk * .6); $('#pUp').onclick = () => roll(sy() - ph / pk * .6);
 function wrote() { clearTimeout(padT); padT = setTimeout(() => keep(), 700); if (cur >= 20) { INK[cur] = Math.max(INK[cur] || 0, SENT[cur] || 0) + 1; if (!TRY) $('#sv').textContent = 'กำลังบันทึก…'; inkSoon(6000); const b = $(`#nav [data-i="${cur}"]`); if (b) b.classList.toggle('a', hasInk(cur)); } }
 $('#pUn').onclick = () => { const L = pg(), a = L.pop(); if (a && a.del) a.del.forEach((s) => L.push(s)); if (a) { drawPad(true); wrote(); } };
@@ -181,7 +180,7 @@ function rub(x, y) {   // a fast sweep is filled in, so no line is skipped
 }
 function endStroke() { if (ln) { pg().push(ln); if (!needBase) { pen(bx); trace(bx, ln); } ln = null; } pid = null; }
 let t0 = 0, far = 0;   // when this touch began and how far it has moved
-const begin = (e) => { $('#zm').classList.add('w'); pid = e.pointerId; t0 = Date.now(); far = 0; try { cv.setPointerCapture(pid); } catch (x) {} const p = loc(e); last = wipe = null; if (era) rub(...p); else { ln = p; drawPad(); } };
+const begin = (e) => { pid = e.pointerId; t0 = Date.now(); far = 0; try { cv.setPointerCapture(pid); } catch (x) {} const p = loc(e); last = wipe = null; if (era) rub(...p); else { ln = p; drawPad(); } };
 cv.addEventListener('pointerdown', (e) => {
   e.preventDefault(); if (!inExam || e.button > 0) return; if (e.pointerType === 'pen') { seenPen = true; penAt = Date.now(); if (pid !== null && pts.has(pid)) { pts.delete(pid); ln = null; pid = null; } if (pid === null) { two = pan = null; } }
   if (e.pointerType === 'touch') {
@@ -191,7 +190,7 @@ cv.addEventListener('pointerdown', (e) => {
     if (wide > 70) { pts.delete(e.pointerId); return; }   // a resting hand, not a fingertip
     if (two) return;
     if (pid !== null) {   // a second touch: together with the first = scroll · while a line is being written = the hand, ignored · the first never moved = that one was the hand
-      if (Date.now() - t0 < 160 && far < 10) { ln = null; pid = null; if (pts.size >= 2) hold(); drawPad(); return; }
+      if (far < 10 && pts.has(pid) && pts.size === 2) { hold(); ln = null; pid = null; drawPad(); return; }
       const f = pts.get(pid), up1 = f ? f[1] - e.clientY : 0; if (up1 > 30 ? far >= 25 : up1 < -30 || far >= 6) return; ln = null; begin(e); return;   // the writing tip is above the hand
     }
   }
@@ -202,7 +201,7 @@ cv.addEventListener('pointermove', (e) => {
   if (e.pointerId !== pid) return; const L = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (era) { const p = loc(e); far += 1; rub(...p); return; }
   (L.length ? L : [e]).forEach((v) => { const p = loc(v), d = ln ? Math.hypot(p[0] - ln[ln.length - 2], p[1] - ln[ln.length - 1]) : 0; if (ln && d > 1 / Z) { ln.push(...p); far += d * Z; } }); if (ln) drawPad();
 });
-const up = (e) => { $('#zm').classList.remove('w'); if (e.pointerType === 'pen') penAt = Date.now(); pts.delete(e.pointerId); if (pan && e.pointerId === pan.id) { pan = null; return; } if (two) { if (!two.go && !two.pen && pts.size === 1 && two.tr.has(e.pointerId) && e.type === 'pointerup') takeOver(e.pointerId); else { if (!pts.size) two = null; return; } } if (e.pointerId !== pid) return; const did = !!ln || rubbed; rubbed = false; last = wipe = null; endStroke(); drawPad(); if (did) wrote(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+const up = (e) => { if (e.pointerType === 'pen') penAt = Date.now(); pts.delete(e.pointerId); if (pan && e.pointerId === pan.id) { pan = null; return; } if (two) { if (!two.go && !two.pen && pts.size === 1 && two.tr.has(e.pointerId) && e.type === 'pointerup') takeOver(e.pointerId); else { if (!pts.size) two = null; return; } } if (e.pointerId !== pid) return; const did = !!ln || rubbed; rubbed = false; last = wipe = null; endStroke(); drawPad(); if (did) wrote(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 ['touchstart', 'touchmove'].forEach((n) => cv.addEventListener(n, (e) => e.preventDefault(), { passive: false })); new ResizeObserver(() => drawPad(true)).observe($('#cv'));
 
 /* ---------- กันโกง ชุดเดียวกับบทเรียน: ครั้งแรกเตือน ครั้งที่ 2 ส่งปรนัย ---------- */
