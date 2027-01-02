@@ -670,7 +670,7 @@ function clearDesk() {
 }
 async function enterDesk(instant) {
   if (!running) return;
-  const no = order[step], def = DESKS[no];
+  const no = order[step], pd = EX.paper.desks[no].d, def = { ...DESKS[no] }; ['title', 'how', 'hint'].forEach((k) => { if (pd[k]) def[k] = pd[k]; });   // the new retake paper brings its own headings
   clearDesk(); setHand(null); worn = { goggles: 0, gloves: 0 }; drawWorn(); drawTray();
   cur = { no, def, ...fromPaper(no), pick: null, flags: {}, used: [], hints: 0 };
   timeLeft = DESK_TIME; deskEnd = EX.t0 + (step * PER + 2.2 + DESK_TIME) * 1000;   // a wall clock: leaving the page, a reload or a slow phone does not stop it
@@ -1376,7 +1376,8 @@ const LSget = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'
 const api = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler((e) => no(e))[fn](...a));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), esc = (t) => String(t).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const NET = (e) => /เชื่อมต่อ|JSON|fetch|lock|หมดเวลา|timeout/i.test(String(e && e.message || e));   // worth another try
-let sess = LSget('esci_sess'), info = null, gateMsg = '', busy = false, tkey = ''; try { tkey = localStorage.getItem('esci_tkey') || ''; } catch (e) {}
+const RT = (location.search.match(/[?&]rt=([12])/) || [])[1], asRt = (s) => s && s.me && RT ? Object.assign({}, s, { me: Object.assign({}, s.me, { sid: s.me.sid + '#' + RT }) }) : s;   // ?rt=1 the retake with the same paper, ?rt=2 with the new one: same room, its own row
+let sess = asRt(LSget('esci_sess')), info = null, gateMsg = '', busy = false, tkey = ''; try { tkey = localStorage.getItem('esci_tkey') || ''; } catch (e) {}
 const saveKey = () => 'esci_exam_' + (sess ? sess.me.sid : '');
 function drawGate() {
   const g = $('#gate'), b = $('#skipBtn'); if (!g) return; const kept = [...g.querySelectorAll('input')].map((x) => [x.id, x.value, x === document.activeElement]);   // redrawing must not wipe what is being typed
@@ -1395,18 +1396,18 @@ function drawGateNow(g, b) {
     g.innerHTML = `<b>เข้าสู่ระบบก่อนสอบ</b> ใช้รหัสเดียวกับบทเรียนออนดีมานด์<br><input id="gs" inputmode="numeric" autocomplete="username" placeholder="รหัสนักเรียน"><input id="gp" type="password" autocomplete="current-password" placeholder="รหัสผ่าน"><button id="gGo">${busy ? 'กำลังเข้า…' : 'เข้าสู่ระบบ'}</button>${err}`;
     $('#gGo').onclick = signIn; $('#gp').onkeydown = (e) => { if (e.key === 'Enter') signIn(); }; return;
   }
-  const m = sess.me, st = !info ? (busy ? 'กำลังเช็กสถานะห้องสอบ…' : 'ยังเช็กสถานะห้องสอบไม่ได้') : info.state === 'done' ? `ส่งข้อสอบแล้ว ได้ <b>${info.result.total}</b>/20` : info.state === 'doing' ? '<span class="open">กำลังสอบอยู่ เวลายังเดิน กดทำต่อทันที</span>' : info.open ? '<span class="open">ห้องสอบเปิดแล้ว</span> ปิดการแจ้งเตือนและตั้งจอไม่ให้ดับก่อนเข้า' : 'ห้องสอบยังไม่เปิด ฝึกใช้เครื่องมือรอได้';
-  g.innerHTML = `<b>${esc(m.name)}</b> <span class="nw">${esc(m.cls)} เลขที่ ${esc(m.no)}</span><br>${st}${err}<div style="margin-top:6px"><button id="gRe">↻ เช็กอีกครั้ง</button> <button class="ghost" id="gOut">ไม่ใช่ฉัน เปลี่ยนคน</button></div>`;
+  const m = sess.me, st = !info ? (busy ? 'กำลังเช็กสถานะห้องสอบ…' : 'ยังเช็กสถานะห้องสอบไม่ได้') : info.state === 'done' ? `ส่งข้อสอบแล้ว ได้ <b>${info.result.total}</b>/20` : info.state === 'doing' ? '<span class="open">กำลังสอบอยู่ เวลายังเดิน กดทำต่อทันที</span>' : info.open ? '<span class="open">ห้องสอบเปิดแล้ว</span> ปิดการแจ้งเตือนและตั้งจอไม่ให้ดับก่อนเข้า' : RT ? 'ยังเข้าสอบแก้ไม่ได้ รอครูเปิด ฝึกใช้เครื่องมือรอได้' : 'ห้องสอบยังไม่เปิด ฝึกใช้เครื่องมือรอได้';
+  g.innerHTML = `${RT ? `<b style="color:#f6b04a">สอบแก้รอบ ${RT} · ${RT === '1' ? 'ชุดเดิม' : 'ชุดใหม่'}</b> ได้ 10 ขึ้นไป คะแนนกลางภาคเป็น 10<br>` : ''}<b>${esc(m.name)}</b> <span class="nw">${esc(m.cls)} เลขที่ ${esc(m.no)}</span><br>${st}${err}<div style="margin-top:6px"><button id="gRe">↻ เช็กอีกครั้ง</button> <button class="ghost" id="gOut">ไม่ใช่ฉัน เปลี่ยนคน</button></div>`;
   $('#gRe').onclick = refreshInfo; $('#gOut').onclick = () => { sess = info = null; gateMsg = ''; LSset('esci_sess', null); drawGate(); };
   if (info && info.state === 'done') { b.textContent = info.reveal ? 'ดูคะแนนและเฉลย' : 'ดูคะแนน'; b.disabled = false; }
   else if (info && info.state === 'doing') { b.textContent = 'ทำข้อสอบต่อ'; b.disabled = !ready; }
   else b.disabled = !(ready && info && info.open);
 }
-async function openDemo() { if (busy) return; tkey = $('#gk').value.trim(); busy = true; gateMsg = ''; drawGate(); try { const p = await api('examDemo', tkey); EX = { mode: 'demo', paper: p, ans: {}, t0: 0, leaves: 0, idle: 0 }; try { localStorage.setItem('esci_tkey', tkey); } catch (e) {} } catch (e) { gateMsg = e.message; } busy = false; drawGate(); }
+async function openDemo() { if (busy) return; tkey = $('#gk').value.trim(); busy = true; gateMsg = ''; drawGate(); try { const p = await api('examDemo', tkey, RT); EX = { mode: 'demo', paper: p, ans: {}, t0: 0, leaves: 0, idle: 0 }; try { localStorage.setItem('esci_tkey', tkey); } catch (e) {} } catch (e) { gateMsg = e.message; } busy = false; drawGate(); }
 async function signIn() {
   if (busy) return; const id = $('#gs').value.trim(), pw = $('#gp').value; if (!id || !pw) { gateMsg = 'ใส่รหัสนักเรียนและรหัสผ่านให้ครบ'; drawGate(); $('#gs').value = id; return; }
   busy = true; gateMsg = ''; drawGate(); $('#gs').value = id;
-  try { sess = await api('login', id, pw); LSset('esci_sess', sess); }
+  try { const s = await api('login', id, pw); LSset('esci_sess', s); sess = asRt(s); }
   catch (e) { gateMsg = e.message; if (!NET(e)) { try { const c = await api('checkId', id); if (!c.hasPw) gateMsg = 'ยังไม่ได้ตั้งรหัสผ่าน ให้เข้าเว็บบทเรียนออนดีมานด์เพื่อตั้งรหัสก่อน'; } catch (x) { gateMsg = x.message; } } }
   busy = false; drawGate(); if (!sess) { $('#gs').value = id; return; } refreshInfo();
 }

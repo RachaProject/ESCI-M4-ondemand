@@ -45,17 +45,18 @@ const $ = (s) => document.querySelector(s), esc = (t) => String(t).replace(/[&<>
 const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/([\d⁰-⁹°)]) (?=[^\s\d])/g, '$1\u00a0');
 const LS = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
 const api = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a)), wait = (ms) => new Promise((r) => setTimeout(r, ms)), lost = (e) => /เชื่อมต่อ/.test(e.message);
-const sess = LS.get('esci_sess'), ABC = ['ก', 'ข', 'ค', 'ง', 'จ'], RULE = '<div class="note"><b>คำชี้แจง</b> ก้อนอากาศที่ยังไม่อิ่มตัวเย็นลง <span class="nw">10 °C</span> <span class="nw">ต่อ 1 กม.</span> ก้อนอากาศอิ่มตัวเย็นลงประมาณ <span class="nw">6 °C</span> <span class="nw">ต่อ 1 กม.</span></div>';
+const RT = (location.search.match(/[?&]rt=([12])/) || [])[1], asRt = (s) => s && s.me && RT ? Object.assign({}, s, { me: Object.assign({}, s.me, { sid: s.me.sid + '#' + RT }) }) : s;   // ?rt=1 the retake with the same paper, ?rt=2 with the new one: same room, its own row
+const sess = asRt(LS.get('esci_sess')), ABC = ['ก', 'ข', 'ค', 'ง', 'จ'], RULE = '<div class="note"><b>คำชี้แจง</b> ก้อนอากาศที่ยังไม่อิ่มตัวเย็นลง <span class="nw">10 °C</span> <span class="nw">ต่อ 1 กม.</span> ก้อนอากาศอิ่มตัวเย็นลงประมาณ <span class="nw">6 °C</span> <span class="nw">ต่อ 1 กม.</span></div>';
 let INFO = null, X = null, cur = 0, M = {}, V = {}, tq = {}, leaves = 0, idle = 0, rev = 0, auto = 0, endAt = 0, inExam = false, busy = false, seen = 0;
 const key = () => 'e5_' + sess.me.sid, pack = () => ({ sid: sess.me.sid, token: sess.token, m: M, w: V, t: tq, leaves, idle, auto, rev });
 
 function gate(msg) {
-  $('#app').classList.add('hide'); $('#gate').classList.remove('hide'); const g = $('#gate'), home = '<p><a href="index.html?m5">← กลับหน้าหลัก</a></p>', T = '<h1>สอบกลางภาค ดาราศาสตร์ ม.5</h1>';
+  $('#app').classList.add('hide'); $('#gate').classList.remove('hide'); const g = $('#gate'), home = '<p><a href="index.html?m5">← กลับหน้าหลัก</a></p>', T = `<h1>${RT ? 'สอบแก้กลางภาค' : 'สอบกลางภาค'} ดาราศาสตร์ ม.5</h1>${RT ? `<p><b>รอบ ${RT} · ${RT === '1' ? 'ชุดเดิม' : 'ชุดใหม่'}</b> ได้ 10 ขึ้นไป คะแนนกลางภาคเป็น 10</p>` : ''}`;
   if (!sess || !sess.me) { g.innerHTML = `<div class="card">${T}<p>เข้าสู่ระบบที่หน้าหลักก่อน</p>${home}</div>`; return; }
   const me = sess.me, head = `${T}<p class="mut">${esc(me.name)} · ${esc(me.cls)} เลขที่ ${esc(me.no)}</p>`, err = msg ? `<p class="bad"><b>${esc(msg)}</b></p>` : '';
   if (!INFO) { g.innerHTML = `<div class="card">${head}${err || '<p>กำลังโหลด…</p>'}${err ? '<button id="re">ลองใหม่</button>' : ''}${home}</div>`; if ($('#re')) $('#re').onclick = info; return; }
   if (INFO.st === 'done') { g.innerHTML = `<div class="card">${head}<h2>✅ ส่งข้อสอบแล้ว</h2><p>คะแนนจะขึ้นที่หน้าหลักเมื่อครูประกาศ</p>${home}</div>`; return; }
-  if (!INFO.open && INFO.st === 'none') { g.innerHTML = `<div class="card">${head}${err}<h2>ห้องสอบยังไม่เปิด</h2><p>รอครูเปิดห้อง แล้วกดปุ่มนี้</p><button id="re">เช็กอีกครั้ง</button>${home}</div>`; $('#re').onclick = info; return; }
+  if (!INFO.open && INFO.st === 'none') { g.innerHTML = `<div class="card">${head}${err}<h2>${RT ? 'ยังเข้าสอบแก้ไม่ได้' : 'ห้องสอบยังไม่เปิด'}</h2><p>รอครูเปิดห้อง แล้วกดปุ่มนี้</p><button id="re">เช็กอีกครั้ง</button>${home}</div>`; $('#re').onclick = info; return; }
   const go = INFO.st !== 'none';
   g.innerHTML = `<div class="card">${head}${err}${go ? '<h2>สอบค้างอยู่ เวลายังเดิน</h2>' : `<p><b>50 นาที · 20 คะแนน · ส่งได้ครั้งเดียว</b></p><ul><li>ตอนที่ 1 ปรนัย 10 ข้อ ข้อละ 1 คะแนน</li><li>ตอนที่ 2 อัตนัย 5 ข้อ ข้อละ 2 คะแนน เลือกคำตอบหรือพิมพ์ตอบ</li><li>กดข้ามไปข้อไหนก็ได้ ย้อนกลับมาแก้ได้จนกว่าจะกดส่ง</li><li><b class="bad">ห้ามออกจากหน้านี้</b> ครั้งแรกเตือน ครั้งที่ 2 ส่งข้อสอบทันที</li></ul>${RULE}`}<button id="go" style="width:100%;margin:8px 0 4px" ${busy ? 'disabled' : ''}>${busy ? 'กำลังเปิดข้อสอบ…' : go ? 'ทำต่อ' : 'เริ่มสอบ'}</button>${go ? '' : home}</div>`;
   $('#go').onclick = () => { if (splitView()) return gate('ปิดจอคู่ ให้หน้านี้เต็มจอก่อน'); start(); };

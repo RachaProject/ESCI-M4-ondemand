@@ -53,7 +53,8 @@ const $ = (s) => document.querySelector(s), esc = (t) => String(t).replace(/[&<>
 const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/([\d⁰-⁹°)]) (?=[^\s\d])/g, '$1\u00a0').replace(/(sin|cos|tan) (\d+°)\s=\s(\d)/g, '$1\u00a0$2\u00a0=\u00a0$3');   // a number stays with its unit
 const LS = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
 const api = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a)), wait = (ms) => new Promise((r) => setTimeout(r, ms)), lost = (e) => /เชื่อมต่อ/.test(e.message);
-const sess = LS.get('esci_sess'), ABC = ['ก', 'ข', 'ค', 'ง', 'จ'];
+const RT = (location.search.match(/[?&]rt=([12])/) || [])[1], asRt = (s) => s && s.me && RT ? Object.assign({}, s, { me: Object.assign({}, s.me, { sid: s.me.sid + '#' + RT }) }) : s;   // ?rt=1 the retake with the same paper, ?rt=2 with the new one: same room, its own row
+const sess = asRt(LS.get('esci_sess')), ABC = ['ก', 'ข', 'ค', 'ง', 'จ'];
 let INFO = null, X = null, cur = 0, ans = {}, tq = {}, leaves = 0, idle = 0, rev = 0, auto = 0, endAt = 0, photoAt = 0, inExam = false, set = null, busy = false, seen = 0;
 const TRY = /[?&]try\b/.test(location.search), IDX = TRY ? [0, 20] : [...Array(22).keys()], pos = () => IDX.indexOf(cur);   // ?try = writing practice: no exam, no clock, no watching, ends with a review
 const key = () => (TRY ? 'phystry_' : 'phys_') + sess.me.sid, pack = () => ({ sid: sess.me.sid, token: sess.token, ans, t: tq, leaves, idle, auto, rev });
@@ -61,12 +62,12 @@ const key = () => (TRY ? 'phystry_' : 'phys_') + sess.me.sid, pack = () => ({ si
 /* ---------- หน้าก่อนเข้าสอบ ---------- */
 function gate(msg) {
   $('#app').classList.add('hide'); $('#gate').classList.remove('hide'); const g = $('#gate'), home = '<p><a href="index.html">← กลับหน้าหลัก</a></p>';
-  if (!sess || !sess.me) { g.innerHTML = `<div class="card"><h1>สอบกลางภาค ฟิสิกส์</h1><p>เข้าสู่ระบบที่หน้าหลักก่อน</p>${home}</div>`; return; }
+  if (!sess || !sess.me) { g.innerHTML = `<div class="card"><h1>${RT ? 'สอบแก้กลางภาค' : 'สอบกลางภาค'} ฟิสิกส์</h1><p>เข้าสู่ระบบที่หน้าหลักก่อน</p>${home}</div>`; return; }
   if (TRY) return tryGate();
-  const me = sess.me, head = `<h1>สอบกลางภาค ฟิสิกส์</h1><p class="mut">${esc(me.name)} · ${esc(me.cls)} เลขที่ ${esc(me.no)}</p>`, err = msg ? `<p class="bad"><b>${esc(msg)}</b></p>` : '';
+  const me = sess.me, head = `<h1>${RT ? 'สอบแก้กลางภาค' : 'สอบกลางภาค'} ฟิสิกส์</h1>${RT ? `<p><b>รอบ ${RT} · ${RT === '1' ? 'ชุดเดิม' : 'ชุดใหม่'}</b> ได้ 10 ขึ้นไป คะแนนกลางภาคเป็น 10</p>` : ''}<p class="mut">${esc(me.name)} · ${esc(me.cls)} เลขที่ ${esc(me.no)}</p>`, err = msg ? `<p class="bad"><b>${esc(msg)}</b></p>` : '';
   if (!INFO) { g.innerHTML = `<div class="card">${head}${err || '<p>กำลังโหลด…</p>'}${err ? '<button id="re">ลองใหม่</button>' : ''}${home}</div>`; if ($('#re')) $('#re').onclick = info; return; }
   if (INFO.st === 'done') { g.innerHTML = `<div class="card">${head}<h2>✅ ส่งข้อสอบแล้ว</h2><p>คะแนนจะขึ้นที่หน้าหลัก หลังครูตรวจข้อเขียนและประกาศ</p>${home}</div>`; return; }
-  if (!INFO.open && INFO.st === 'none') { g.innerHTML = `<div class="card">${head}${err}<h2>ห้องสอบยังไม่เปิด</h2><p>รอครูเปิดห้อง แล้วกดปุ่มนี้</p><button id="re">เช็กอีกครั้ง</button>${home}</div>`; $('#re').onclick = info; return; }
+  if (!INFO.open && INFO.st === 'none') { g.innerHTML = `<div class="card">${head}${err}<h2>${RT ? 'ยังเข้าสอบแก้ไม่ได้' : 'ห้องสอบยังไม่เปิด'}</h2><p>รอครูเปิดห้อง แล้วกดปุ่มนี้</p><button id="re">เช็กอีกครั้ง</button>${home}</div>`; $('#re').onclick = info; return; }
   const go = INFO.st !== 'none';
   g.innerHTML = `<div class="card">${head}${err}${go ? '<h2>สอบค้างอยู่ เวลายังเดิน</h2>' : `<p><b>90 นาที · 20 คะแนน · สอบได้ครั้งเดียว</b></p><ul><li>ปรนัย 20 ข้อ ข้อเขียน 2 ข้อ ย้อนกลับไปแก้ได้จนกว่าจะกดส่ง</li><li>ข้อเขียนให้<b>เขียนวิธีทำบนจอ</b> ด้วยนิ้วหรือปากกา ใช้ <b>2 นิ้วกางออก</b>เพื่อซูม</li><li>ข้อปรนัยมีกระดาษทด ครูไม่เห็นและไม่คิดคะแนน</li><li><b class="bad">ห้ามออกจากหน้านี้</b> ครั้งแรกเตือน ครั้งที่ 2 ส่งข้อสอบทันที</li><li>ปิดแจ้งเตือน และชาร์จแบตให้พอก่อนเริ่ม</li></ul>`}
     ${INFO.sets && !go ? `<p class="mut">ผู้ทดสอบ เลือกชุดข้อสอบ</p><div class="sets">${INFO.sets.map((s) => `<button class="${s === set ? '' : 'g'}" data-s="${s}">${s}</button>`).join('')}</div>` : ''}

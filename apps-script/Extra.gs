@@ -27,7 +27,7 @@ function kpData_() {
   scVals_(KP_W).slice(1).forEach((r) => { if (r[0] && r[7] !== KP_GONE) X.works.push({ id: scTxt_(r[0]), s: String(r[1]), name: scTxt_(r[2]), full: kpNum_(r[3]) || 10, rooms: scRoom_(scTxt_(r[4])), due: scTxt_(r[5]), count: scTxt_(r[6]) !== 'ไม่นับ' }); });
   if (X.works.length) scVals_(KP_S).slice(1).forEach((r) => { X.sc[scTxt_(r[0]) + '|' + scTxt_(r[1])] = kpNum_(r[6]); });
   scVals_(KP_B).slice(1).forEach((r) => { const k = r[2] + '|' + scTxt_(r[6]), v = kpNum_(r[7]); if (r[0] && r[9] !== KP_GONE && v) (X.bonus[k] = X.bonus[k] || []).push({ id: scTxt_(r[0]), p: v, why: scTxt_(r[8]), at: scTxt_(r[1]) }); });
-  return X;
+  X.rt = rtAll_(); return X;
 }
 function kpWorks_(X, s, me) {   // the works the teacher added; no score yet = waiting, never 0 · the test users see every work
   const room = scRoom_(me.cls)[0]; return X.works.filter((w) => w.s === s && (!room || w.rooms.indexOf(room) >= 0)).map((w) => { const v = X.sc[w.id + '|' + me.sid]; return { x: w.id, name: w.name, full: w.full, due: w.due, use: w.count ? 'นับ' : 'ไม่นับ', count: w.count, r: v == null ? null : v / w.full, t: v == null ? 'รอครูลงคะแนน' : v + '/' + w.full }; });
@@ -224,7 +224,7 @@ function scOne_(L, exam, lab, works, X, sid) {   // exam = { st, total }; null =
   const f = X.fx && X.fx[sid]; if (!left && o.ond < SC_PASS.ond) { if (f && f.pass) { o.up = o.ond; o.ond = SC_PASS.ond; } else o.need = 1; }   // the remedial test lifts the lessons to half, never higher
   o.cr = did.length ? sc1_(did.reduce((a, w) => a + w.r, 0) / did.length * SC.cr) : null;
   o.labG = lab ? lab.g : null; if (lab && lab.n) o.labN = lab.n;
-  o.midSt = exam.st; o.mid = exam.total == null ? null : exam.total;
+  o.midSt = exam.st; o.mid = exam.total == null ? null : exam.total; rtMid_(X, 'astro', sid, o);
   kpParts_(X, 'astro', sid, o); if (o.ed.ond) { delete o.up; if (o.ond >= SC_PASS.ond) delete o.need; } return scSum_(o);
 }
 function scSum_(o) {
@@ -259,7 +259,7 @@ function homeInfo(sid, token) {   // the student home page of ม.4: everything 
     const s = scOne_(prog, { st: x.state, total: x.result ? x.result.total : null }, scLab_().by[me.sid], works, X, me.sid); s.show = show; s.works = works;
     if (!show) { const ed = s.ed; s.cr = s.labG = null; s.crDid = 0; kpHide_(s); ['ond', 'mid'].forEach((k) => { if (ed[k]) s.ed[k] = ed[k]; }); scSum_(s); }   // before the teacher announces: sent or not, but no score
     if (at) s.crAt = Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm');
-    s.send = true; out.score = s;
+    s.send = true; out.score = s; out.rt = rtInfo_('astro', me, s.ed.mid || s.mid0 == null ? s.mid : s.mid0, true);
   } catch (e) { out.scoreErr = 1; }
   return out;
 }
@@ -269,12 +269,12 @@ function scoreAdmin(key) {
   E.people.forEach((p) => { ex[p.sid] = p; }); collect_(ss).people.forEach((p) => { if (p.sid) L[p.sid] = p.L; });
   const roster = getRoster_(), people = roster.map((p) => { const e = ex[p.sid] || { st: 'none' }, w = scWorks_(C, p, bad, X), o = scOne_(L[p.sid] || {}, { st: e.st, total: e.total }, lab.by[p.sid], w, X, p.sid); delete o.max; delete o.bl; return Object.assign({ cls: p.cls, no: p.no, name: p.name, sid: p.sid, works: w.map(kpCell_) }, o); });
   const at = Number(PropertiesService.getScriptProperties().getProperty('CG_AT'));
-  return { show: scShow_(), max: SC, classes: roster.map((p) => p.cls).filter((c, i, a) => a.indexOf(c) === i), people: people, bad: bad.slice(0, 30), badN: bad.length, url: ss.getUrl(), exam: E, kp: kpPack_(X, 'astro'), fx: { open: fxOpen_(), by: X.fx }, at: at ? Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm') : '',
+  return { show: scShow_(), max: SC, classes: roster.map((p) => p.cls).filter((c, i, a) => a.indexOf(c) === i), people: people, bad: bad.slice(0, 30), badN: bad.length, url: ss.getUrl(), exam: E, kp: kpPack_(X, 'astro'), rt: rtPack_('astro', roster), fx: { open: fxOpen_(), by: X.fx }, at: at ? Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm') : '',
     works: C.works.map((w) => ({ name: w.name, full: w.full, due: w.due, rooms: w.roomText, use: w.use })) };
 }
 
 /* ---------- ความเร็ว: หน้าแรกนักเรียนอ่านแต่ละแท็บครั้งเดียว แท็บที่ทุกคนใช้ร่วมกันจำไว้ 90 วินาที รายชื่อจำไว้ 5 นาที · ครูกดอะไรในหน้าครูแล้วล้างทันที ---------- */
-let MEM_ = null; const shared_ = () => [GD_TAB, KP_W, KP_S, KP_E, KP_B, CR_TAB, SC_TAB, PX_SC, PX_Z.wk, PX_Z.sub, E5_Z.wk, E5_Z.sub, AM_TAB, AM_OK], cache_ = () => CacheService.getScriptCache();
+let MEM_ = null; const shared_ = () => [GD_TAB, KP_W, KP_S, KP_E, KP_B, CR_TAB, SC_TAB, PX_SC, PX_Z.wk, PX_Z.sub, E5_Z.wk, E5_Z.sub, AM_TAB, AM_OK, RT_TAB], cache_ = () => CacheService.getScriptCache();
 const fits_ = (j) => { let n = 0; for (let i = 0; i < j.length; i++) n += j.charCodeAt(i) > 127 ? 3 : 1; return n < 95000; };
 function memOn_() { MEM_ = { v: {}, c: {}, pw: {} }; try { MEM_.c = cache_().getAll(shared_().map((n) => 't|' + n)) || {}; } catch (e) {} }
 function memClear_() { try { cache_().removeAll(shared_().map((n) => 't|' + n)); } catch (e) {} }
@@ -295,9 +295,9 @@ function doPost(e) {
   const F = { checkId, setPassword, login, myProgress, saveResult, lessonCtx, getDashboard, resetPassword, resetTestUsers,
     examInfo, examStart, examSave, examSubmit, examAdmin, examSet, examReset, examDemo, homeInfo, scoreAdmin, scoreSet, scorePull, workSend, scoreWeb, scoreView, scoreRedo,
     physInfo, physStart, physSave, physInk, physSubmit, physAdmin, physSet, physPull, physView, physMark, physReset,
-    e5Info, e5Start, e5Save, e5Submit, e5Admin, e5Set, e5Mark, e5Reset, e5Pull, kpEdit, kpWork, kpFill, kpBonus, kpBonusDel, kpUse, acAsk, acDo, gdSet, physTry, physTryList, physTryView, fxInfo, fxStart, fxSave, fxSubmit, fxSet, fxReset, amSay };
+    e5Info, e5Start, e5Save, e5Submit, e5Admin, e5Set, e5Mark, e5Reset, e5Pull, kpEdit, kpWork, kpFill, kpBonus, kpBonusDel, kpUse, acAsk, acDo, gdSet, physTry, physTryList, physTryView, fxInfo, fxStart, fxSave, fxSubmit, fxSet, fxReset, amSay, rtSet, rtWork, rtReset };
   let out;
-  try { const q = JSON.parse(e.postData.contents); if (!F[q.fn]) throw new Error('unknown'); out = { ok: true, data: F[q.fn].apply(null, q.args || []) }; if (/^(kp|acDo|gdSet|score(Set|Pull|Redo)|(phys|e5)(Set|Pull|Mark)|fxSet|resetPassword)/.test(q.fn)) memClear_(); }
+  try { const q = JSON.parse(e.postData.contents); if (!F[q.fn]) throw new Error('unknown'); out = { ok: true, data: F[q.fn].apply(null, q.args || []) }; if (/^(kp|acDo|gdSet|score(Set|Pull|Redo)|(phys|e5)(Set|Pull|Mark)|fxSet|rt(Set|Work|Reset)|resetPassword)/.test(q.fn)) memClear_(); }
   catch (err) { out = { ok: false, error: String((err && err.message) || err) }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }

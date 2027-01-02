@@ -41,9 +41,9 @@ function pxOut_(row, me) {   // the teacher's readable tab, one line per student
   const ss = SpreadsheetApp.getActiveSpreadsheet(); let sh = ss.getSheetByName(PX_TAB);
   if (!sh) { sh = ss.insertSheet(PX_TAB); sh.appendRow(['ห้อง', 'เลขที่', 'ชื่อ', 'รหัสนักเรียน', 'ชุด', 'ปรนัย (10)', 'ข้อเขียน 1 (5)', 'ข้อเขียน 2 (5)', 'รวม (20)', 'ออกจากหน้า', 'ส่งอัตโนมัติ', 'ไม่ตอบ (ข้อ)', 'ใช้เวลา (นาที)', 'ลายมือข้อ 1', 'ลายมือข้อ 2']); sh.getRange('D:D').setNumberFormat('@'); sh.setFrozenRows(1); }
   const s = pxScore_(row, me), b = (x) => x == null ? '' : x, url = (f) => f ? 'https://drive.google.com/file/d/' + f.id + '/view' : '';
-  const line = [me.cls, me.no, me.name, me.sid, 'ม.' + row.set, b(s.mc), b(s.w[0]), b(s.w[1]), b(s.total), row.save.leaves || 0, row.save.auto ? 'ใช่' : '', row.res ? row.res.blank : '', Math.round(((row.tE || Date.now()) - row.t0) / 6000) / 10, url(row.ink[1]), url(row.ink[2])];
+  const line = [me.cls, me.no, me.name, me.sid, row.set === '4/0' ? 'สอบแก้ ชุดใหม่' : 'ม.' + row.set, b(s.mc), b(s.w[0]), b(s.w[1]), b(s.total), row.save.leaves || 0, row.save.auto ? 'ใช่' : '', row.res ? row.res.blank : '', Math.round(((row.tE || Date.now()) - row.t0) / 6000) / 10, url(row.ink[1]), url(row.ink[2])];
   const v = sh.getDataRange().getValues(); let at = 0; for (let i = 1; i < v.length; i++) if (String(v[i][3]) === me.sid) at = i + 1;
-  if (at) sh.getRange(at, 1, 1, line.length).setValues([line]); else sh.appendRow(line);
+  if (at) sh.getRange(at, 1, 1, line.length).setValues([line]); else sh.appendRow(line); if (me.rt) rtPut_('phys', me, { k: me.rt, v: s.total });
 }
 
 /* ---------- นักเรียน: สอบ ---------- */
@@ -58,8 +58,8 @@ function pxGive_(row, me) {   // the paper without answers
 function physStart(sid, token, set) {   // the same paper comes back after a reload or on another device, and the clock keeps running
   const me = pxMe_(sid, token), test = me.cls === TEST_CLASS;
   const old = pxFind_(me.sid); if (old) return pxGive_(pxDue_(old) ? exLocked_(() => pxTick_(pxFind_(me.sid), me)) : old, me);
-  if (!test && pxSet_().open.indexOf(pxRoom_(me)) < 0) throw new Error('CLOSED');
-  const s = test ? String(set) : pxRoom_(me); if (!PX_BANK[s]) throw new Error('เลือกชุดข้อสอบก่อน');
+  if (me.rt ? !rtCan_('phys', me) : !test && pxSet_().open.indexOf(pxRoom_(me)) < 0) throw new Error('CLOSED');
+  const s = me.rt === 2 ? '4/0' : test ? String(set) : pxRoom_(me);   // round 1 of the retake = the same paper as the real exam if (!PX_BANK[s]) throw new Error('เลือกชุดข้อสอบก่อน');
   const seq = (n) => { const a = []; for (let i = 0; i < n; i++) a.push(i); return a; }, o = exMix_(seq(20)), paper = JSON.stringify({ o: o, p: o.map(() => exMix_(seq(5))) });
   exLocked_(() => { if (!pxFind_(me.sid)) pxSheet_().appendRow([me.sid, 'ม.' + s, Date.now(), paper, '', 'mc', '', '', '', '', '']); });   // the lock is held only for the write: a whole class starts at once
   return pxGive_(pxFind_(me.sid), me);
@@ -82,7 +82,7 @@ function physInk(d) {   // { q: 1|2, rev, w: paper width, s: [[x,y,x,y,...], ...
   const me = pxMe_(d && d.sid, d && d.token), q = Number(d.q), rev = Math.round(Number(d.rev)) || 0, w = Math.max(200, Math.min(1000, Math.round(Number(d.w)) || 400)); if (q !== 1 && q !== 2) throw new Error('ข้อมูลไม่ครบ');
   const row = pxFind_(me.sid); if (!row || row.st !== 'mc') return 'closed'; const old = row.ink[q]; if (old && old.rev >= rev) return 'ok';
   const M = pxDraw_(d.s, w), S = M.S, svg = M.svg;
-  let id = old && old.id; try { if (id) { try { DriveApp.getFileById(id).setContent(svg); } catch (e) { id = null; } } if (!id) id = pxDir_(me.cls.replace('/', '-')).createFile((pxRoom_(me) || me.cls).replace('/', '-') + '_' + me.no + '_ข้อ' + q + '.svg', svg, 'image/svg+xml').getId(); }
+  let id = old && old.id; try { if (id) { try { DriveApp.getFileById(id).setContent(svg); } catch (e) { id = null; } } if (!id) id = pxDir_(me.cls.replace('/', '-')).createFile((pxRoom_(me) || me.cls).replace('/', '-') + '_' + me.no + '_ข้อ' + q + (me.rt ? '_สอบแก้' + me.rt : '') + '.svg', svg, 'image/svg+xml').getId(); }
   catch (e) { throw new Error('ระบบเก็บลายมือยังไม่พร้อม'); }
   return exLocked_(() => { const r = pxFind_(me.sid); if (!r || r.i !== row.i || r.st !== 'mc') return 'closed'; if (!r.ink[q] || r.ink[q].rev < rev) { r.ink[q] = { id: id, rev: rev, w: w, n: S.length }; pxPut_(r, 10, [JSON.stringify(r.ink)]); } return 'ok'; });
 }
@@ -153,18 +153,21 @@ function pxTyped_(bad) { const by = {}; scVals_(PX_SC).slice(1).forEach((r) => {
 function pxSum_(me, row, D) {   // D = { works, subs, typed, days, X: kpData_() }
   const room = pxRoom_(me) || (row && row.set), W = D.works.filter((w) => w.room === room && w.use).map((w) => kpFix_(D.X, 'phys', me.sid, Object.assign(pxOne_(w, D.subs[me.sid + '|' + cgTitle_(w.name)], D.days), { count: true }))).concat(kpWorks_(D.X, 'phys', me)), did = W.filter((w) => w.count && w.r != null), o = { max: PX_MAX, works: W, crDid: did.length };
   o.rev = did.length ? sc1_(did.reduce((a, w) => a + w.r, 0) / did.length * PX_MAX.rev) : null; o.sheet = D.typed[me.sid] == null ? null : D.typed[me.sid];
-  const s = row && row.st === 'done' ? pxScore_(row, me) : null; o.mid = s ? s.total : null; o.part = s; kpParts_(D.X, 'phys', me.sid, o); return pxTot_(o);
+  const s = row && row.st === 'done' ? pxScore_(row, me) : null; o.mid = s ? s.total : null; o.part = s; rtMid_(D.X, 'phys', me.sid, o); kpParts_(D.X, 'phys', me.sid, o); return pxTot_(o);
 }
 function pxTot_(o) { return kpTotal_(o, PX_MAX, ['rev', 'sheet'], ['mid']); }
 function physInfo(sid, token) {   // the physics boxes on the student's home page; null = this room does not take physics
   const me = exMe_(sid, token), test = me.cls === TEST_CLASS; if (!pxRoom_(me) && !test) return null;
   let row = pxFind_(me.sid); if (row && pxDue_(row)) row = exLocked_(() => pxTick_(pxFind_(me.sid), me));
+  if (me.rt) return { test: test, sets: test && me.rt === 1 ? PX.rooms : null, open: rtCan_('phys', me), st: row ? row.st : 'none', min: PX.min };
   const S = pxSet_(), o = { test: test, sets: test ? PX.rooms : null, open: test || S.open.indexOf(pxRoom_(me)) >= 0, st: row ? row.st : 'none', min: PX.min }, works = pxWorks_();
+  let real = null;
   if (works.length || row || S.show) {
-    const s = pxSum_(me, row, { works: works, subs: pxSubs_(), typed: pxTyped_(), days: S.days, X: kpData_() }); s.show = S.show; s.days = S.days; const at = Number(pxProp_().getProperty('PX_AT')); if (at) s.at = Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm');
-    if (!S.show) { s.rev = s.sheet = s.mid = s.part = null; kpHide_(s); pxTot_(s); }
+    const s = pxSum_(me, row, { works: works, subs: pxSubs_(), typed: pxTyped_(), days: S.days, X: kpData_() }); real = s.ed.mid || s.mid0 == null ? s.mid : s.mid0; s.show = S.show; s.days = S.days; const at = Number(pxProp_().getProperty('PX_AT')); if (at) s.at = Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm');
+    if (!S.show) { s.rev = s.sheet = s.mid = s.part = null; delete s.mid0; delete s.rt; kpHide_(s); pxTot_(s); }
     o.score = s;
   }
+  o.rt = rtInfo_('phys', me, real, S.show);
   return o;
 }
 
@@ -175,15 +178,15 @@ function physAdmin(key) {
   if (rows.some((r) => who[r.sid] && pxDue_(r))) { exLocked_(() => rows.filter((r) => who[r.sid] && pxDue_(r)).forEach((r) => pxTick_(pxFind_(r.sid), who[r.sid]))); rows = pxSheet_().getDataRange().getValues().slice(1).map((r, i) => pxObj_(r, i + 2)); }
   rows.forEach((r) => { by[r.sid] = r; });
   const people = roster.map((p) => {
-    const r = by[p.sid], s = pxSum_(p, r, D), o = { cls: p.cls, room: pxRoom_(p), no: p.no, name: p.name, sid: p.sid, st: r ? r.st : 'none', rev: s.rev, sheet: s.sheet, mid: s.mid, total: s.total, outOf: s.outOf, bonus: s.bonus, ed: s.ed, works: s.works.map(kpCell_) }; if (!r) return o;
+    const r = by[p.sid], s = pxSum_(p, r, D), o = { cls: p.cls, room: pxRoom_(p), no: p.no, name: p.name, sid: p.sid, st: r ? r.st : 'none', rev: s.rev, sheet: s.sheet, mid: s.mid, mid0: s.mid0, total: s.total, outOf: s.outOf, bonus: s.bonus, ed: s.ed, works: s.works.map(kpCell_) }; if (!r) return o;
     const x = pxScore_(r, p); return Object.assign(o, { set: r.set, mc: x.mc, w: x.w, ink: [1, 2].map((q) => r.ink[q] ? r.ink[q].n : 0), leaves: r.save.leaves || 0, idle: r.save.idle || 0, auto: r.save.auto || 0, done: Object.keys(r.save.ans).filter((k) => r.save.ans[k] >= 0).length, blank: r.res ? r.res.blank : null, t: r.res ? Object.keys(r.res.q).map(Number).sort((a, b) => a - b).map((n) => r.res.q[n][2]) : null, ok: r.res ? Object.keys(r.res.q).map(Number).sort((a, b) => a - b).map((n) => r.res.q[n][0]) : null, min: r.tE ? Math.round((r.tE - r.t0) / 60000) : null });
   });
   const works = pxStat_(D, roster);
   const at = Number(pxProp_().getProperty('PX_AT'));
-  return { open: S.open, show: S.show, days: S.days, rooms: PX.rooms, max: PX_MAX, people: people, kp: kpPack_(D.X, 'phys'), works: works, bad: bad.slice(0, 20), badN: bad.length, url: SpreadsheetApp.getActiveSpreadsheet().getUrl(), at: at ? Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm') : '' };
+  return { open: S.open, show: S.show, days: S.days, rooms: PX.rooms, max: PX_MAX, people: people, kp: kpPack_(D.X, 'phys'), rt: rtPack_('phys', roster), works: works, bad: bad.slice(0, 20), badN: bad.length, url: SpreadsheetApp.getActiveSpreadsheet().getUrl(), at: at ? Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'd/M HH:mm') : '' };
 }
 function physSet(key, s) { exKey_(key); const p = pxProp_(); if (s && Array.isArray(s.open)) p.setProperty('PX_OPEN', JSON.stringify(s.open.filter((r) => PX.rooms.indexOf(r) >= 0))); if (s && 'show' in s) p.setProperty('PX_SHOW', s.show ? '1' : '0'); if (s && (s.days === 7 || s.days === 14)) p.setProperty('PX_DAYS', String(s.days)); return pxSet_(); }
-function pxWho_(sid) { const p = webMe_(sid), row = pxFind_(sid); if (!row) throw new Error('คนนี้ยังไม่ได้สอบ'); return { p: p, row: row }; }
+function pxWho_(sid) { const c = rtCut_(sid), p = c ? rtP_(webMe_(c[0]), c[1]) : webMe_(sid), row = pxFind_(sid); if (!row) throw new Error('คนนี้ยังไม่ได้สอบ'); return { p: p, row: row }; }
 function pxSvg_(id) { try { return DriveApp.getFileById(id).getBlob().getDataAsString(); } catch (e) { return null; } }
 function physView(key, sid) {   // everything needed to mark one student
   exKey_(key); const x = pxWho_(sid), row = x.row, W = PX_WRITTEN[row.set], S = PX_BANK[row.set];
